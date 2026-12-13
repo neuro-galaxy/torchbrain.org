@@ -52,7 +52,7 @@ function Header() {
     {
       label: "torch_brain",
       href: "https://github.com/neuro-galaxy/torch_brain/",
-      img_src: "/images/torchbrain.png",
+      img_src: "/images/torchbrain.svg",
     },
     {
       label: "brainsets",
@@ -70,7 +70,7 @@ function Header() {
     {
       label: "torch_brain",
       href: "https://torch-brain.readthedocs.io/en/latest/",
-      img_src: "/images/torchbrain.png",
+      img_src: "/images/torchbrain.svg",
     },
     {
       label: "brainsets",
@@ -92,7 +92,7 @@ function Header() {
       <div className="mx-auto max-w-(--w-wide)">
         <div className="flex flex-col items-center gap-4 sm:flex-row justify-between">
           <div className="flex items-center gap-1">
-            <img className="h-12" src="/images/torchbrain.png" />
+            <img className="h-12" src="/images/torchbrain.svg" />
             <h1 className="text-2xl sm:text-xl font-bold">Torch Brain</h1>
           </div>
 

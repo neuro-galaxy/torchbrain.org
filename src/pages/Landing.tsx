@@ -10,7 +10,7 @@ function Landing() {
       <div className="flex flex-col gap-8 sm:gap-10 pt-20 sm:pt-24 px-4 items-center text-center">
         <img
           className="h-40 sm:h-52 md:h-60 custom-logo-glow"
-          src="/images/torchbrain.png"
+          src="/images/torchbrain.svg"
         ></img>
         <div className="font-mono font-extrabold text-4xl sm:text-5xl">
           torch_brain
