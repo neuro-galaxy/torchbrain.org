@@ -47,8 +47,25 @@
 
 html {
   scroll-behavior: smooth;
-  /* Snap to the start of the hero and each section (see `snap-start`). */
+  /*
+   * Snap to the start of the hero and each section (see `snap-start`): firmly
+   * on larger screens, where every section fits in one screen; gently on
+   * phones, where people expect free flick scrolling; and not at all on very
+   * short screens (e.g. phones in landscape), where sections don't fit.
+   */
   scroll-snap-type: y proximity;
+}
+
+@media (min-width: 768px) and (min-height: 640px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+}
+
+@media (max-height: 600px) {
+  html {
+    scroll-snap-type: none;
+  }
 }
 
 body {

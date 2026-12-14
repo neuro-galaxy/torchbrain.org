@@ -1,12 +1,9 @@
+/** The page footer. It sits at the bottom of the last section's screen. */
 function Footer() {
   return (
-    <div className="px-8 py-8 border-t-gray-600">
-      <div className="mx-auto max-w-(--w-wide)">
-        <div className="text-center font-extralight opacity-40">
-          <i className="fa-regular fa-copyright"></i> Neuro Galaxy
-        </div>
-      </div>
-    </div>
+    <footer className="pt-6 pb-4 text-center font-extralight opacity-40 sm:pb-5">
+      <i className="fa-regular fa-copyright" aria-hidden></i> Neuro Galaxy
+    </footer>
   );
 }
 export default Footer;

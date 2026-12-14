@@ -1,16 +1,21 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
-import Code from "../components/Code";
 import { C, Reveal, Section } from "../components/Section";
 import { COLORS, withAlpha } from "../lib/colors";
-import { useInView, useInterval, useShouldAnimate } from "../lib/hooks";
+import {
+  useGrowingVisual,
+  useInView,
+  useInterval,
+  useShouldAnimate,
+} from "../lib/hooks";
 import { mulberry32, uniform, type Rng } from "../lib/random";
 import {
   makeSession,
@@ -177,6 +182,156 @@ function advance(prev: PipeState, rng: Rng, sessions: Session[][]): PipeState {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Geometry                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Three layouts, by the width the demo has:
+ * - wide: one row, datasets -> transform -> collate -> model.
+ * - tablet and phone: the datasets on top, then one row of
+ *   transform -> collate -> model below them.
+ */
+type Mode = "phone" | "tablet" | "wide";
+const modeFor = (w: number): Mode =>
+  w === 0 || w >= 900 ? "wide" : w >= 560 ? "tablet" : "phone";
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+interface Geom {
+  mode: Mode;
+  /** Sample card size; the stage slots have the same size. */
+  cardW: number;
+  cardH: number;
+  /** Recording chips, and the gaps between them. */
+  chipH: number;
+  rowGap: number;
+  /** Below the datasets' header, and (wide) below each dataset's label. */
+  headGap: number;
+  labelGap: number;
+  /** Wide only: the datasets' width, and the arrows'. */
+  panelW: number;
+  arrowW: number;
+  /** Whether each dataset shows its class name. */
+  showClass: boolean;
+  /** Space between the datasets and the stages (tablet and phone). */
+  midGap: number;
+  /** The model's round badge. */
+  orb: number;
+  /** The demo's total height. */
+  total: number;
+}
+
+/**
+ * The layout at a given growth `g`, from 0 (the base size, which fits the
+ * smallest screens) to 1 (the largest it gets). The heights below mirror the
+ * classes used in the markup, so `total` is the demo's real height.
+ */
+function geomAt(width: number, g: number): Geom {
+  const mode = modeFor(width);
+  if (mode === "phone") {
+    // Frame padding 11, arrows 16, model 60: two stage boxes share the rest.
+    const boxW = (width - 98 - 16) / 2;
+    const cardW = Math.floor(boxW - 14);
+    const cardH = Math.round(cardW * lerp(0.6, 0.95, g));
+    const chipH = lerp(20, 34, g);
+    const rowGap = lerp(4, 8, g);
+    const midGap = lerp(10, 60, g);
+    return {
+      mode,
+      cardW,
+      cardH,
+      chipH,
+      rowGap,
+      midGap,
+      headGap: 4,
+      labelGap: 0,
+      panelW: 0,
+      arrowW: 16,
+      showClass: false,
+      orb: lerp(34, 46, g),
+      // frame top 15, header 14 + 4, stage box 54 + card, frame bottom 11
+      total: 98 + 3 * chipH + 2 * rowGap + midGap + cardH,
+    };
+  }
+  if (mode === "tablet") {
+    // Frame padding 17, arrows 36, model 132.
+    const boxW = (width - 168 - 34 - 36) / 2;
+    const cardW = Math.floor(Math.min(boxW - 22, lerp(140, 216, g)));
+    const cardH = Math.round(cardW / lerp(1.5, 1.3, g));
+    const chipH = lerp(26, 44, g);
+    const rowGap = lerp(8, 14, g);
+    const midGap = lerp(16, 80, g);
+    return {
+      mode,
+      cardW,
+      cardH,
+      chipH,
+      rowGap,
+      midGap,
+      headGap: 8,
+      labelGap: 0,
+      panelW: 0,
+      arrowW: 36,
+      showClass: width >= 680,
+      orb: lerp(56, 72, g),
+      // frame top 19, header 16 + 8, stage box 76 + card, frame bottom 15
+      total: 134 + 3 * chipH + 2 * rowGap + midGap + cardH,
+    };
+  }
+  // Across: the frame (border and padding 38) holds the datasets, two stage
+  // boxes (card + 26) and the arrows between them; then an arrow and the
+  // model (132). The datasets and the arrows share what the boxes leave.
+  const fixed = 38 + 132;
+  const maxCardW = Math.floor((width - fixed - 260 - 3 * 36) / 2 - 26);
+  const cardW = Math.min(Math.round(lerp(128, 184, g)), maxCardW);
+  const free = width - fixed - 2 * (cardW + 26);
+  const panelW = Math.min(400, free - 3 * 36);
+  const arrowW = Math.min(80, 36 + (free - 3 * 36 - panelW) / 3);
+  const cardH = Math.round(cardW / 1.5);
+  const chipH = lerp(32, 60, g);
+  const rowGap = lerp(12, 30, g);
+  const headGap = lerp(12, 18, g);
+  const labelGap = lerp(6, 8, g);
+  const orb = lerp(76, 100, g);
+  // its box 26, header 18, then a label (16) and a row of chips per dataset
+  const datasets = 26 + 18 + headGap + 3 * (16 + labelGap + chipH) + 2 * rowGap;
+  const stage = 82 + cardH;
+  const model = 110 + orb;
+  return {
+    mode,
+    cardW,
+    cardH,
+    chipH,
+    rowGap,
+    midGap: 0,
+    headGap,
+    labelGap,
+    panelW,
+    arrowW,
+    showClass: true,
+    orb,
+    // frame padding and border: 40
+    total: 40 + Math.max(datasets, stage, model),
+  };
+}
+
+/** The largest layout that fits in `height`. */
+function geomFor(width: number, height: number): Geom {
+  const lo = geomAt(width, 0);
+  if (height <= lo.total) return lo;
+  const hi = geomAt(width, 1);
+  if (height >= hi.total) return hi;
+  let a = 0;
+  let b = 1;
+  for (let i = 0; i < 14; i++) {
+    const m = (a + b) / 2;
+    if (geomAt(width, m).total <= height) a = m;
+    else b = m;
+  }
+  return geomAt(width, a);
+}
+
+/* -------------------------------------------------------------------------- */
 /* Pieces                                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -195,30 +350,35 @@ interface Anchors {
 function SampleCard({
   card,
   anchors,
-  compact,
+  geom,
+  reduced,
 }: {
   card: Card;
   anchors: Anchors;
-  compact: boolean;
+  geom: Geom;
+  reduced: boolean;
 }) {
   const d = DATASETS[card.ds];
-  const w = compact ? 104 : 120;
-  const h = compact ? 70 : 80;
+  const w = geom.cardW;
+  const h = geom.cardH;
+  const phone = geom.mode === "phone";
 
   let p: Point;
   let scale = 1;
   let opacity = 1;
   let z = 20;
   if (card.stage === "spawn") {
+    // Emerge from the recording's chip.
     p = anchors.sessions[`${card.ds}-${card.sess}`];
-    scale = 0.35;
+    scale = Math.min(0.5, (geom.chipH * 0.9) / h);
     z = 30;
   } else if (card.stage === "transform") {
     p = anchors.transform;
   } else if (card.stage === "collate") {
-    const o = (card.slot - (BATCH - 1) / 2) * 7;
+    // Stacked, a little offset, so the batch fills up visibly.
+    const o = (card.slot - (BATCH - 1) / 2) * (phone ? 4 : 7);
     p = { x: anchors.collate.x + o, y: anchors.collate.y - o };
-    scale = 0.92;
+    scale = phone ? 0.86 : 0.9;
     z = 10 + card.slot;
   } else {
     p = anchors.model;
@@ -234,22 +394,33 @@ function SampleCard({
     opacity,
     zIndex: z,
     borderColor: withAlpha(d.color, 0.55),
-    transition:
-      "transform 720ms cubic-bezier(0.3, 0.7, 0.2, 1), opacity 600ms ease-in, border-color 300ms",
+    transition: reduced
+      ? "none"
+      : "transform 720ms cubic-bezier(0.3, 0.7, 0.2, 1), opacity 600ms ease-in, border-color 300ms, width 300ms, height 300ms",
   };
   const transformed = card.stage !== "spawn";
 
   return (
     <div
-      className="pointer-events-none absolute top-0 left-0 flex animate-fade-in flex-col rounded-lg border bg-[#141414] px-2 pt-1.5 pb-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.9)]"
+      className={`pointer-events-none absolute top-0 left-0 flex animate-fade-in flex-col rounded-lg border bg-[#141414] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.9)] ${
+        phone ? "px-1.5 pt-1 pb-1.5" : "px-2 pt-1.5 pb-2"
+      }`}
       style={style}
       aria-hidden
     >
-      <div className="flex items-baseline justify-between font-mono text-[9px] leading-3">
-        <span style={{ color: d.color }}>{d.key}</span>
-        <span className="text-gray-500">
-          {card.start.toFixed(1)}–{(card.start + WINDOW).toFixed(1)}s
+      <div
+        className={`flex items-baseline justify-between gap-1.5 font-mono leading-3 ${
+          phone ? "text-[8px]" : "text-[9px]"
+        }`}
+      >
+        <span className="truncate" style={{ color: d.color }}>
+          {d.key}
         </span>
+        {w >= 110 && (
+          <span className="shrink-0 text-gray-500">
+            {card.start.toFixed(1)}–{(card.start + WINDOW).toFixed(1)}s
+          </span>
+        )}
       </div>
       <svg
         viewBox={`0 0 ${VB_W} ${VB_H}`}
@@ -286,68 +457,339 @@ function SampleCard({
   );
 }
 
-function FlowArrow() {
+/** A dashed arrow that stretches to its width. */
+function FlowArrow({
+  className = "",
+  width,
+}: {
+  className?: string;
+  width?: number;
+}) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center py-1.5 lg:px-0.5 lg:py-0"
+      className={`flex items-center ${className}`}
+      style={{ width }}
       aria-hidden
     >
-      <svg
-        width="36"
-        height="14"
-        viewBox="0 0 36 14"
-        className="hidden lg:block"
-      >
+      <svg className="h-2.5 min-w-0 flex-1">
         <line
           x1="0"
-          y1="7"
-          x2="27"
-          y2="7"
+          y1="5"
+          x2="100%"
+          y2="5"
           stroke="rgba(255,255,255,0.45)"
           strokeWidth="1.5"
           className="animate-dash-flow"
         />
-        <polygon points="26,2 35,7 26,12" fill="rgba(255,255,255,0.6)" />
       </svg>
-      <svg width="14" height="30" viewBox="0 0 14 30" className="lg:hidden">
-        <line
-          x1="7"
-          y1="0"
-          x2="7"
-          y2="21"
-          stroke="rgba(255,255,255,0.45)"
-          strokeWidth="1.5"
-          className="animate-dash-flow"
-        />
-        <polygon points="2,20 7,29 12,20" fill="rgba(255,255,255,0.6)" />
+      <svg width="6" height="10" viewBox="0 0 6 10" className="shrink-0">
+        <polygon points="0,1 6,5 0,9" fill="rgba(255,255,255,0.6)" />
       </svg>
+    </div>
+  );
+}
+
+/** The DataLoader's label, sitting on its dashed frame. */
+function FrameLegend({ mode }: { mode: Mode }) {
+  return (
+    <div
+      className={`absolute -top-[7px] bg-ink px-1.5 font-mono leading-[14px] text-red-300/80 ${
+        mode === "phone" ? "left-2 text-[10px]" : "left-3.5 text-[11px]"
+      }`}
+    >
+      torch.utils.data.DataLoader
     </div>
   );
 }
 
 function StageBox({
   title,
+  color,
   subtitle,
   slotRef,
-  color,
-  children,
+  geom,
+  className = "",
 }: {
   title: string;
+  color: string;
   subtitle: ReactNode;
   slotRef: (el: HTMLDivElement | null) => void;
-  color: string;
-  children?: ReactNode;
+  geom: Geom;
+  className?: string;
 }) {
+  const { mode } = geom;
   return (
-    <div className="flex w-full flex-col items-center rounded-xl border border-white/10 bg-[#121212] p-3 lg:w-[148px] lg:shrink-0">
-      <div className="font-mono text-xs" style={{ color }}>
+    <div
+      className={`flex flex-col items-center border border-white/10 bg-[#121212] ${
+        mode === "phone"
+          ? "rounded-lg px-1.5 py-1.5"
+          : mode === "tablet"
+            ? "rounded-xl p-2.5"
+            : "rounded-xl p-3"
+      } ${className}`}
+    >
+      <div
+        className={`font-mono ${mode === "phone" ? "text-[11px] leading-[14px]" : "text-xs leading-4"}`}
+        style={{ color }}
+      >
         {title}
       </div>
-      <div className="mt-0.5 min-h-8 text-center font-mono text-[10px] leading-4 text-gray-500">
+      <div
+        className={`w-full overflow-hidden text-center font-mono whitespace-nowrap text-gray-500 ${
+          mode === "phone"
+            ? "h-[22px] text-[9px] leading-[11px]"
+            : "h-8 text-[10px] leading-4"
+        }`}
+      >
         {subtitle}
       </div>
-      <div ref={slotRef} className="mt-1 h-[96px] w-[128px]" />
-      {children}
+      <div
+        ref={slotRef}
+        className={
+          mode === "phone" ? "mt-1" : mode === "tablet" ? "mt-1.5" : "mt-2"
+        }
+        style={{ width: geom.cardW, height: geom.cardH }}
+      />
+    </div>
+  );
+}
+
+function ModelBox({
+  geom,
+  step,
+  orbRef,
+}: {
+  geom: Geom;
+  step: number;
+  orbRef: (el: HTMLDivElement | null) => void;
+}) {
+  const { mode } = geom;
+  const phone = mode === "phone";
+  return (
+    <div
+      className={`flex shrink-0 flex-col items-center border border-flame/40 bg-flame/[0.06] ${
+        phone
+          ? "w-[60px] rounded-lg py-2"
+          : mode === "tablet"
+            ? "w-[132px] rounded-xl p-3"
+            : "w-[132px] rounded-xl px-3 py-4"
+      }`}
+    >
+      <div
+        className={`font-mono text-flame ${
+          phone
+            ? "text-[11px] leading-[14px]"
+            : mode === "tablet"
+              ? "text-xs leading-4"
+              : "text-sm leading-5"
+        }`}
+      >
+        model
+      </div>
+      {!phone && (
+        <div className="text-center text-[11px] leading-4 text-gray-400">
+          any torch.nn.Module
+        </div>
+      )}
+      <div
+        ref={orbRef}
+        className={`relative flex items-center justify-center rounded-full border border-flame/50 bg-[#1a120c] ${
+          phone ? "mt-1.5" : mode === "tablet" ? "mt-2" : "mt-3"
+        }`}
+        style={{ width: geom.orb, height: geom.orb }}
+      >
+        <span
+          key={step}
+          className="absolute inset-0 animate-pulse-ring rounded-full"
+        />
+        <img
+          src="/images/torchbrain.svg"
+          alt=""
+          style={{ height: Math.round(geom.orb * 0.55) }}
+        />
+      </div>
+      <div
+        className={`font-mono text-gray-400 ${
+          phone
+            ? "mt-1.5 text-[9px] leading-3"
+            : mode === "tablet"
+              ? "mt-2 text-xs leading-4"
+              : "mt-3 text-xs leading-4"
+        }`}
+      >
+        step <span className="text-white tabular-nums">{step}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The `NestedDataset`: each dataset's key and its recordings. */
+function Datasets({
+  geom,
+  picked,
+  chipRef,
+}: {
+  geom: Geom;
+  picked: PipeState["picked"];
+  chipRef: (key: string) => (el: HTMLDivElement | null) => void;
+}) {
+  const { mode, chipH, rowGap } = geom;
+  const phone = mode === "phone";
+  const wide = mode === "wide";
+  // Tall chips on wide screens also show the recording's id.
+  const showId = wide && chipH >= 40;
+
+  const chips = (d: DatasetDef, ds: number) => (
+    <div className={`flex min-w-0 flex-1 ${phone ? "gap-1" : "gap-1.5"}`}>
+      {d.sessions.map((s, sess) => {
+        const on = picked?.ds === ds && picked.sess === sess;
+        return (
+          <div
+            key={s}
+            ref={chipRef(`${ds}-${sess}`)}
+            title={s}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-md border font-mono whitespace-nowrap transition-[background-color,border-color,color] duration-300 ${
+              phone ? "px-0.5 text-[9px]" : "px-1.5 text-[10px]"
+            }`}
+            style={{
+              height: chipH,
+              borderColor: on ? d.color : "rgba(255,255,255,0.1)",
+              background: on
+                ? withAlpha(d.color, 0.2)
+                : "rgba(255,255,255,0.02)",
+              color: on ? d.color : "#6b7280",
+            }}
+          >
+            <span className="leading-[13px]">
+              {d.label} {sess + 1}
+            </span>
+            {showId && (
+              <span
+                className="max-w-full truncate text-[9px] leading-3 transition-opacity duration-300"
+                style={{ opacity: on ? 0.75 : 0.6 }}
+              >
+                {s}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div
+      className={`flex min-w-0 flex-col ${
+        wide ? "rounded-xl border border-white/10 bg-[#121212] p-3" : ""
+      }`}
+    >
+      <div
+        className={`flex items-baseline justify-between gap-2 font-mono ${
+          phone
+            ? "text-[10px] leading-[14px]"
+            : wide
+              ? "text-xs leading-[18px]"
+              : "text-[11px] leading-4"
+        }`}
+      >
+        <span className="text-sky-300">NestedDataset</span>
+        <span className="truncate text-gray-500">
+          {phone || (wide && geom.panelW < 310)
+            ? "7 recordings"
+            : "3 datasets · 7 recordings"}
+        </span>
+      </div>
+      <div
+        className="flex flex-col"
+        style={{ gap: rowGap, marginTop: geom.headGap }}
+      >
+        {DATASETS.map((d, ds) =>
+          wide ? (
+            <div key={d.key}>
+              <div className="flex min-w-0 items-baseline gap-2 font-mono text-[11px] leading-4">
+                <span style={{ color: d.color }}>"{d.key}"</span>
+                <span className="truncate text-gray-500">{d.cls}</span>
+              </div>
+              <div className="flex" style={{ marginTop: geom.labelGap }}>
+                {chips(d, ds)}
+              </div>
+            </div>
+          ) : (
+            <div
+              key={d.key}
+              className={`flex items-center font-mono ${phone ? "gap-1.5 text-[10px]" : "gap-2 text-[11px]"}`}
+            >
+              <span
+                className={`shrink-0 ${phone ? "w-[62px]" : "w-[84px]"}`}
+                style={{ color: d.color }}
+              >
+                "{d.key}"
+              </span>
+              {geom.showClass && (
+                <span className="w-[180px] shrink-0 truncate text-gray-500">
+                  {d.cls}
+                </span>
+              )}
+              {chips(d, ds)}
+            </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** What the sampler just picked: the live line under the demo. */
+function IndexLine({
+  picked,
+  mode,
+  width,
+}: {
+  picked: PipeState["picked"];
+  mode: Mode;
+  width: number;
+}) {
+  const phone = mode === "phone";
+  const d = picked && DATASETS[picked.ds];
+  const end = picked
+    ? `, ${picked.start.toFixed(2)}, ${(picked.start + WINDOW).toFixed(2)})`
+    : ", …, …)";
+  // Shorten the recording id to fit the line. Monospace glyphs are 0.6em wide;
+  // everything but the id takes `fixed` characters.
+  const charW = (phone ? 11 : 13) * 0.6;
+  const fixed = "DatasetIndex(".length + 2 + end.length + (phone ? 0 : 28);
+  const room = Math.max(8, Math.floor(width / charW) - fixed);
+  let rest = d && picked ? `/${d.sessions[picked.sess]}` : "";
+  if (d && d.key.length + rest.length > room)
+    rest = rest.slice(0, Math.max(1, room - d.key.length - 1)) + "…";
+
+  return (
+    <div
+      className={`mt-3 flex min-w-0 items-baseline font-mono whitespace-pre ${
+        phone ? "text-[11px] leading-4" : "text-[13px] leading-5"
+      }`}
+    >
+      {!phone && (
+        <>
+          <span className="text-irregular">RandomFixedWindowSampler</span>
+          <span className="text-gray-500"> → </span>
+        </>
+      )}
+      <span className="text-sky-300">DatasetIndex</span>
+      <span className="text-gray-400">(</span>
+      <span className="min-w-0 overflow-hidden text-amber-200">
+        "
+        {d ? (
+          <>
+            <span style={{ color: d.color }}>{d.key}</span>
+            {rest}
+          </>
+        ) : (
+          "…"
+        )}
+        "
+      </span>
+      <span className="text-gray-400">{end}</span>
     </div>
   );
 }
@@ -355,58 +797,6 @@ function StageBox({
 /* -------------------------------------------------------------------------- */
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
-
-const CODE = `from torch.utils.data import DataLoader
-from torch_brain.batching import collate
-from torch_brain.datasets import (
-    NestedDataset,
-    PerichMillerPopulation2018,
-    AllenVisualCodingOphys2016,
-    KlinzingSleepDS005555,
-)
-from torch_brain.samplers import RandomFixedWindowSampler
-from torch_brain.transforms import UnitDropout
-
-root = "data/processed"
-dataset = NestedDataset(
-    {
-        "perich": PerichMillerPopulation2018(root, transform=UnitDropout()),
-        "allen": AllenVisualCodingOphys2016(root),
-        "klinzing": KlinzingSleepDS005555(root, split_type="intrasession"),
-    },
-    transform=my_input_fn,  # your function: sample -> model inputs
-)
-sampler = RandomFixedWindowSampler(
-    sampling_intervals=dataset.get_sampling_intervals("train"),
-    window_length=2.0,
-)
-loader = DataLoader(
-    dataset, sampler=sampler, collate_fn=collate, batch_size=4, num_workers=8
-)
-
-for batch in loader:  # plain PyTorch from here on
-    loss = loss_fn(model(batch), batch["target"])
-    loss.backward()
-    optimizer.step()`;
-
-const POINTS = [
-  <>
-    <C>NestedDataset</C> names recordings like <C>"perich/c_20160914_…"</C>, so
-    one sampler spans every dataset.
-  </>,
-  <>
-    Each dataset can have its own transforms (like <C>UnitDropout</C>), plus a
-    shared one that builds your model's inputs.
-  </>,
-  <>
-    <C>collate</C> batches samples of different lengths, by padding or chaining
-    them (see <C>torch_brain.batching</C>).
-  </>,
-  <>
-    Worker processes, prefetching and pinned memory all come from PyTorch's own{" "}
-    <C>DataLoader</C>.
-  </>,
-];
 
 function PipelineDemo() {
   const [nearRef, near] = useInView<HTMLDivElement>({
@@ -416,6 +806,16 @@ function PipelineDemo() {
   const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({
     threshold: 0.25,
   });
+  const { outerRef, outerStyle, visualRef, size } = useGrowingVisual<
+    HTMLDivElement,
+    HTMLDivElement
+  >((w) => geomAt(w, 1).total);
+  const geom = useMemo(
+    () => geomFor(size.width, size.height),
+    [size.width, size.height],
+  );
+  const { mode } = geom;
+
   const sessions = useMemo(
     () =>
       near
@@ -453,14 +853,13 @@ function PipelineDemo() {
   const sessionEls = useRef<Record<string, HTMLDivElement | null>>({});
   const stageEls = useRef<Record<string, HTMLDivElement | null>>({});
   const [anchors, setAnchors] = useState<Anchors | null>(null);
-  const [compact, setCompact] = useState(false);
 
   const measure = useCallback(() => {
     const c = containerRef.current;
     if (!c) return;
     const base = c.getBoundingClientRect();
     const center = (el: HTMLElement | null | undefined): Point | null => {
-      if (!el) return null;
+      if (!el || !el.isConnected) return null;
       const r = el.getBoundingClientRect();
       return {
         x: r.left - base.left + r.width / 2,
@@ -480,17 +879,17 @@ function PipelineDemo() {
     setAnchors((prev) =>
       prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
     );
-    setCompact(base.width < 900);
   }, []);
 
+  // Re-measure when the layout changes size (and after it re-renders).
   useEffect(() => {
     const c = containerRef.current;
     if (!c) return;
-    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(c);
     return () => observer.disconnect();
   }, [measure, sessions]);
+  useLayoutEffect(measure, [measure, geom, sessions]);
 
   useInterval(
     () => {
@@ -503,6 +902,16 @@ function PipelineDemo() {
     animate && sessions ? TICK_MS : null,
   );
 
+  const chipRef = useCallback(
+    (key: string) => (el: HTMLDivElement | null) => {
+      sessionEls.current[key] = el;
+    },
+    [],
+  );
+  const stageRef = (key: string) => (el: HTMLDivElement | null) => {
+    stageEls.current[key] = el;
+  };
+
   const picked = pipe.picked;
   const inTransform = pipe.cards.find((c) => c.stage === "transform");
   const transformLabel = inTransform ? (
@@ -514,9 +923,103 @@ function PipelineDemo() {
       )}
       <span className="block text-gray-300">my_input_fn</span>
     </>
-  ) : (
-    <span className="block">&nbsp;</span>
+  ) : null;
+  const inBatch = Math.min(
+    BATCH,
+    pipe.cards.filter((c) => c.stage === "collate").length,
   );
+  const collateLabel = (
+    <>
+      <span className="block">batch_size={BATCH}</span>
+      <span className="block tabular-nums">
+        {inBatch} / {BATCH}
+      </span>
+    </>
+  );
+
+  const transformBox = (
+    <StageBox
+      title="transform"
+      color="#67e8f9"
+      subtitle={transformLabel}
+      slotRef={stageRef("transform")}
+      geom={geom}
+      className={mode === "wide" ? "shrink-0" : "min-w-0 flex-1"}
+    />
+  );
+  const collateBox = (
+    <StageBox
+      title="collate"
+      color="#fdba74"
+      subtitle={collateLabel}
+      slotRef={stageRef("collate")}
+      geom={geom}
+      className={mode === "wide" ? "shrink-0" : "min-w-0 flex-1"}
+    />
+  );
+  const modelBox = (
+    <ModelBox geom={geom} step={pipe.step} orbRef={stageRef("model")} />
+  );
+
+  const phone = mode === "phone";
+  const pad = phone ? "px-[11px]" : "px-[17px]";
+
+  const layout =
+    mode === "wide" ? (
+      <div className="flex h-full items-stretch justify-center">
+        {/* everything the DataLoader drives */}
+        <div className="relative flex items-center rounded-2xl border border-dashed border-red-300/30 px-[18px] pt-[22px] pb-4">
+          <FrameLegend mode={mode} />
+          <div className="shrink-0" style={{ width: geom.panelW }}>
+            <Datasets geom={geom} picked={picked} chipRef={chipRef} />
+          </div>
+          <FlowArrow className="shrink-0 px-1" width={geom.arrowW} />
+          {transformBox}
+          <FlowArrow className="shrink-0 px-1" width={geom.arrowW} />
+          {collateBox}
+        </div>
+        <FlowArrow className="shrink-0 px-1" width={geom.arrowW} />
+        <div className="flex items-center">{modelBox}</div>
+      </div>
+    ) : (
+      // The DataLoader's frame spans the datasets and the first two stages;
+      // the model sits beside it, level with the stages.
+      <div className="grid h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto]">
+        <div className="pointer-events-none relative col-start-1 row-span-2 row-start-1 rounded-xl border border-dashed border-red-300/30">
+          <FrameLegend mode={mode} />
+        </div>
+        <div
+          className={`col-start-1 row-start-1 flex min-w-0 flex-col ${pad} ${
+            phone ? "pt-[15px]" : "pt-[19px]"
+          }`}
+        >
+          <Datasets geom={geom} picked={picked} chipRef={chipRef} />
+          <div
+            className="flex flex-1 items-center justify-center font-mono text-[10px] text-irregular/70"
+            style={{ minHeight: geom.midGap }}
+          >
+            {geom.midGap >= 28 && <span>↓ RandomFixedWindowSampler</span>}
+          </div>
+        </div>
+        <div
+          className={`col-start-1 row-start-2 flex min-w-0 items-center ${pad} ${
+            phone ? "pb-[11px]" : "pb-[15px]"
+          }`}
+        >
+          {transformBox}
+          <FlowArrow className="shrink-0" width={geom.arrowW} />
+          {collateBox}
+        </div>
+        <div
+          className={`col-start-2 row-start-2 flex items-center ${
+            phone ? "pb-[11px]" : "pb-[15px]"
+          }`}
+        >
+          <FlowArrow className="shrink-0" width={geom.arrowW} />
+          {modelBox}
+        </div>
+      </div>
+    );
 
   return (
     <Section
@@ -525,184 +1028,45 @@ function PipelineDemo() {
       title="Many labs and modalities. One DataLoader."
       lead={
         <>
-          Wrap datasets from different labs, species and recording modalities in
-          a <C>NestedDataset</C>, then train one model on all of them with the
-          same sampler and data loader. Everything after the <C>DataLoader</C>{" "}
-          is plain PyTorch.
+          Wrap datasets from different labs, species and modalities in a{" "}
+          <C>NestedDataset</C>, then train one model on all of them. Everything
+          after the <C>DataLoader</C> is plain PyTorch.
         </>
       }
     >
-      <div ref={nearRef}>
-        <Reveal>
-          <div
-            ref={viewRef}
-            className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-5"
-          >
-            <div ref={containerRef} className="relative">
-              <div className="flex flex-col items-stretch lg:flex-row lg:items-center">
-                {/* everything the DataLoader drives */}
-                <div className="relative flex flex-col items-stretch rounded-2xl border border-dashed border-red-300/30 px-3 pt-8 pb-3 lg:flex-1 lg:flex-row lg:items-center lg:justify-center">
-                  <div className="absolute top-2.5 left-3 font-mono text-[11px] text-red-300/80">
-                    torch.utils.data.DataLoader
-                  </div>
-
-                  {/* datasets */}
-                  <div className="w-full rounded-xl border border-white/10 bg-[#121212] p-3 lg:max-w-[360px] lg:min-w-[260px] lg:flex-1">
-                    <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                      <span className="text-sky-300">NestedDataset</span>
-                      <span className="text-gray-500">
-                        3 datasets · 7 recordings
-                      </span>
-                    </div>
-                    <div className="mt-2 rounded-md border border-irregular/25 bg-irregular/[0.05] px-2 py-1.5 font-mono text-[10px] leading-4">
-                      <div className="text-irregular">
-                        RandomFixedWindowSampler
-                      </div>
-                      <div className="flex min-w-0 text-gray-400">
-                        <span className="shrink-0 text-sky-300">
-                          DatasetIndex
-                        </span>
-                        (
-                        <span className="truncate text-amber-200">
-                          {picked
-                            ? `"${DATASETS[picked.ds].key}/${DATASETS[picked.ds].sessions[picked.sess]}"`
-                            : '"…"'}
-                        </span>
-                        <span className="shrink-0">
-                          , {picked ? picked.start.toFixed(2) : "…"},{" "}
-                          {picked ? (picked.start + WINDOW).toFixed(2) : "…"})
-                        </span>
-                      </div>
-                    </div>
-                    {DATASETS.map((d, ds) => (
-                      <div key={d.key} className="mt-3">
-                        <div className="flex min-w-0 items-baseline gap-2 font-mono text-[11px]">
-                          <span style={{ color: d.color }}>"{d.key}"</span>
-                          <span className="truncate text-gray-500">
-                            {d.cls}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 flex gap-1.5">
-                          {d.sessions.map((s, sess) => {
-                            const on =
-                              picked?.ds === ds && picked.sess === sess;
-                            return (
-                              <div
-                                key={s}
-                                ref={(el) => {
-                                  sessionEls.current[`${ds}-${sess}`] = el;
-                                }}
-                                title={s}
-                                className="flex h-8 flex-1 items-center justify-center rounded-md border font-mono text-[10px] transition-[background-color,border-color,color] duration-300"
-                                style={{
-                                  borderColor: on
-                                    ? d.color
-                                    : "rgba(255,255,255,0.1)",
-                                  background: on
-                                    ? withAlpha(d.color, 0.2)
-                                    : "rgba(255,255,255,0.02)",
-                                  color: on ? d.color : "#6b7280",
-                                }}
-                              >
-                                {d.label} {sess + 1}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <FlowArrow />
-                  <StageBox
-                    title="transform"
-                    color="#67e8f9"
-                    subtitle={transformLabel}
-                    slotRef={(el) => {
-                      stageEls.current.transform = el;
-                    }}
-                  />
-                  <FlowArrow />
-                  <StageBox
-                    title="collate"
-                    color="#fdba74"
-                    subtitle={
-                      <>
-                        batch_size={BATCH}
-                        <span className="block">
-                          {Math.min(
-                            BATCH,
-                            pipe.cards.filter((c) => c.stage === "collate")
-                              .length,
-                          )}{" "}
-                          / {BATCH}
-                        </span>
-                      </>
-                    }
-                    slotRef={(el) => {
-                      stageEls.current.collate = el;
-                    }}
-                  />
-                </div>
-
-                <FlowArrow />
-
-                {/* model */}
-                <div className="flex w-full flex-col items-center rounded-xl border border-flame/40 bg-flame/[0.06] p-4 lg:w-[132px] lg:shrink-0">
-                  <div className="font-mono text-sm text-flame">model</div>
-                  <div className="text-center text-[11px] text-gray-400">
-                    any torch.nn.Module
-                  </div>
-                  <div
-                    ref={(el) => {
-                      stageEls.current.model = el;
-                    }}
-                    className="relative mt-3 flex size-20 items-center justify-center rounded-full border border-flame/50 bg-[#1a120c]"
-                  >
-                    <span
-                      key={pipe.step}
-                      className="absolute inset-0 animate-pulse-ring rounded-full"
+      <div
+        ref={(el) => {
+          nearRef.current = el;
+          outerRef.current = el;
+        }}
+        className="flex grow flex-col"
+        style={outerStyle}
+      >
+        <Reveal className="flex grow flex-col">
+          <div ref={viewRef} className="flex grow flex-col">
+            <div
+              ref={visualRef}
+              className="relative grow"
+              style={{ minHeight: geomAt(size.width, 0).total }}
+            >
+              <div ref={containerRef} className="absolute inset-0">
+                {size.width > 0 && layout}
+                {anchors &&
+                  size.width > 0 &&
+                  pipe.cards.map((card) => (
+                    <SampleCard
+                      key={card.id}
+                      card={card}
+                      anchors={anchors}
+                      geom={geom}
+                      reduced={reduced}
                     />
-                    <img src="/images/torchbrain.svg" alt="" className="h-11" />
-                  </div>
-                  <div className="mt-3 font-mono text-xs text-gray-400">
-                    step{" "}
-                    <span className="text-white tabular-nums">{pipe.step}</span>
-                  </div>
-                </div>
+                  ))}
               </div>
-
-              {anchors &&
-                pipe.cards.map((card) => (
-                  <SampleCard
-                    key={card.id}
-                    card={card}
-                    anchors={anchors}
-                    compact={compact}
-                  />
-                ))}
             </div>
+            <IndexLine picked={picked} mode={mode} width={size.width} />
           </div>
         </Reveal>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
-          <Reveal>
-            <Code title="train.py" code={CODE} />
-          </Reveal>
-          <Reveal delay={120}>
-            <ul className="flex flex-col gap-4 lg:pt-2">
-              {POINTS.map((p, i) => (
-                <li key={i} className="flex gap-3 text-gray-300">
-                  <i
-                    className="fa-solid fa-check mt-1.5 text-sm text-flame"
-                    aria-hidden
-                  ></i>
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
       </div>
     </Section>
   );

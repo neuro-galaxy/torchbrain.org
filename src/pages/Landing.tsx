@@ -1,4 +1,3 @@
-import Footer from "../components/Footer";
 import InstallCommand from "../components/InstallCommand";
 import NavBar from "../components/NavBar";
 import Brainsets from "../sections/Brainsets";
@@ -26,7 +25,6 @@ function Landing() {
         <Research />
         <JoinUs />
       </main>
-      <Footer />
     </div>
   );
 }

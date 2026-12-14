@@ -48,21 +48,21 @@ const TRACKS: Track[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.irregular,
-    h: [50, 84],
+    h: [50, 56],
   },
   {
     name: "lfp",
     type: "RegularTimeSeries",
     rate: "250 Hz",
     color: COLORS.regular,
-    h: [32, 54],
+    h: [32, 40],
   },
   {
     name: "hand.vel",
     type: "RegularTimeSeries",
     rate: "100 Hz",
     color: COLORS.regular,
-    h: [28, 42],
+    h: [28, 32],
   },
   { name: "trials", type: "Interval", color: COLORS.interval, h: [14, 14] },
 ];
@@ -75,7 +75,7 @@ const CHIP_H = 32; // strip above the plot, for the slice() chip
 
 // How much taller than their base size the tracks may grow to fill spare
 // height, on [mobile, desktop]. Trials are thin bars, so they don't grow.
-const MAX_SCALE: [number, number] = [2, 1.5];
+const MAX_SCALE: [number, number] = [2, 2];
 const grows = (t: Track) => t.name !== "trials";
 const isMobile = (width: number) => width > 0 && width < 640;
 

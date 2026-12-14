@@ -29,25 +29,25 @@ const LANES: Lane[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.spikes,
-    h: [34, 72],
+    h: [34, 58],
   },
   {
     name: "calcium",
     type: "RegularTimeSeries",
     color: COLORS.calcium,
-    h: [20, 42],
+    h: [20, 34],
   },
-  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [20, 42] },
-  { name: "emg", type: "RegularTimeSeries", color: COLORS.emg, h: [20, 36] },
+  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [20, 34] },
+  { name: "emg", type: "RegularTimeSeries", color: COLORS.emg, h: [20, 30] },
   {
     name: "behavior",
     type: "RegularTimeSeries",
     color: COLORS.behavior,
-    h: [18, 36],
+    h: [18, 30],
   },
   { name: "trials", type: "Interval", color: COLORS.interval, h: [10, 12] },
 ];
-const GAP: [number, number] = [6, 14]; // between lanes, on [mobile, desktop]
+const GAP: [number, number] = [6, 12]; // between lanes, on [mobile, desktop]
 
 /** Hand velocity: a reach and a return movement per trial. */
 function velocity(t: number): [number, number] {
@@ -251,7 +251,7 @@ function drawStream(
 }
 
 // How much taller than its base size the stream may grow, on [mobile, desktop].
-const MAX_SCALE: [number, number] = [2, 1.5];
+const MAX_SCALE: [number, number] = [2, 1.8];
 const isMobile = (width: number) => width > 0 && width < 640;
 
 function SignalStream() {

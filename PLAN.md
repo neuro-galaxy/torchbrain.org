@@ -9,13 +9,13 @@ This file tracks the plan and its progress. We edit it as we go.
 - [x] Section shell: screen height, padding, header layout
 - [x] 1. Why torch_brain (Intro)
 - [x] 2. Slice (the prototype)
-- [ ] 3. Lazy loading
-- [ ] 4. Samplers
-- [ ] 5. Multi-dataset (Pipeline)
-- [ ] 6. Brainsets
-- [ ] 7. Research
-- [ ] 8. Join Us (+ footer)
-- [ ] Switch snapping to `mandatory` on `md+`, once every section fits
+- [x] 3. Lazy loading
+- [x] 4. Samplers
+- [x] 5. Multi-dataset (Pipeline)
+- [x] 6. Brainsets
+- [x] 7. Research
+- [x] 8. Join Us (+ footer)
+- [x] Switch snapping to `mandatory` on `md+`, once every section fits
 
 ## Ground rules
 
@@ -92,44 +92,47 @@ No change; it already fits one screen.
 - **Mobile:** the track labels sit on the tracks (names only, no types) instead of a strip above each. Counts in a 2×2 grid, icon-only 44px buttons. No hint: there's no room left (3px spare at 360×640).
 - **Measured fit:** 1280×720: 3px spare. 1440×900: 183px. 768×1024: 205px. 390×664: ~25px. 360×640: 3px.
 
-### 3. Lazy loading
+### 3. Lazy loading ✅
 
-- **Keep:** the 4-line code (it drives the animation), the disk lanes and the memory panel.
-- **Desktop:** code on the left, disk and memory on the right (side by side instead of stacked).
-- **Mobile:** code without the `#` comments (the info line covers them), disk lanes, then memory as one line: `in memory: spikes (312,) · vel (200, 2)`.
+- **Kept:** the 4-line code animation, the `session.h5` lanes with the slice window, the in-memory items. The lanes grow into spare height.
+- **Cut:** the outer card and the separate "in memory" card. The read counter moved into the `session.h5` header ("read 2 of 5 fields, 2 s of 60 s").
+- **Lead:** one sentence: "Data is pulled from the HDF5 file only when you access a field, and only for the window you sliced, so you can train on datasets far bigger than your memory."
+- **Desktop:** code on the left (each line's comment appears above it as it runs), disk lanes and memory on the right. **Tablet:** stacked, comments inline. **Mobile:** code without comments plus the info line, lanes with labels on them, memory as one line.
+- **Open:** the desktop code panel has ~50px empty at its bottom; "in memory" could move into its footer instead.
 
-### 4. Samplers
+### 4. Samplers ✅
 
-- **Keep:** sampler tabs, timeline, `window_length` slider, one-line blurb.
-- **Cut:** the `train.py` panel. The "sampler yields" log goes from 5 rows to 2 (desktop) or 0 (mobile).
-- **Signature line:** `RandomFixedWindowSampler(..., window_length=1.00)`, updating live.
-- **Mobile:** tabs become a 3-way segmented control (Random / Sequential / Trial), slider goes full width.
+- **Kept:** tabs, blurb, `window_length` slider, timeline, epoch counter, and a 2-row "sampler yields" log on desktop. The raster grows into spare height.
+- **Cut:** the `train.py` panel; the log on phones.
+- **Signature line:** `RandomFixedWindowSampler(..., window_length=1.00)` / `SequentialFixedWindowSampler(...)` / `TrialSampler(..., shuffle=True)`, live, with the slider next to it.
+- **Lead:** "A torch_brain dataset is indexed by `DatasetIndex(recording_id, start, end)`, so a new window length is a one-argument change, not a new preprocessing run." (cut "not by an integer" and "Samplers choose the windows at training time").
+- **Mobile:** segmented control (Random / Sequential / Trial), signature line on 2 lines, full-width slider, timeline without a box.
 
-### 5. Multi-dataset (Pipeline)
+### 5. Multi-dataset (Pipeline) ✅
 
-- **Keep:** the flow animation.
-- **Cut:** the code panel and the 4 bullet points (the "plain PyTorch" point is already in the lead).
-- **Signature line:** `NestedDataset({"perich": …, "allen": …, "klinzing": …})`.
-- **Mobile:** biggest redesign. The flow stacks vertically below `lg` today (probably 700px+). Instead: datasets as a row of chips, then one horizontal row of small `transform → collate → model` boxes.
+- **Kept:** the flow animation; the dashed `DataLoader` frame is now the container (no outer box). It grows into spare height.
+- **Cut:** the code panel and the 4 bullets.
+- **Signature line:** the sampler's live pick, `RandomFixedWindowSampler → DatasetIndex("perich/…", 37.30, 39.30)`, instead of `NestedDataset({...})`, which the visual already shows.
+- **Lead:** "Wrap datasets from different labs, species and modalities in a `NestedDataset`, then train one model on all of them. Everything after the `DataLoader` is plain PyTorch."
+- **Tablet and mobile:** one line of chips per dataset, then one row of `transform → collate`, with `model` beside the frame.
 
-### 6. Brainsets
+### 6. Brainsets ✅
 
-- **Keep:** the terminal animation (~260px), modality groups, benchmarks line.
-- **Cut:** the 4 feature cards become one inline line: "Reproducible · Parallel · Runs anywhere · One CLI". Modality groups become compact tiles with name, detail and count, instead of every brainset id.
-- **Desktop:** terminal on the left; modality tiles and benchmarks stacked on the right.
-- **Mobile:** terminal (~200px), then tiles in a 2×2 grid.
+- **Kept:** the terminal (now scrolls like a real one and grows into spare height), title, lead, guide link.
+- **Cut:** the 4 feature cards (now one caption: "Reproducible · Parallel · Runs anywhere · One CLI") and the "Benchmarks out of the box" line.
+- **Modalities:** no boxes; colored name, count and detail. Desktop also lists every brainset id in small dim mono (benchmark ids keep a trophy). Tablet: a row of 4. Mobile: 2×2 (details only on phones at least 780px tall).
+- **Desktop:** terminal on the left, modalities on the right.
 
-### 7. Research
+### 7. Research ✅
 
-- **Keep:** the 4 stat counters.
-- **Cut:** the 12-paper grid becomes one horizontal swipe rail of all 12 papers (scroll-snap, prev/next arrows on desktop).
-- **Mobile:** stats in a compact 2×2 grid, then the rail with one and a bit cards visible.
+- **Stats:** one row of big gradient numbers, no tiles (4 across at every size).
+- **Papers:** one horizontal swipe rail of all 12, light cards, prev/next buttons from `sm` up, progress line. Two rows where they fit (1440×900, 768×1024, 393×852).
+- **Lead:** "torch_brain was developed alongside the POYO family of models, and has since been used in ten more papers and preprints." (the topics moved to the cards' tags).
 
-### 8. Join Us
+### 8. Join Us ✅
 
-- **Keep:** everything.
-- **Change:** fold the footer into this screen, so the last snap point ends cleanly.
-- **Mobile:** buttons in a 2×2 grid.
+- **Kept:** everything. Now a one-screen section like the others, with the footer pinned to its bottom (the page ends there). The logo grows into spare height.
+- **Mobile:** full-width Discord button, then GitHub and Docs (and Paper) in equal columns, then a full-width install command.
 
 ## Decisions
 
@@ -150,5 +153,8 @@ A headless Chrome script measures each section's height against the screen (minu
 - Intro's stream has a new EMG lane (two muscles whose bursts lead the hand movement).
 - Principles: tried 4 designs (numbered statements, one typographic line, a time axis tied to the stream, glowing icon badges) and picked the icon badges.
 - Section headers are stacked at every size (title, then the lead at full width), with the "Read more" link inline at the end of the lead. Slice's base plot got a bit shorter to fit; it grows back on taller screens.
-- The remaining 6 sections (Lazy loading, Samplers, Multi-dataset, Brainsets, Research, Join Us + footer) are being redone in parallel, one agent per section.
-- Snapping stays `proximity` until every section fits.
+- The remaining 6 sections (Lazy loading, Samplers, Multi-dataset, Brainsets, Research, Join Us + footer) were redone in parallel, one agent per section.
+- 1366×657 (a common laptop window) overflowed in Intro, Slice and Samplers: their desktop base sizes got smaller with higher growth caps, and section padding shrinks a bit on short screens.
+- Every section fits at 1280×720, 1366×657, 1440×900, 1920×1080, 768×1024, 393×852, 390×664 and 360×640, with no horizontal overflow.
+- Snapping is now `mandatory` on screens at least 768px wide and 640px tall, `proximity` on phones, and off below 600px tall.
+- Very large screens (1920×1080) leave 180–410px of empty space per section, because the visuals hit their growth caps. Possible follow-up: scale type and content width up on `2xl`.

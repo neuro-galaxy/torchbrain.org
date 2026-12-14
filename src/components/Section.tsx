@@ -68,7 +68,7 @@ export function Section({
   return (
     <section
       id={id}
-      className={`relative flex min-h-[calc(100svh-3.5rem)] snap-start scroll-mt-14 flex-col px-4 py-6 sm:px-6 sm:py-8 ${className}`}
+      className={`relative flex min-h-[calc(100svh-3.5rem)] snap-start scroll-mt-14 flex-col px-4 py-6 sm:px-6 sm:py-[clamp(1.5rem,4svh,2rem)] ${className}`}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-[clamp(1.25rem,calc(6svh-1rem),3.5rem)]">
         <Reveal className="flex flex-col gap-3">
