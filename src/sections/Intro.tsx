@@ -432,8 +432,9 @@ function Intro() {
       eyebrow="Why torch_brain"
       title={
         <>
-          Neural data is messy.
-          <br /> Train efficiently on all of it.
+          {/* one block per sentence, so each balances on its own lines */}
+          <span className="block">Neural data is messy.</span>
+          <span className="block">Train efficiently on all of it.</span>
         </>
       }
       lead={

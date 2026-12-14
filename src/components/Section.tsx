@@ -34,7 +34,8 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.2em] text-flame sm:text-sm">
       <span className="h-px w-8 bg-flame/60" aria-hidden />
-      {children}
+      {/* numbered in page order, e.g. "01. Why torch_brain" (see index.css) */}
+      <span className="section-number">{children}</span>
     </div>
   );
 }

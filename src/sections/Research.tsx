@@ -2,13 +2,19 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from "react";
 import { Reveal, Section } from "../components/Section";
 import { BRAINSET_GROUPS, NUM_BRAINSETS, PAPERS } from "../lib/content";
-import { useInView, usePrefersReducedMotion } from "../lib/hooks";
+import {
+  useAnimationFrame,
+  useInView,
+  usePrefersReducedMotion,
+  useShouldAnimate,
+} from "../lib/hooks";
 
 const TAG_COLORS: Record<string, string> = {
   Decoding: "#7dd3fc",
@@ -74,14 +80,6 @@ function Stats() {
       ))}
     </div>
   );
-}
-
-/** Where the rail is scrolled to, as fractions of its full width. */
-interface RailScroll {
-  start: number;
-  size: number;
-  atStart: boolean;
-  atEnd: boolean;
 }
 
 /** How much taller than their content the cards may grow, into spare height. */
@@ -154,57 +152,117 @@ function useRailFit(
   return fit;
 }
 
+// The papers are rendered three times over, and the rail stays within the
+// middle copy (jumping by one copy's width when it leaves it), so it loops
+// endlessly both ways without a visible seam.
+const COPIES = 3;
+const SPEED = 30; // px per second, while the rail sweeps on its own
+const IDLE_MS = 3000; // how long it waits after you touch, scroll or click it
+
 /**
- * All papers, as one horizontal rail that snaps card by card: swipe it on
- * touch screens, or use the arrows (or Tab through the cards).
+ * All papers, as one endless horizontal rail that sweeps slowly on its own.
+ * It pauses while you hover, focus, swipe, scroll or use the arrows, and
+ * doesn't move on its own with reduced motion.
  */
 function PaperRail() {
   const id = useId();
   const outerRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLUListElement | null>(null);
-  const reduced = usePrefersReducedMotion();
+  const barRefs = useRef<(HTMLDivElement | null)[]>([]);
   const fit = useRailFit(outerRef, railRef);
-  const [scroll, setScroll] = useState<RailScroll>({
-    start: 0,
-    size: 1,
-    atStart: true,
-    atEnd: false,
+  const [viewRef, animate, reduced] = useShouldAnimate<HTMLUListElement>({
+    threshold: 0.3,
   });
+  const pos = useRef(0); // the rail's scroll position, unrounded
+  const phase = useRef(0); // how far into a copy it is, in [0, 1)
+  const hold = useRef({ hover: false, focus: false, until: 0 });
 
-  const update = useCallback(() => {
+  /** The width of one copy of the papers. */
+  const loopWidth = useCallback(() => {
     const el = railRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    const max = scrollWidth - clientWidth;
-    const size = Math.min(1, clientWidth / scrollWidth);
-    const next = {
-      start: max > 0 ? (scrollLeft / max) * (1 - size) : 0,
-      size,
-      atStart: scrollLeft <= 1,
-      atEnd: scrollLeft >= max - 1,
-    };
-    setScroll((s) =>
-      Math.abs(s.start - next.start) < 1e-3 &&
-      Math.abs(s.size - next.size) < 1e-3 &&
-      s.atStart === next.atStart &&
-      s.atEnd === next.atEnd
-        ? s
-        : next,
-    );
+    if (!el || el.children.length <= PAPERS.length) return 0;
+    const items = el.children as HTMLCollectionOf<HTMLElement>;
+    return items[PAPERS.length].offsetLeft - items[0].offsetLeft;
   }, []);
 
-  useEffect(() => {
+  /** Draws the progress bar: where in the loop the rail is, and how much shows. */
+  const paint = useCallback((x: number, w: number) => {
+    const el = railRef.current;
+    if (!el || w === 0) return;
+    phase.current = ((((x - w) % w) + w) % w) / w;
+    const size = Math.min(1, el.clientWidth / w);
+    const [a, b] = barRefs.current;
+    // When the visible part wraps around the loop's end, draw it in two parts.
+    if (a) {
+      a.style.left = `${phase.current * 100}%`;
+      a.style.width = `${Math.min(size, 1 - phase.current) * 100}%`;
+    }
+    if (b) b.style.width = `${Math.max(0, phase.current + size - 1) * 100}%`;
+  }, []);
+
+  /** Moves the rail to `x`, wrapped into the middle copy. */
+  const scrollTo = useCallback(
+    (x: number) => {
+      const el = railRef.current;
+      const w = loopWidth();
+      if (!el || w === 0) return;
+      if (x < w / 2) x += w;
+      if (x >= (3 * w) / 2) x -= w;
+      pos.current = x;
+      el.scrollLeft = x;
+      paint(x, w);
+    },
+    [loopWidth, paint],
+  );
+
+  // Start in the middle copy, and keep the same place in the loop on resize.
+  useLayoutEffect(() => {
     const el = railRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(() =>
+      scrollTo(loopWidth() * (1 + phase.current)),
+    );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [update]);
+  }, [loopWidth, scrollTo]);
+
+  const held = () =>
+    hold.current.hover ||
+    hold.current.focus ||
+    performance.now() < hold.current.until;
+  const touch = () => {
+    hold.current.until = performance.now() + IDLE_MS;
+  };
+
+  useAnimationFrame(
+    useCallback(
+      (dt: number) => {
+        const el = railRef.current;
+        if (!el) return;
+        // While held, follow wherever the user scrolled it to.
+        if (held()) pos.current = el.scrollLeft;
+        else scrollTo(pos.current + SPEED * dt);
+      },
+      [scrollTo],
+    ),
+    animate,
+  );
+
+  const onScroll = () => {
+    const el = railRef.current;
+    const w = loopWidth();
+    if (!el || w === 0) return;
+    // Wrap a user's scroll only near the ends, so a fling isn't cut short.
+    if (el.scrollLeft < w / 4 || el.scrollLeft > (7 * w) / 4)
+      scrollTo(el.scrollLeft);
+    else paint(el.scrollLeft, w);
+  };
 
   /** Scrolls by as many columns of cards as are fully in view. */
   const page = (dir: 1 | -1) => {
     const el = railRef.current;
     if (!el) return;
+    touch();
     const items = [...el.children] as HTMLElement[];
     const next = items.find((li) => li.offsetLeft > items[0].offsetLeft);
     const step = next ? next.offsetLeft - items[0].offsetLeft : el.clientWidth;
@@ -215,19 +273,12 @@ function PaperRail() {
     });
   };
 
-  // Fade the edges that have more cards beyond them. The left fade stays in
-  // the padding (hiding the sliver of the previous card), so it never dims
-  // the first card in view.
-  const left = scroll.atStart
-    ? "#000"
-    : "transparent calc(var(--fade-l) / 2), #000 var(--fade-l)";
-  const right = scroll.atEnd
-    ? "#000"
-    : "#000 calc(100% - var(--fade-r)), transparent";
-  const mask = `linear-gradient(90deg, ${left}, ${right})`;
+  // Fade both edges evenly: cards keep sliding in and out on both sides.
+  const mask =
+    "linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent)";
 
   const button =
-    "flex size-11 items-center justify-center rounded-md border border-white/10 bg-white/5 text-sm text-gray-200 transition enabled:hover:bg-white/10 disabled:opacity-35 lg:size-9";
+    "flex size-11 items-center justify-center rounded-md border border-white/10 bg-white/5 text-sm text-gray-200 transition hover:bg-white/10 lg:size-9";
 
   return (
     <div
@@ -238,77 +289,103 @@ function PaperRail() {
       <Reveal className="flex grow flex-col">
         <ul
           id={id}
-          ref={railRef}
-          onScroll={update}
+          ref={(el) => {
+            railRef.current = el;
+            viewRef.current = el;
+          }}
+          onScroll={onScroll}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") hold.current.hover = true;
+          }}
+          onPointerLeave={() => {
+            hold.current.hover = false;
+            hold.current.until = performance.now() + 800;
+          }}
+          onPointerDown={touch}
+          onTouchStart={touch}
+          onWheel={touch}
+          onKeyDown={touch}
+          onFocus={() => (hold.current.focus = true)}
+          onBlur={() => (hold.current.focus = false)}
           aria-label="Papers and preprints built with torch_brain"
-          className="-mx-4 grid grow auto-cols-[80%] grid-flow-col snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 [scrollbar-width:none] sm:-mx-6 sm:auto-cols-[42%] sm:scroll-px-6 sm:gap-4 sm:px-6 lg:auto-cols-[28%] [&::-webkit-scrollbar]:hidden [--fade-l:1rem] [--fade-r:2.5rem] sm:[--fade-l:1.5rem] sm:[--fade-r:5rem]"
+          className="-mx-4 grid grow auto-cols-[80%] grid-flow-col scroll-px-4 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 [scrollbar-width:none] sm:-mx-6 sm:auto-cols-[42%] sm:scroll-px-6 sm:gap-4 sm:px-6 lg:auto-cols-[28%] [&::-webkit-scrollbar]:hidden [--fade:2rem] sm:[--fade:4rem]"
           style={{
             gridTemplateRows: `repeat(${fit.rows}, 1fr)`,
             maskImage: mask,
             WebkitMaskImage: mask,
           }}
         >
-          {PAPERS.map((p) => {
-            const color = TAG_COLORS[p.tag] ?? "#d1d5db";
-            return (
-              <li key={p.name} className="flex snap-start">
-                <a
-                  href={p.url}
-                  className="group flex w-full flex-col justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 outline-none transition hover:border-flame/35 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-flame/70 focus-visible:ring-inset sm:p-5"
+          {Array.from({ length: COPIES }, (_, copy) =>
+            PAPERS.map((p) => {
+              const color = TAG_COLORS[p.tag] ?? "#d1d5db";
+              // Only the middle copy is read out and reachable with Tab.
+              const clone = copy !== 1;
+              return (
+                <li
+                  key={`${copy}-${p.name}`}
+                  className="flex"
+                  aria-hidden={clone || undefined}
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 text-xs">
-                      <span
-                        className="flex items-center gap-2"
-                        style={{ color }}
-                      >
+                  <a
+                    href={p.url}
+                    tabIndex={clone ? -1 : undefined}
+                    className="group flex w-full flex-col justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 outline-none transition hover:border-flame/35 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-flame/70 focus-visible:ring-inset sm:p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3 text-xs">
                         <span
-                          className="size-1.5 rounded-full"
-                          style={{ background: color }}
+                          className="flex items-center gap-2"
+                          style={{ color }}
+                        >
+                          <span
+                            className="size-1.5 rounded-full"
+                            style={{ background: color }}
+                            aria-hidden
+                          />
+                          {p.tag}
+                        </span>
+                        <i
+                          className="fa-solid fa-arrow-up-right-from-square text-[11px] text-gray-500 transition group-hover:text-flame"
                           aria-hidden
-                        />
-                        {p.tag}
-                      </span>
-                      <i
-                        className="fa-solid fa-arrow-up-right-from-square text-[11px] text-gray-500 transition group-hover:text-flame"
-                        aria-hidden
-                      ></i>
+                        ></i>
+                      </div>
+                      <div className="mt-2.5 text-lg/7 font-bold sm:text-xl/7">
+                        {p.name}
+                      </div>
+                      <p className="mt-1 text-sm text-pretty text-gray-300">
+                        {p.title}
+                      </p>
                     </div>
-                    <div className="mt-2.5 text-lg/7 font-bold sm:text-xl/7">
-                      {p.name}
+                    <div className="pt-3 font-mono text-xs text-gray-500 sm:pt-4">
+                      {p.venue}
                     </div>
-                    <p className="mt-1 text-sm text-pretty text-gray-300">
-                      {p.title}
-                    </p>
-                  </div>
-                  <div className="pt-3 font-mono text-xs text-gray-500 sm:pt-4">
-                    {p.venue}
-                  </div>
-                </a>
-              </li>
-            );
-          })}
+                  </a>
+                </li>
+              );
+            }),
+          )}
         </ul>
 
         <div className="mt-3 flex shrink-0 items-center justify-between gap-4 sm:mt-4">
-          {/* how far along the rail we are */}
+          {/* where in the loop of papers we are */}
           <div
             className="relative h-0.5 w-28 overflow-hidden rounded-full bg-white/10 sm:w-48"
             aria-hidden
           >
-            <div
-              className="absolute inset-y-0 rounded-full bg-flame/80"
-              style={{
-                left: `${scroll.start * 100}%`,
-                width: `${scroll.size * 100}%`,
-              }}
-            />
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                ref={(el) => {
+                  barRefs.current[i] = el;
+                }}
+                className="absolute inset-y-0 left-0 rounded-full bg-flame/80"
+              />
+            ))}
           </div>
           {/* Touch screens swipe instead. */}
           <div className="hidden gap-2 sm:flex">
             <button
               onClick={() => page(-1)}
-              disabled={scroll.atStart}
               aria-controls={id}
               aria-label="Previous papers"
               className={button}
@@ -317,7 +394,6 @@ function PaperRail() {
             </button>
             <button
               onClick={() => page(1)}
-              disabled={scroll.atEnd}
               aria-controls={id}
               aria-label="Next papers"
               className={button}
@@ -335,7 +411,7 @@ function Research() {
   return (
     <Section
       id="research"
-      eyebrow="Used in research"
+      eyebrow="Built for research"
       title="Powering a growing body of NeuroAI research."
       lead={
         <>

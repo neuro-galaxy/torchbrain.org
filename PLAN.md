@@ -126,7 +126,7 @@ No change; it already fits one screen.
 ### 7. Research ✅
 
 - **Stats:** one row of big gradient numbers, no tiles (4 across at every size).
-- **Papers:** one horizontal swipe rail of all 12, light cards, prev/next buttons from `sm` up, progress line. Two rows where they fit (1440×900, 768×1024, 393×852).
+- **Papers:** one endless rail of all 12 that sweeps slowly on its own (30px/s) and loops without a seam. It pauses on hover, focus, touch, wheel or the arrows and resumes 3s later; it stops off-screen, in a hidden tab, and with reduced motion. Light cards, prev/next buttons from `sm` up, a progress line for where in the loop it is. Two rows where they fit (1440×900, 768×1024, 393×852).
 - **Lead:** "torch_brain was developed alongside the POYO family of models, and has since been used in ten more papers and preprints." (the topics moved to the cards' tags).
 
 ### 8. Join Us ✅
@@ -157,4 +157,5 @@ A headless Chrome script measures each section's height against the screen (minu
 - 1366×657 (a common laptop window) overflowed in Intro, Slice and Samplers: their desktop base sizes got smaller with higher growth caps, and section padding shrinks a bit on short screens.
 - Every section fits at 1280×720, 1366×657, 1440×900, 1920×1080, 768×1024, 393×852, 390×664 and 360×640, with no horizontal overflow.
 - Snapping is now `mandatory` on screens at least 768px wide and 640px tall, `proximity` on phones, and off below 600px tall.
+- Sections are numbered in their eyebrows ("01. Why torch_brain" … "07. Built for research"), automatically in page order via a CSS counter. Join Us, the closing screen, has no number.
 - Very large screens (1920×1080) leave 180–410px of empty space per section, because the visuals hit their growth caps. Possible follow-up: scale type and content width up on `2xl`.
