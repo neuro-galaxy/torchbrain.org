@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -97,6 +98,63 @@ export function useElementWidth<T extends Element>(): [
 }
 
 /** setInterval that always calls the latest callback. `delay = null` pauses. */
+/** An element's content-box size, kept up to date. */
+export function useElementSize<T extends Element>(): [
+  RefObject<T | null>,
+  { width: number; height: number },
+] {
+  const ref = useRef<T | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      const height = Math.round(entry.contentRect.height);
+      setSize((s) =>
+        s.width === width && s.height === height ? s : { width, height },
+      );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size];
+}
+
+/**
+ * Lets a section's main visual grow into the section's spare height.
+ *
+ * Put `outerRef` and `outerStyle` on the section's direct child that holds the
+ * visual, and `visualRef` on the visual itself; both need `grow` (and every
+ * element between them `flex grow flex-col`). The visual grows to at most
+ * `maxFor(width)` px tall, while whatever surrounds it (borders, captions)
+ * keeps its size. Any space left over stays centered by the section.
+ */
+export function useGrowingVisual<O extends HTMLElement, V extends HTMLElement>(
+  maxFor: (width: number) => number,
+) {
+  const outerRef = useRef<O | null>(null);
+  const [visualRef, size] = useElementSize<V>();
+  const [outerMax, setOuterMax] = useState<number>();
+  const max = maxFor(size.width);
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const visual = visualRef.current;
+    if (!outer || !visual) return;
+    // What surrounds the visual doesn't grow, so the cap is that plus `max`.
+    const around = outer.offsetHeight - visual.offsetHeight;
+    setOuterMax(around + max);
+  }, [visualRef, max, size.height]);
+
+  return {
+    outerRef,
+    outerStyle: { maxHeight: outerMax } as const,
+    visualRef,
+    size,
+  };
+}
+
 export function useInterval(callback: () => void, delay: number | null) {
   const saved = useRef(callback);
   useEffect(() => {

@@ -40,9 +40,12 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 }
 
 /**
- * A page section, at least one screen tall (minus the nav) with its content
- * centered vertically: eyebrow, title and lead paragraph, then the content.
- * On large screens the title sits on the left and the lead on the right.
+ * A page section, at least one screen tall (minus the nav): eyebrow, title and
+ * lead paragraph (each at full width), then the content.
+ *
+ * The header and each child are items of one flex column, spaced by a gap that
+ * scales with the screen height. On tall screens a child can grow into the
+ * spare height (see `useGrowingVisual`); whatever is left stays centered.
  */
 export function Section({
   id,
@@ -65,10 +68,10 @@ export function Section({
   return (
     <section
       id={id}
-      className={`relative flex min-h-[calc(100svh-3.5rem)] snap-start scroll-mt-14 flex-col justify-center px-4 py-6 sm:px-6 sm:py-8 ${className}`}
+      className={`relative flex min-h-[calc(100svh-3.5rem)] snap-start scroll-mt-14 flex-col px-4 py-6 sm:px-6 sm:py-8 ${className}`}
     >
-      <div className="mx-auto w-full max-w-6xl">
-        <Reveal className="grid grid-cols-1 gap-x-12 gap-y-3 lg:grid-cols-2 lg:items-end">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-[clamp(1.25rem,calc(6svh-1rem),3.5rem)]">
+        <Reveal className="flex flex-col gap-3">
           <div>
             <Eyebrow>{eyebrow}</Eyebrow>
             <h2 className="mt-3 text-[1.75rem]/tight font-bold tracking-tight text-balance sm:text-4xl/tight">
@@ -76,28 +79,28 @@ export function Section({
             </h2>
           </div>
           {(lead || more) && (
-            <div>
-              {lead && (
-                <p className="text-base text-pretty text-gray-300 sm:text-lg/7">
-                  {lead}
-                </p>
-              )}
+            <p className="text-base text-pretty text-gray-300 sm:text-lg/7">
+              {lead}
+              {/* The "read more" link ends the lead, to save a line. */}
               {more && (
-                <a
-                  href={more.href}
-                  className="mt-2 inline-flex items-center gap-2 text-sm text-flame transition hover:text-orange-300 sm:text-base"
-                >
-                  {more.label}
-                  <i
-                    className="fa-solid fa-arrow-right text-xs"
-                    aria-hidden
-                  ></i>
-                </a>
+                <>
+                  {lead && " "}
+                  <a
+                    href={more.href}
+                    className="whitespace-nowrap text-flame transition hover:text-orange-300"
+                  >
+                    {more.label}
+                    <i
+                      className="fa-solid fa-arrow-right ml-1.5 text-[0.75em]"
+                      aria-hidden
+                    ></i>
+                  </a>
+                </>
               )}
-            </div>
+            </p>
           )}
         </Reveal>
-        <div className="mt-6 sm:mt-8">{children}</div>
+        {children}
       </div>
     </section>
   );

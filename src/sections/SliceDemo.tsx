@@ -15,7 +15,7 @@ import { LINKS } from "../lib/content";
 import {
   setupCanvas,
   useAnimationFrame,
-  useElementWidth,
+  useGrowingVisual,
   useInView,
   usePageVisible,
   usePrefersReducedMotion,
@@ -48,14 +48,14 @@ const TRACKS: Track[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.irregular,
-    h: [60, 104],
+    h: [50, 84],
   },
   {
     name: "lfp",
     type: "RegularTimeSeries",
     rate: "250 Hz",
     color: COLORS.regular,
-    h: [34, 54],
+    h: [32, 54],
   },
   {
     name: "hand.vel",
@@ -73,13 +73,19 @@ const TRACK_GAP: [number, number] = [8, 6]; // [mobile, desktop]
 const AXIS_H = 24;
 const CHIP_H = 32; // strip above the plot, for the slice() chip
 
-function computeLayout(mobile: boolean) {
+// How much taller than their base size the tracks may grow to fill spare
+// height, on [mobile, desktop]. Trials are thin bars, so they don't grow.
+const MAX_SCALE: [number, number] = [2, 1.5];
+const grows = (t: Track) => t.name !== "trials";
+const isMobile = (width: number) => width > 0 && width < 640;
+
+function computeLayout(mobile: boolean, scale = 1) {
   const labelH = mobile ? 0 : LABEL_H;
   const gap = TRACK_GAP[mobile ? 0 : 1];
   let y = 0;
   const rows = TRACKS.map((t) => {
     const top = y + labelH;
-    const h = t.h[mobile ? 0 : 1];
+    const h = t.h[mobile ? 0 : 1] * (grows(t) ? scale : 1);
     y = top + h + gap;
     return { top, h };
   });
@@ -87,6 +93,20 @@ function computeLayout(mobile: boolean) {
   return { rows, plotH, labelH, total: plotH + AXIS_H };
 }
 type Layout = ReturnType<typeof computeLayout>;
+
+/** The plot's full height (with the chip strip) at the given scale. */
+const plotHeight = (mobile: boolean, scale = 1) =>
+  CHIP_H + computeLayout(mobile, scale).total;
+
+/** The scale at which the plot is `height` px tall, within the bounds. */
+function scaleFor(mobile: boolean, height: number) {
+  const growing = TRACKS.filter(grows).reduce(
+    (sum, t) => sum + t.h[mobile ? 0 : 1],
+    0,
+  );
+  const scale = 1 + (height - plotHeight(mobile)) / growing;
+  return Math.min(MAX_SCALE[mobile ? 0 : 1], Math.max(1, scale));
+}
 
 interface Win {
   a: number;
@@ -226,14 +246,20 @@ function SlicePlot({
   rec,
   win,
   onUserMove,
+  width,
+  height,
 }: {
   rec: ReachRecording;
   win: Win;
   onUserMove: (w: Win) => void;
+  /** The space the plot has; its tracks grow to fill the height. */
+  width: number;
+  height: number;
 }) {
-  const [plotRef, width] = useElementWidth<HTMLDivElement>();
-  const mobile = width > 0 && width < 640;
-  const layout = useMemo(() => computeLayout(mobile), [mobile]);
+  const plotRef = useRef<HTMLDivElement | null>(null);
+  const mobile = isMobile(width);
+  const scale = scaleFor(mobile, height);
+  const layout = useMemo(() => computeLayout(mobile, scale), [mobile, scale]);
   const drag = useRef<{
     mode: string;
     x0: number;
@@ -330,7 +356,7 @@ function SlicePlot({
   return (
     <div
       ref={plotRef}
-      className="relative select-none touch-pan-y"
+      className="absolute inset-x-0 top-0 select-none touch-pan-y"
       style={{ height: CHIP_H + layout.total }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -432,6 +458,10 @@ function SliceDemo() {
     rootMargin: "600px",
   });
   const [viewRef, inView] = useInView<HTMLDivElement>({ threshold: 0.25 });
+  const { outerRef, outerStyle, visualRef, size } = useGrowingVisual<
+    HTMLDivElement,
+    HTMLDivElement
+  >((w) => plotHeight(isMobile(w), MAX_SCALE[isMobile(w) ? 0 : 1]));
   const pageVisible = usePageVisible();
   const reduced = usePrefersReducedMotion();
   const rec = useMemo(
@@ -537,17 +567,34 @@ function SliceDemo() {
         </>
       }
     >
-      <div ref={nearRef}>
-        <Reveal>
+      <div
+        ref={(el) => {
+          nearRef.current = el;
+          outerRef.current = el;
+        }}
+        className="flex grow flex-col"
+        style={outerStyle}
+      >
+        <Reveal className="flex grow flex-col">
           <div
             ref={viewRef}
-            className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-4"
+            className="flex grow flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-4"
           >
-            {rec ? (
-              <SlicePlot rec={rec} win={win} onUserMove={onUserMove} />
-            ) : (
-              <div style={{ height: CHIP_H + computeLayout(false).total }} />
-            )}
+            <div
+              ref={visualRef}
+              className="relative grow"
+              style={{ minHeight: plotHeight(isMobile(size.width)) }}
+            >
+              {rec && size.width > 0 && (
+                <SlicePlot
+                  rec={rec}
+                  win={win}
+                  onUserMove={onUserMove}
+                  width={size.width}
+                  height={size.height}
+                />
+              )}
+            </div>
 
             <div className="mt-3 flex items-center justify-between gap-3">
               {/* what the slice holds */}

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Reveal, Section } from "../components/Section";
 import { COLORS, withAlpha } from "../lib/colors";
 import {
   setupCanvas,
   useAnimationFrame,
-  useElementWidth,
+  useGrowingVisual,
   useShouldAnimate,
 } from "../lib/hooks";
 import { hash2, valueNoise } from "../lib/random";
@@ -29,24 +29,25 @@ const LANES: Lane[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.spikes,
-    h: [40, 72],
+    h: [34, 72],
   },
   {
     name: "calcium",
     type: "RegularTimeSeries",
     color: COLORS.calcium,
-    h: [24, 42],
+    h: [20, 42],
   },
-  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [24, 42] },
+  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [20, 42] },
+  { name: "emg", type: "RegularTimeSeries", color: COLORS.emg, h: [20, 36] },
   {
     name: "behavior",
     type: "RegularTimeSeries",
     color: COLORS.behavior,
-    h: [22, 36],
+    h: [18, 36],
   },
   { name: "trials", type: "Interval", color: COLORS.interval, h: [10, 12] },
 ];
-const GAP: [number, number] = [8, 14]; // between lanes, on [mobile, desktop]
+const GAP: [number, number] = [6, 14]; // between lanes, on [mobile, desktop]
 
 /** Hand velocity: a reach and a return movement per trial. */
 function velocity(t: number): [number, number] {
@@ -89,15 +90,38 @@ function eeg(t: number, ch: number): number {
   );
 }
 
+const EMG_RATE = 240; // samples per second, as drawn
+
+/** EMG: broadband noise, whose envelope leads the movement it drives. */
+function emg(t: number, muscle: number): number {
+  const [vx, vy] = velocity(t + 0.06);
+  const pref = 0.6 + muscle * Math.PI; // two opposing muscles
+  const drive = Math.max(0, vx * Math.cos(pref) + vy * Math.sin(pref));
+  const envelope = 0.06 + 0.9 * Math.min(1, drive * 1.4);
+  const i = Math.floor(t * EMG_RATE);
+  return envelope * (2 * hash2(muscle * 101 + 7, i) - 1);
+}
+
+/** The lane heights and gap, scaled up to fill spare height. */
+function streamLayout(mobile: boolean, scale: number) {
+  // Trials are thin bars, which look chunky when scaled as much as the rest.
+  const heights = LANES.map(
+    (l) =>
+      l.h[mobile ? 0 : 1] *
+      (l.name === "trials" ? Math.min(scale, 1.3) : scale),
+  );
+  const gap = GAP[mobile ? 0 : 1] * scale;
+  const total = heights.reduce((a, b) => a + b, 0) + gap * (LANES.length - 1);
+  return { heights, gap, total };
+}
+type StreamLayout = ReturnType<typeof streamLayout>;
+
 function drawStream(
   ctx: CanvasRenderingContext2D,
   w: number,
   t: number,
-  mobile: boolean,
+  { heights, gap, total }: StreamLayout,
 ) {
-  const heights = LANES.map((l) => l.h[mobile ? 0 : 1]);
-  const gap = GAP[mobile ? 0 : 1];
-  const total = heights.reduce((a, b) => a + b, 0) + gap * (LANES.length - 1);
   ctx.clearRect(0, 0, w, total);
   const t0 = t - SPAN;
   const x = (time: number) => ((time - t0) / SPAN) * w;
@@ -179,9 +203,28 @@ function drawStream(
     y += h + gap;
   }
 
-  // Behavior: hand velocity (x and y).
+  // EMG: two muscles, each active when the hand moves its way.
   {
     const h = heights[3];
+    for (let c = 0; c < 2; c++) {
+      const pts: number[] = [];
+      const mid = y + h * (c === 0 ? 0.3 : 0.72);
+      for (
+        let i = Math.floor(t0 * EMG_RATE);
+        i <= Math.ceil(t * EMG_RATE);
+        i++
+      ) {
+        const ts = i / EMG_RATE;
+        pts.push(x(ts), mid - emg(ts, c) * h * 0.3);
+      }
+      stroke(pts, c === 0 ? COLORS.emg : "#fed7aa");
+    }
+    y += h + gap;
+  }
+
+  // Behavior: hand velocity (x and y).
+  {
+    const h = heights[4];
     for (let c = 0; c < 2; c++) {
       const pts: number[] = [];
       for (let i = Math.floor(t0 * 60); i <= Math.ceil(t * 60); i++) {
@@ -195,7 +238,7 @@ function drawStream(
 
   // Trials: intervals.
   {
-    const h = heights[4];
+    const h = heights[5];
     ctx.fillStyle = withAlpha(COLORS.interval, 0.85);
     for (let k = Math.floor(t0 / PERIOD) - 1; k <= Math.ceil(t / PERIOD); k++) {
       const a = x(k * PERIOD + 0.35);
@@ -207,65 +250,86 @@ function drawStream(
   }
 }
 
+// How much taller than its base size the stream may grow, on [mobile, desktop].
+const MAX_SCALE: [number, number] = [2, 1.5];
+const isMobile = (width: number) => width > 0 && width < 640;
+
 function SignalStream() {
-  const [wrapRef, width] = useElementWidth<HTMLDivElement>();
+  const { outerRef, outerStyle, visualRef, size } = useGrowingVisual<
+    HTMLDivElement,
+    HTMLDivElement
+  >((w) => streamLayout(isMobile(w), MAX_SCALE[isMobile(w) ? 0 : 1]).total);
   const [viewRef, animate] = useShouldAnimate<HTMLDivElement>();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const timeRef = useRef(40);
-  const mobile = width > 0 && width < 640;
-  const heights = LANES.map((l) => l.h[mobile ? 0 : 1]);
-  const gap = GAP[mobile ? 0 : 1];
-  const total = heights.reduce((a, b) => a + b, 0) + gap * (LANES.length - 1);
+  const { width, height } = size;
+  const mobile = isMobile(width);
+  const base = streamLayout(mobile, 1);
+  const scale = Math.min(
+    MAX_SCALE[mobile ? 0 : 1],
+    Math.max(1, height / base.total),
+  );
+  const layout = useMemo(() => streamLayout(mobile, scale), [mobile, scale]);
 
   // (Re)size the canvas and draw a first frame.
   useEffect(() => {
     if (!canvasRef.current || width === 0) return;
-    ctxRef.current = setupCanvas(canvasRef.current, width, total);
+    ctxRef.current = setupCanvas(canvasRef.current, width, layout.total);
     if (ctxRef.current)
-      drawStream(ctxRef.current, width, timeRef.current, mobile);
-  }, [width, total, mobile]);
+      drawStream(ctxRef.current, width, timeRef.current, layout);
+  }, [width, layout]);
 
   const onFrame = useCallback(
     (dt: number) => {
       timeRef.current += dt;
       if (ctxRef.current)
-        drawStream(ctxRef.current, width, timeRef.current, mobile);
+        drawStream(ctxRef.current, width, timeRef.current, layout);
     },
-    [width, mobile],
+    [width, layout],
   );
   useAnimationFrame(onFrame, animate && width > 0);
 
   let y = 0;
-  const labelTops = heights.map((h) => {
+  const labelTops = layout.heights.map((h) => {
     const top = y + h / 2;
-    y += h + gap;
+    y += h + layout.gap;
     return top;
   });
 
   return (
-    <div ref={viewRef} className="relative">
-      <div ref={wrapRef} className="relative" style={{ height: total }}>
-        <canvas
-          ref={canvasRef}
-          aria-hidden
-          className="absolute inset-0 [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_90%,transparent)]"
-        />
-        {LANES.map((lane, i) => (
+    <div ref={outerRef} className="flex grow flex-col" style={outerStyle}>
+      <Reveal className="flex grow flex-col">
+        <div ref={viewRef} className="flex grow flex-col">
           <div
-            key={lane.name}
-            className="absolute left-0 flex -translate-y-1/2 items-baseline gap-2 py-1 pr-8 font-mono text-[11px] sm:text-xs"
-            style={{
-              top: labelTops[i],
-              background:
-                "linear-gradient(90deg, #0e0e0e calc(100% - 28px), transparent)",
-            }}
+            ref={visualRef}
+            className="relative grow"
+            style={{ minHeight: base.total }}
           >
-            <span style={{ color: lane.color }}>{lane.name}</span>
-            <span className="hidden text-gray-500 sm:inline">{lane.type}</span>
+            <canvas
+              ref={canvasRef}
+              aria-hidden
+              className="absolute inset-x-0 top-0 [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_90%,transparent)]"
+            />
+            {LANES.map((lane, i) => (
+              <div
+                key={lane.name}
+                className="absolute left-0 flex -translate-y-1/2 items-baseline gap-2 py-1 pr-8 font-mono text-[11px] sm:text-xs"
+                style={{
+                  top: labelTops[i],
+                  background:
+                    "linear-gradient(90deg, #0e0e0e calc(100% - 28px), transparent)",
+                }}
+              >
+                <span style={{ color: lane.color }}>{lane.name}</span>
+                <span className="hidden text-gray-500 sm:inline">
+                  {lane.type}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      </Reveal>
     </div>
   );
 }
@@ -274,8 +338,18 @@ function SignalStream() {
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
 
+interface Principle {
+  /** A Font Awesome solid icon, e.g. `fa-bolt`. Empty when `logo` is set. */
+  icon: string;
+  /** An image to use instead of the icon, e.g. the PyTorch logo. */
+  logo?: string;
+  title: string;
+  /** The id of the section that shows this principle in action. */
+  section: string;
+}
+
 /** Our core principles, each linking to the section that shows it. */
-const PRINCIPLES = [
+const PRINCIPLES: Principle[] = [
   { icon: "fa-bolt", title: "Easy to use. Fast to run.", section: "lazy" },
   {
     icon: "fa-flask",
@@ -289,6 +363,67 @@ const PRINCIPLES = [
     section: "multi-dataset",
   },
 ];
+
+/**
+ * A principle's icon, in a soft glowing halo. A logo is drawn as a mask filled
+ * with the accent color, so it matches the Font Awesome glyphs as one set.
+ */
+function Glyph({ p }: { p: Principle }) {
+  return (
+    // A bezel lit from the top (the gradient behind a 1px inset), then the halo.
+    <span
+      className="relative shrink-0 rounded-full bg-gradient-to-b from-flame/60 via-flame/15 to-white/5 p-px transition duration-300 motion-reduce:transition-none group-hover:from-flame group-hover:via-flame/40"
+      aria-hidden
+    >
+      {/* the glow, which brightens on hover */}
+      <span className="absolute -inset-1 rounded-full bg-flame/10 blur-lg transition duration-300 motion-reduce:transition-none group-hover:bg-flame/25" />
+      <span
+        className="relative grid size-10 place-items-center rounded-full bg-ink sm:size-12"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 50% 35%, rgb(251 146 60 / 0.28), rgb(251 146 60 / 0.05) 65%, transparent)",
+        }}
+      >
+        {p.logo ? (
+          <span
+            className="h-[17px] w-[15px] bg-flame drop-shadow-[0_0_6px_rgb(251_146_60/0.7)] sm:h-5 sm:w-[17px]"
+            style={{
+              mask: `url(${p.logo}) center / contain no-repeat`,
+              WebkitMask: `url(${p.logo}) center / contain no-repeat`,
+            }}
+          />
+        ) : (
+          <i
+            className={`fa-solid ${p.icon} text-[17px] text-flame drop-shadow-[0_0_6px_rgb(251_146_60/0.7)] sm:text-xl`}
+          ></i>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** The principles as a trio, each a glowing icon with a short bold title. */
+function Principles() {
+  return (
+    <Reveal>
+      <ul className="grid grid-cols-3 sm:gap-6">
+        {PRINCIPLES.map((p) => (
+          <li key={p.title}>
+            <a
+              href={`#${p.section}`}
+              className="group flex flex-col items-center gap-2 text-center sm:gap-3 lg:flex-row lg:justify-center lg:gap-4 lg:text-left"
+            >
+              <Glyph p={p} />
+              <span className="text-[13px]/tight font-semibold text-balance text-gray-100 transition group-hover:text-orange-200 sm:text-lg/tight lg:text-xl">
+                {p.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Reveal>
+  );
+}
 
 function Intro() {
   return (
@@ -309,45 +444,9 @@ function Intro() {
         </>
       }
     >
-      <Reveal>
-        <SignalStream />
-      </Reveal>
+      <SignalStream />
 
-      <Reveal className="mt-5 sm:mt-8">
-        <div
-          className="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
-          aria-hidden
-        />
-        <div className="mt-2 flex flex-col sm:mt-6 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-white/10">
-          {PRINCIPLES.map((p) => (
-            <a
-              key={p.title}
-              href={`#${p.section}`}
-              className="group flex items-center gap-3 py-1.5 sm:flex-col sm:justify-center sm:gap-2 sm:px-4 sm:py-1 sm:text-center lg:flex-row lg:gap-3"
-            >
-              {p.logo ? (
-                <img
-                  src={p.logo}
-                  alt=""
-                  className="h-4 w-5 object-contain sm:h-5"
-                />
-              ) : (
-                <i
-                  className={`fa-solid ${p.icon} w-5 text-center text-flame sm:text-lg`}
-                  aria-hidden
-                ></i>
-              )}
-              <span className="text-[15px] font-semibold text-balance transition group-hover:text-orange-200 sm:text-lg lg:text-xl">
-                {p.title}
-              </span>
-              {/* a wrapper, since Font Awesome's `display` would override `sm:hidden` */}
-              <span className="text-xs text-gray-500 transition group-hover:text-flame sm:hidden lg:inline lg:opacity-0 lg:group-hover:opacity-100">
-                <i className="fa-solid fa-arrow-right" aria-hidden></i>
-              </span>
-            </a>
-          ))}
-        </div>
-      </Reveal>
+      <Principles />
     </Section>
   );
 }

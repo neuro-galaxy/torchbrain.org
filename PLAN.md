@@ -36,7 +36,8 @@ We also check 360×640, 768×1024, 1440×900 and 1920×1080.
 ### Header
 
 - Headline of 8 words or fewer. Lead of one sentence, two at most.
-- Desktop (`lg+`): headline on the left, lead and "Read more" on the right. Mobile: stacked.
+- Stacked at every size: the headline on its own line, then the lead at full width.
+- The "Read more" link ends the lead paragraph instead of taking its own line.
 
 ### Code
 
@@ -48,6 +49,14 @@ We also check 360×640, 768×1024, 1440×900 and 1920×1080.
 
 - A section is at least one screen tall (`100svh` minus the nav) and centers its content vertically.
 - Padding is small; the screen height already separates sections. The `Divider`s are gone.
+
+### Use the extra height
+
+Fitting the smallest screens isn't enough: on taller ones (an iPhone 16 is 393×852), a fixed-size section leaves big empty bars above and below. So:
+
+- The section's main visual has a _base_ size that fits the smallest screens, and grows into the spare height on taller ones, up to 2× on phones and 1.5× on desktop (`useGrowingVisual`). Thin parts, like trial bars, grow less or not at all.
+- The gaps between header, visual and the rest scale with the screen height: `clamp(1.25rem, 6svh - 1rem, 3.5rem)`.
+- Whatever is left after the cap stays centered.
 
 ### Snapping
 
@@ -70,9 +79,10 @@ No change; it already fits one screen.
 
 - **Copy:** headline "Neural data is messy. / Train efficiently on all of it." Lead is one sentence: "From one recording to thousands of hours across labs, torch_brain turns all of it into training samples, efficiently."
 - **Kept:** the `SignalStream` (~7% shorter on desktop, ~33% on mobile).
-- **Principles instead of pillar cards:** "Easy to use. Fast to run.", "Built for research velocity", "PyTorch-native" (with the PyTorch logo). No boxes and no body text. Each links to the section that shows it: Lazy loading, Samplers, Multi-dataset.
-- **Desktop:** one row under the stream, split by thin vertical rules; an arrow appears on hover. **Tablet:** same row, icon above the title. **Mobile:** a stacked list with arrows.
-- **Measured fit:** 1280×720: 93px spare. 1440×900: 273px. 768×1024: 274px. 390×664: 68px. 360×640: 9px.
+- **Principles instead of pillar cards:** "Easy to use. Fast to run.", "Built for research velocity", "PyTorch-native". No boxes and no body text. Each links to the section that shows it: Lazy loading, Samplers, Multi-dataset.
+- **Principles design (picked from 4 options):** a centered trio, each a glowing round icon badge with a short bold title. The PyTorch logo is drawn as a mask in the accent color, so all three badges match. **Desktop:** badge beside the title. **Tablet and mobile:** 3 across, badge above a centered title.
+- **Stream:** 6 lanes (spikes, calcium, eeg, emg, behavior, trials). It grows into spare height (up to 2× on phones, 1.5× on desktop).
+- **Measured fit:** fits at 1280×720, 1440×900, 768×1024, 393×852, 390×664 and 360×640.
 
 ### 2. Slice (`data`) ✅
 
@@ -121,11 +131,11 @@ No change; it already fits one screen.
 - **Change:** fold the footer into this screen, so the last snap point ends cleanly.
 - **Mobile:** buttons in a 2×2 grid.
 
-## Open questions
+## Decisions
 
-1. Merge Slice and Lazy loading into one screen? Same recording, one story ("slice it, and only that slice is read"). 8 screens instead of 9.
-2. Papers: swipe rail of all 12, or top 3 plus a link? Nothing lists all 12 yet, so the rail is the safer choice.
-3. Brainsets: counts per modality instead of every brainset id?
+1. Slice and Lazy loading stay separate screens: Slice is about multi-modality, Lazy loading about efficiency.
+2. Papers: a swipe rail of all 12 (nothing else lists them yet).
+3. Brainsets: counts per modality instead of every brainset id (may revisit once we see it).
 
 ## How we check the fit
 
@@ -136,4 +146,9 @@ A headless Chrome script measures each section's height against the screen (minu
 - Section shell done: `min-h-[calc(100svh-3.5rem)]`, content centered, `py-6 sm:py-8`, headline `text-[1.75rem] sm:text-4xl` (was up to `text-5xl`), two-column header on `lg+`. `Divider`s removed.
 - Slice done, as the prototype. The approach works: it fits at every size we check.
 - Intro done. The pillars became our core principles, as a boxless strip that links to the sections showing each one.
+- Sections now use the extra height on tall screens (visual grows, gaps scale). Done for Intro and Slice; every next section should do the same.
+- Intro's stream has a new EMG lane (two muscles whose bursts lead the hand movement).
+- Principles: tried 4 designs (numbered statements, one typographic line, a time axis tied to the stream, glowing icon badges) and picked the icon badges.
+- Section headers are stacked at every size (title, then the lead at full width), with the "Read more" link inline at the end of the lead. Slice's base plot got a bit shorter to fit; it grows back on taller screens.
+- The remaining 6 sections (Lazy loading, Samplers, Multi-dataset, Brainsets, Research, Join Us + footer) are being redone in parallel, one agent per section.
 - Snapping stays `proximity` until every section fits.

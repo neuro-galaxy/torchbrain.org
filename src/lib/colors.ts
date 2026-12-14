@@ -12,6 +12,7 @@ export const COLORS = {
   calcium: "#5eead4",
   eeg: "#f9a8d4",
   ieeg: "#c4b5fd",
+  emg: "#fdba74",
   behavior: "#7dd3fc",
   // the logo's flame
   flame: "#fb923c",
