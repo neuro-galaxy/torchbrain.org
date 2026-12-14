@@ -1,10 +1,43 @@
-import { useState } from "react";
 import Footer from "../components/Footer";
+import InstallCommand from "../components/InstallCommand";
+import NavBar from "../components/NavBar";
+import Brainsets from "../sections/Brainsets";
+import Intro from "../sections/Intro";
+import JoinUs from "../sections/JoinUs";
+import LazyDemo from "../sections/LazyDemo";
+import PipelineDemo from "../sections/PipelineDemo";
+import Research from "../sections/Research";
+import SamplerDemo from "../sections/SamplerDemo";
+import SliceDemo from "../sections/SliceDemo";
 import "./Landing.css";
 
 function Landing() {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div id="top">
+      <NavBar />
+      <Hero />
+      <main>
+        <Intro />
+        <Divider />
+        <SliceDemo />
+        <LazyDemo />
+        <Divider />
+        <SamplerDemo />
+        <PipelineDemo />
+        <Divider />
+        <Brainsets />
+        <Divider />
+        <Research />
+        <JoinUs />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <div className="flex flex-col min-h-svh">
       <div className="grow"></div>
 
       <div className="flex flex-col gap-8 sm:gap-10 pt-20 sm:pt-24 px-4 items-center text-center">
@@ -16,7 +49,7 @@ function Landing() {
           torch_brain
         </div>
         <div className="text-lg/8 sm:text-xl/8">
-          A PyTorch-friendly open-source library for learning from Neural Data.
+          A PyTorch-friendly open-source library for learning from Neural Data.{" "}
           <br className="hidden sm:inline" />
           Helps you write efficient training pipelines and models.
         </div>
@@ -43,47 +76,26 @@ function Landing() {
 
       <div className="grow"></div>
 
-      <div className="flex flex-col items-center text-center gap-1 mt-20 mb-4 text-gray-300">
-        <span className="text-2xl font-bold">Contribute</span>
-        <span className="text-lg">We welcome any and all contributions!</span>
-        <span className="flex items-center gap-2 hover:text-white transition text-center text-lg font-medium">
-          <a href="https://discord.gg/kQNKA6B8ZC">
-            <i className="fa-brands fa-discord"></i> Join our Discord community!
-          </a>
-        </span>
-      </div>
-
-      <Footer />
+      <a
+        href="#why"
+        className="flex flex-col items-center gap-2 mt-20 mb-6 text-gray-400 hover:text-white transition self-center"
+      >
+        <span className="text-base sm:text-lg">Scroll to learn more</span>
+        <i
+          className="fa-solid fa-chevron-down animate-nudge-down"
+          aria-hidden
+        ></i>
+      </a>
     </div>
   );
 }
 
-function InstallCommand({
-  command,
-  className = "",
-}: {
-  command: string;
-  className?: string;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(command);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
+function Divider() {
   return (
-    <button
-      onClick={handleCopy}
-      title="Click to copy"
-      className={`flex items-center gap-4 font-mono text-sm md:text-base px-6 sm:px-12 py-3 bg-white/5 border border-white/10 rounded-md cursor-pointer hover:bg-white/10 transition ${className}`}
-    >
-      {command}
-      <i
-        className={`${copied ? "fa-solid fa-check text-green-400" : "fa-regular fa-copy"} text-gray-400`}
-      ></i>
-    </button>
+    <div
+      className="mx-auto h-px max-w-6xl bg-gradient-to-r from-transparent via-white/10 to-transparent"
+      aria-hidden
+    />
   );
 }
 
