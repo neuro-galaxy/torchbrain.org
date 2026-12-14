@@ -37,7 +37,7 @@ function Landing() {
 
 function Hero() {
   return (
-    <div className="flex flex-col min-h-svh">
+    <div className="flex flex-col min-h-svh snap-start">
       <div className="grow"></div>
 
       <div className="flex flex-col gap-8 sm:gap-10 pt-20 sm:pt-24 px-4 items-center text-center">

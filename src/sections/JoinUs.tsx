@@ -6,7 +6,7 @@ function JoinUs() {
   return (
     <section
       id="contribute"
-      className="relative scroll-mt-14 overflow-hidden px-4 pt-24 pb-16 sm:px-6 sm:pt-32"
+      className="relative snap-start scroll-mt-14 overflow-hidden px-4 pt-24 pb-16 sm:px-6 sm:pt-32"
     >
       <div
         className="pointer-events-none absolute inset-0"

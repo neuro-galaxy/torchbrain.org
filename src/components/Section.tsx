@@ -61,7 +61,7 @@ export function Section({
   return (
     <section
       id={id}
-      className={`relative scroll-mt-14 px-4 py-20 sm:px-6 sm:py-28 ${className}`}
+      className={`relative snap-start scroll-mt-14 px-4 py-20 sm:px-6 sm:py-28 ${className}`}
     >
       <div className="mx-auto max-w-6xl">
         <Reveal>

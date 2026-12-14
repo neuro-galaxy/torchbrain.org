@@ -46,6 +46,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Snap to the start of the hero and each section (see `snap-start`). */
+  scroll-snap-type: y proximity;
 }
 
 body {
