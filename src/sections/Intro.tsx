@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { C, Reveal, Section } from "../components/Section";
+import { Reveal, Section } from "../components/Section";
 import { COLORS, withAlpha } from "../lib/colors";
 import {
   setupCanvas,
@@ -29,24 +29,24 @@ const LANES: Lane[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.spikes,
-    h: [58, 76],
+    h: [40, 72],
   },
   {
     name: "calcium",
     type: "RegularTimeSeries",
     color: COLORS.calcium,
-    h: [38, 46],
+    h: [24, 42],
   },
-  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [38, 46] },
+  { name: "eeg", type: "RegularTimeSeries", color: COLORS.eeg, h: [24, 42] },
   {
     name: "behavior",
     type: "RegularTimeSeries",
     color: COLORS.behavior,
-    h: [34, 42],
+    h: [22, 36],
   },
-  { name: "trials", type: "Interval", color: COLORS.interval, h: [12, 14] },
+  { name: "trials", type: "Interval", color: COLORS.interval, h: [10, 12] },
 ];
-const GAP = 14;
+const GAP: [number, number] = [8, 14]; // between lanes, on [mobile, desktop]
 
 /** Hand velocity: a reach and a return movement per trial. */
 function velocity(t: number): [number, number] {
@@ -96,7 +96,8 @@ function drawStream(
   mobile: boolean,
 ) {
   const heights = LANES.map((l) => l.h[mobile ? 0 : 1]);
-  const total = heights.reduce((a, b) => a + b, 0) + GAP * (LANES.length - 1);
+  const gap = GAP[mobile ? 0 : 1];
+  const total = heights.reduce((a, b) => a + b, 0) + gap * (LANES.length - 1);
   ctx.clearRect(0, 0, w, total);
   const t0 = t - SPAN;
   const x = (time: number) => ((time - t0) / SPAN) * w;
@@ -142,7 +143,7 @@ function drawStream(
       }
     }
     ctx.globalAlpha = 1;
-    y += h + GAP;
+    y += h + gap;
   }
 
   // Calcium: three cells with slow transients.
@@ -160,7 +161,7 @@ function drawStream(
       }
       stroke(pts, shades[c]);
     }
-    y += h + GAP;
+    y += h + gap;
   }
 
   // EEG: two channels.
@@ -175,7 +176,7 @@ function drawStream(
       }
       stroke(pts, c === 0 ? COLORS.eeg : "#f472b6");
     }
-    y += h + GAP;
+    y += h + gap;
   }
 
   // Behavior: hand velocity (x and y).
@@ -189,7 +190,7 @@ function drawStream(
       }
       stroke(pts, c === 0 ? COLORS.behavior : "#bae6fd");
     }
-    y += h + GAP;
+    y += h + gap;
   }
 
   // Trials: intervals.
@@ -214,7 +215,8 @@ function SignalStream() {
   const timeRef = useRef(40);
   const mobile = width > 0 && width < 640;
   const heights = LANES.map((l) => l.h[mobile ? 0 : 1]);
-  const total = heights.reduce((a, b) => a + b, 0) + GAP * (LANES.length - 1);
+  const gap = GAP[mobile ? 0 : 1];
+  const total = heights.reduce((a, b) => a + b, 0) + gap * (LANES.length - 1);
 
   // (Re)size the canvas and draw a first frame.
   useEffect(() => {
@@ -237,7 +239,7 @@ function SignalStream() {
   let y = 0;
   const labelTops = heights.map((h) => {
     const top = y + h / 2;
-    y += h + GAP;
+    y += h + gap;
     return top;
   });
 
@@ -272,35 +274,19 @@ function SignalStream() {
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const PILLARS = [
+/** Our core principles, each linking to the section that shows it. */
+const PRINCIPLES = [
+  { icon: "fa-bolt", title: "Easy to use. Fast to run.", section: "lazy" },
   {
-    icon: "fa-bolt",
-    title: "Efficient",
-    body: (
-      <>
-        Only the time window and signals that a sample needs are read from disk.
-      </>
-    ),
+    icon: "fa-flask",
+    title: "Built for research velocity",
+    section: "samplers",
   },
   {
-    icon: "fa-sliders",
-    title: "Flexible",
-    body: (
-      <>
-        Change the window length, model inputs or architecture without
-        reprocessing your data.
-      </>
-    ),
-  },
-  {
-    icon: "fa-fire",
+    icon: "",
+    logo: "/images/pytorch.png",
     title: "PyTorch-native",
-    body: (
-      <>
-        Datasets and samplers plug into a standard <C>DataLoader</C>. Everything
-        after it is plain PyTorch.
-      </>
-    ),
+    section: "multi-dataset",
   },
 ];
 
@@ -312,17 +298,14 @@ function Intro() {
       title={
         <>
           Neural data is messy.
-          <br className="hidden sm:inline" /> Training on it shouldn't be.
+          <br /> Train efficiently on all of it.
         </>
       }
       lead={
         <>
-          Recordings mix irregular spike times, signals sampled at different
-          rates, behavior and annotated trials. The neurons and channels change
-          from one session to the next.{" "}
-          <span className="font-mono text-white">torch_brain</span> is the data
-          layer between these recordings and PyTorch: it turns all of them into
-          training samples, efficiently.
+          From one recording to thousands of hours across labs,{" "}
+          <span className="font-mono text-white">torch_brain</span> turns all of
+          it into training samples, efficiently.
         </>
       }
     >
@@ -330,19 +313,41 @@ function Intro() {
         <SignalStream />
       </Reveal>
 
-      <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {PILLARS.map((p, i) => (
-          <Reveal key={p.title} delay={i * 120}>
-            <div className="h-full rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-              <div className="flex size-10 items-center justify-center rounded-full bg-flame/15 text-flame">
-                <i className={`fa-solid ${p.icon}`} aria-hidden></i>
-              </div>
-              <div className="mt-4 text-lg font-semibold">{p.title}</div>
-              <p className="mt-2 text-gray-300">{p.body}</p>
-            </div>
-          </Reveal>
-        ))}
-      </div>
+      <Reveal className="mt-5 sm:mt-8">
+        <div
+          className="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+          aria-hidden
+        />
+        <div className="mt-2 flex flex-col sm:mt-6 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-white/10">
+          {PRINCIPLES.map((p) => (
+            <a
+              key={p.title}
+              href={`#${p.section}`}
+              className="group flex items-center gap-3 py-1.5 sm:flex-col sm:justify-center sm:gap-2 sm:px-4 sm:py-1 sm:text-center lg:flex-row lg:gap-3"
+            >
+              {p.logo ? (
+                <img
+                  src={p.logo}
+                  alt=""
+                  className="h-4 w-5 object-contain sm:h-5"
+                />
+              ) : (
+                <i
+                  className={`fa-solid ${p.icon} w-5 text-center text-flame sm:text-lg`}
+                  aria-hidden
+                ></i>
+              )}
+              <span className="text-[15px] font-semibold text-balance transition group-hover:text-orange-200 sm:text-lg lg:text-xl">
+                {p.title}
+              </span>
+              {/* a wrapper, since Font Awesome's `display` would override `sm:hidden` */}
+              <span className="text-xs text-gray-500 transition group-hover:text-flame sm:hidden lg:inline lg:opacity-0 lg:group-hover:opacity-100">
+                <i className="fa-solid fa-arrow-right" aria-hidden></i>
+              </span>
+            </a>
+          ))}
+        </div>
+      </Reveal>
     </Section>
   );
 }

@@ -7,7 +7,7 @@ This file tracks the plan and its progress. We edit it as we go.
 ## Status
 
 - [x] Section shell: screen height, padding, header layout
-- [ ] 1. Why torch_brain (Intro)
+- [x] 1. Why torch_brain (Intro)
 - [x] 2. Slice (the prototype)
 - [ ] 3. Lazy loading
 - [ ] 4. Samplers
@@ -66,12 +66,13 @@ We also check 360×640, 768×1024, 1440×900 and 1920×1080.
 
 No change; it already fits one screen.
 
-### 1. Why torch_brain (Intro)
+### 1. Why torch_brain (Intro) ✅
 
-- **Keep:** the headline and the `SignalStream`, about 20% shorter.
-- **Cut:** the lead goes down to two short sentences. The 3 pillar cards shrink to icon, title and one short line.
-- **Desktop:** stream at full width, then the 3 pillars in one row.
-- **Mobile:** stream, then the 3 pillars as compact rows.
+- **Copy:** headline "Neural data is messy. / Train efficiently on all of it." Lead is one sentence: "From one recording to thousands of hours across labs, torch_brain turns all of it into training samples, efficiently."
+- **Kept:** the `SignalStream` (~7% shorter on desktop, ~33% on mobile).
+- **Principles instead of pillar cards:** "Easy to use. Fast to run.", "Built for research velocity", "PyTorch-native" (with the PyTorch logo). No boxes and no body text. Each links to the section that shows it: Lazy loading, Samplers, Multi-dataset.
+- **Desktop:** one row under the stream, split by thin vertical rules; an arrow appears on hover. **Tablet:** same row, icon above the title. **Mobile:** a stacked list with arrows.
+- **Measured fit:** 1280×720: 93px spare. 1440×900: 273px. 768×1024: 274px. 390×664: 68px. 360×640: 9px.
 
 ### 2. Slice (`data`) ✅
 
@@ -134,4 +135,5 @@ A headless Chrome script measures each section's height against the screen (minu
 
 - Section shell done: `min-h-[calc(100svh-3.5rem)]`, content centered, `py-6 sm:py-8`, headline `text-[1.75rem] sm:text-4xl` (was up to `text-5xl`), two-column header on `lg+`. `Divider`s removed.
 - Slice done, as the prototype. The approach works: it fits at every size we check.
+- Intro done. The pillars became our core principles, as a boxless strip that links to the sections showing each one.
 - Snapping stays `proximity` until every section fits.
