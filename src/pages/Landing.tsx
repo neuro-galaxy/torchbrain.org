@@ -18,15 +18,11 @@ function Landing() {
       <Hero />
       <main>
         <Intro />
-        <Divider />
         <SliceDemo />
         <LazyDemo />
-        <Divider />
         <SamplerDemo />
         <PipelineDemo />
-        <Divider />
         <Brainsets />
-        <Divider />
         <Research />
         <JoinUs />
       </main>
@@ -87,15 +83,6 @@ function Hero() {
         ></i>
       </a>
     </div>
-  );
-}
-
-function Divider() {
-  return (
-    <div
-      className="mx-auto h-px max-w-6xl bg-gradient-to-r from-transparent via-white/10 to-transparent"
-      aria-hidden
-    />
   );
 }
 

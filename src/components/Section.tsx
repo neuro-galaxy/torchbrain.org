@@ -39,7 +39,11 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-/** A page section: eyebrow, title and lead paragraph, then the content. */
+/**
+ * A page section, at least one screen tall (minus the nav) with its content
+ * centered vertically: eyebrow, title and lead paragraph, then the content.
+ * On large screens the title sits on the left and the lead on the right.
+ */
 export function Section({
   id,
   eyebrow,
@@ -61,30 +65,39 @@ export function Section({
   return (
     <section
       id={id}
-      className={`relative snap-start scroll-mt-14 px-4 py-20 sm:px-6 sm:py-28 ${className}`}
+      className={`relative flex min-h-[calc(100svh-3.5rem)] snap-start scroll-mt-14 flex-col justify-center px-4 py-6 sm:px-6 sm:py-8 ${className}`}
     >
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl md:text-5xl md:leading-[1.1]">
-            {title}
-          </h2>
-          {lead && (
-            <p className="mt-5 max-w-3xl text-base text-pretty text-gray-300 sm:text-lg/8">
-              {lead}
-            </p>
-          )}
-          {more && (
-            <a
-              href={more.href}
-              className="mt-4 inline-flex items-center gap-2 text-sm text-flame transition hover:text-orange-300 sm:text-base"
-            >
-              {more.label}
-              <i className="fa-solid fa-arrow-right text-xs" aria-hidden></i>
-            </a>
+      <div className="mx-auto w-full max-w-6xl">
+        <Reveal className="grid grid-cols-1 gap-x-12 gap-y-3 lg:grid-cols-2 lg:items-end">
+          <div>
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h2 className="mt-3 text-[1.75rem]/tight font-bold tracking-tight text-balance sm:text-4xl/tight">
+              {title}
+            </h2>
+          </div>
+          {(lead || more) && (
+            <div>
+              {lead && (
+                <p className="text-base text-pretty text-gray-300 sm:text-lg/7">
+                  {lead}
+                </p>
+              )}
+              {more && (
+                <a
+                  href={more.href}
+                  className="mt-2 inline-flex items-center gap-2 text-sm text-flame transition hover:text-orange-300 sm:text-base"
+                >
+                  {more.label}
+                  <i
+                    className="fa-solid fa-arrow-right text-xs"
+                    aria-hidden
+                  ></i>
+                </a>
+              )}
+            </div>
           )}
         </Reveal>
-        <div className="mt-10 sm:mt-14">{children}</div>
+        <div className="mt-6 sm:mt-8">{children}</div>
       </div>
     </section>
   );
