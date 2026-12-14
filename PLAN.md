@@ -118,10 +118,12 @@ No change; it already fits one screen.
 
 ### 6. Brainsets ✅
 
-- **Kept:** the terminal (now scrolls like a real one and grows into spare height), title, lead, guide link.
-- **Cut:** the 4 feature cards (now one caption: "Reproducible · Parallel · Runs anywhere · One CLI") and the "Benchmarks out of the box" line.
-- **Modalities:** no boxes; colored name, count and detail. Desktop also lists every brainset id in small dim mono (benchmark ids keep a trophy). Tablet: a row of 4. Mobile: 2×2 (details only on phones at least 780px tall).
-- **Desktop:** terminal on the left, modalities on the right.
+- **Focus:** the `brainsets` tool (pipelines, isolated environments, parallel processing), not how many datasets we have.
+- **Title:** "Reproducible preprocessing, in parallel." (was "14 public datasets, one command away.")
+- **Lead:** "A brainset pipeline describes how to download a dataset and convert it to the torch_brain format. The `brainsets` CLI runs it in an isolated environment with pinned dependencies, processing sessions in parallel."
+- **Kept:** the terminal running `brainsets prepare … --cores 8` (scrolls like a real one and grows into spare height), the guide link.
+- **Features** (replace the modality list, counts and brainset ids): Reproducible, Parallel, Runs anywhere (the original card copy) and Your own data ("Write a pipeline in three methods (manifest, download, process) and run it with `--local`."). Desktop: a list beside the terminal. Tablet: a 2×2 grid below it. Phones: none; the terminal has the section to itself (it grows up to 3.4×, so tall phones show the whole log), and its lines don't wrap (they fade at the right edge).
+- **Removed:** the "Benchmarks out of the box" line.
 
 ### 7. Research ✅
 

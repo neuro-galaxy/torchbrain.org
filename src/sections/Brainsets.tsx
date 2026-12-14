@@ -3,15 +3,11 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { C, Reveal, Section } from "../components/Section";
-import {
-  BRAINSET_GROUPS,
-  LINKS,
-  NUM_BRAINSETS,
-  PERICH_SESSIONS,
-} from "../lib/content";
+import { LINKS, PERICH_SESSIONS } from "../lib/content";
 import { useGrowingVisual, useInterval, useShouldAnimate } from "../lib/hooks";
 import { mulberry32, uniform } from "../lib/random";
 
@@ -93,10 +89,10 @@ const CHAR_W = 0.6; // JetBrains Mono's advance width, in em
 
 // The terminal's body (below its title bar) shows a whole number of lines. Its
 // base size fits the smallest screens (5 lines on mobile, 11 on desktop), and
-// it grows into spare height on taller ones: up to 2x on mobile, and 1.6x on
-// desktop, where the whole log then fits.
+// it grows into spare height on taller ones: up to 3.4x on mobile, where it
+// has the section to itself, and 1.6x on desktop, where the whole log fits.
 const BODY_LINES = [5, 11];
-const MAX_SCALE = [2, 1.6];
+const MAX_SCALE = [3.4, 1.6];
 const bodyHeight = (i: number, scale = 1) =>
   Math.round(2 * TERM.padY[i] + BODY_LINES[i] * TERM.lineHeight[i] * scale);
 
@@ -196,13 +192,14 @@ function Terminal({
       >
         {/* The screen: a whole number of lines. The output is anchored to its
             bottom and at least as tall, so it starts at the top, then scrolls
-            up once it fills the screen, as in a real terminal. */}
+            up once it fills the screen, as in a real terminal. Lines don't
+            wrap: they fade out at the right edge. */}
         <div
-          className="absolute overflow-hidden"
+          className="absolute overflow-hidden [mask-image:linear-gradient(90deg,#000_calc(100%-1.5rem),transparent)]"
           style={{ top: padY, left: padX, right: padX, height: lines * lineH }}
         >
           <pre
-            className="absolute inset-x-0 bottom-0 min-h-full font-mono text-[11px] leading-[18px] whitespace-pre-wrap text-gray-200 [overflow-wrap:anywhere] sm:text-[12.5px] sm:leading-[21px]"
+            className="absolute inset-x-0 bottom-0 min-h-full font-mono text-[11px] leading-[18px] whitespace-pre text-gray-200 sm:text-[12.5px] sm:leading-[21px]"
             aria-label={`Terminal running: ${COMMAND}`}
           >
             <div>
@@ -252,88 +249,71 @@ function Terminal({
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const FEATURES: { icon: string; title: string }[] = [
-  { icon: "fa-cube", title: "Reproducible" },
-  { icon: "fa-bolt", title: "Parallel" },
-  { icon: "fa-laptop", title: "Runs anywhere" },
-  { icon: "fa-terminal", title: "One CLI" },
+/** What the `brainsets` tool does for you. */
+const FEATURES: { icon: string; title: string; body: ReactNode }[] = [
+  {
+    icon: "fa-cube",
+    title: "Reproducible",
+    body: (
+      <>
+        Each pipeline pins its own dependencies and runs in a fresh, isolated
+        environment built with uv.
+      </>
+    ),
+  },
+  {
+    icon: "fa-bolt",
+    title: "Parallel",
+    body: (
+      <>
+        Sessions download and process in parallel with{" "}
+        <span className="whitespace-nowrap">
+          <C>--cores N</C>.
+        </span>
+      </>
+    ),
+  },
+  {
+    icon: "fa-laptop",
+    title: "Runs anywhere",
+    body: <>The same command works on your laptop and on a compute cluster.</>,
+  },
+  {
+    icon: "fa-code",
+    title: "Your own data",
+    body: (
+      <>
+        Write a pipeline in three methods (manifest, download, process) and run
+        it with{" "}
+        <span className="whitespace-nowrap">
+          <C>--local</C>.
+        </span>
+      </>
+    ),
+  },
 ];
 
 /**
- * What `brainsets prepare` gives you, as a caption under the terminal.
- *
- * Phones only show it (and the modality details) when they're tall enough.
- * The 780px threshold is high on purpose: some browsers match it against the
- * screen without their bars, while the section only gets the screen with them.
+ * The features: a list beside the terminal on desktop, a 2x2 grid below it on
+ * tablets. Phones skip them and give the terminal the room.
  */
 function Features() {
   return (
-    <ul className="mt-3 hidden items-center gap-x-2 text-[13px] text-gray-400 sm:flex sm:gap-x-8 sm:text-sm sm:text-gray-300 max-sm:[@media(min-height:780px)]:flex">
-      {FEATURES.map((f, i) => (
-        <li key={f.title} className="flex items-center gap-2 whitespace-nowrap">
-          {/* Phones get dots between the items, larger screens icons. */}
-          {i > 0 && (
-            <span className="text-gray-600 sm:hidden" aria-hidden>
-              ·
-            </span>
-          )}
-          {/* Font Awesome sets `display` on <i>, so hide its wrapper instead. */}
-          <span className="hidden sm:inline" aria-hidden>
-            <i className={`fa-solid ${f.icon} text-[0.9em] text-flame`}></i>
+    <ul className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-1 lg:gap-y-7">
+      {FEATURES.map((f) => (
+        <li key={f.title} className="flex gap-3">
+          <span
+            className="mt-0.5 w-4 shrink-0 text-center text-flame"
+            aria-hidden
+          >
+            <i className={`fa-solid ${f.icon}`}></i>
           </span>
-          {f.title}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * The brainsets, as a count per modality: a 2x2 grid on phones, a row on
- * tablets, and a list with every brainset id on desktop.
- */
-function Modalities() {
-  return (
-    <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-4 sm:gap-y-3 lg:grid-cols-1 lg:gap-y-0">
-      {BRAINSET_GROUPS.map((g) => (
-        <li
-          key={g.name}
-          className="lg:border-t lg:border-white/[0.08] lg:py-3 lg:first:border-t-0 lg:first:pt-0 lg:last:pb-0"
-        >
-          <div className="flex items-baseline gap-2">
-            <span
-              className="text-[15px]/5 font-semibold whitespace-nowrap sm:text-lg"
-              style={{ color: g.color }}
-            >
-              {g.name}
-            </span>
-            <span className="font-mono text-xs text-gray-500 tabular-nums sm:text-sm">
-              {g.brainsets.length}
-            </span>
-            <span className="ml-auto hidden text-sm text-gray-400 lg:inline">
-              {g.detail}
-            </span>
+          <div>
+            <div className="text-lg/6 font-semibold text-gray-100">
+              {f.title}
+            </div>
+            <p className="mt-1 text-base text-pretty text-gray-400">{f.body}</p>
           </div>
-          <div className="hidden text-[13px] text-gray-400 sm:max-lg:block sm:text-sm max-sm:[@media(min-height:780px)]:block">
-            {g.detail}
-          </div>
-          <p className="mt-1 hidden font-mono text-[11px]/[18px] text-gray-500 lg:block">
-            {g.brainsets.map((b) => (
-              <span key={b.id} className="mr-3 inline-block whitespace-nowrap">
-                {b.id}
-                {b.benchmark && (
-                  <>
-                    <i
-                      className="fa-solid fa-trophy ml-1.5 text-[0.9em] text-amber-300/80"
-                      title={b.benchmark}
-                      aria-hidden
-                    ></i>
-                    <span className="sr-only"> ({b.benchmark})</span>
-                  </>
-                )}
-              </span>
-            ))}
-          </p>
         </li>
       ))}
     </ul>
@@ -353,13 +333,13 @@ function Brainsets() {
       id="brainsets"
       eyebrow="brainsets"
       more={{ href: LINKS.pipelineGuide, label: "Read the brainsets guide" }}
-      title={`${NUM_BRAINSETS} public datasets, one command away.`}
+      title="Reproducible preprocessing, in parallel."
       lead={
         <>
-          Each brainset pipeline downloads a public dataset and converts it to
-          the <span className="font-mono text-white">torch_brain</span> format,
-          in an isolated environment with pinned dependencies. Each one comes
-          with a ready-to-use <C>Dataset</C> class.
+          A brainset pipeline describes how to download a dataset and convert it
+          to the <span className="font-mono text-white">torch_brain</span>{" "}
+          format. The <C>brainsets</C> CLI runs it in an isolated environment
+          with pinned dependencies, processing sessions in parallel.
         </>
       }
     >
@@ -371,13 +351,9 @@ function Brainsets() {
       >
         <Reveal className="flex grow flex-col">
           <Terminal bodyRef={visualRef} size={size} smUp={smUp} />
-          <Features />
         </Reveal>
-        <Reveal
-          delay={120}
-          className="flex flex-col justify-center gap-2.5 sm:gap-5"
-        >
-          <Modalities />
+        <Reveal delay={120} className="hidden flex-col justify-center sm:flex">
+          <Features />
         </Reveal>
       </div>
     </Section>
