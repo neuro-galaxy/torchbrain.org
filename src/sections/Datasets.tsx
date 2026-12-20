@@ -47,7 +47,7 @@ function Datasets() {
       </div>
 
       {/* table, from md up */}
-      <table className="mt-10 hidden w-full border-collapse text-left text-[14px] md:table">
+      <table className="mt-10 hidden w-full border-collapse text-left text-[14px] lg:table">
         <thead>
           <tr className="border-y border-ink text-[13px] text-mute">
             <th className="py-2.5 pr-4 font-medium">Brainset id</th>
@@ -94,7 +94,7 @@ function Datasets() {
       </table>
 
       {/* list, on phones */}
-      <ul className="mt-8 border-t border-ink md:hidden">
+      <ul className="mt-8 border-t border-ink lg:hidden">
         {BRAINSETS.map((b) => (
           <li key={b.id} className="border-b border-rule py-3">
             <div className="font-mono text-[12.5px] break-all">{b.id}</div>

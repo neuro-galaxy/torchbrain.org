@@ -163,7 +163,7 @@ interface Geometry {
 }
 
 function geometry(W: number): Geometry {
-  const narrow = W < 820;
+  const narrow = W < 1060;
   const stripH = 11;
   const stripGap = 5;
   if (!narrow) {

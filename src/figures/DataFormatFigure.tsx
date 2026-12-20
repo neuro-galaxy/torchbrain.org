@@ -93,8 +93,10 @@ function computeLayout(W: number): Layout {
   const wide = W >= 860;
   if (wide) {
     const pad = 14;
-    const leftW = Math.round(W * 0.556);
-    const rightW = Math.round(W * 0.245);
+    // The middle keeps the room its labels need; the boxes share the rest.
+    const midW = Math.max(232, Math.round(W * 0.2));
+    const leftW = Math.round((W - midW) * 0.69);
+    const rightW = W - midW - leftW;
     const labelCol = 152;
     const heights = [52, 46, 44, 38];
     const gap = 8;

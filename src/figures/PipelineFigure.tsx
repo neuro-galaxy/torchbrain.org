@@ -562,17 +562,17 @@ const NARROW: Design = (() => {
           from={[X, B.transforms.y + B.transforms.h]}
           to={[X, B.collate.y]}
         />
-        <T x={X - 10} y={388} size={12} anchor="end">
+        <T x={X - 36} y={388} size={12} anchor="end">
           Variable length
         </T>
-        <T x={X - 10} y={403} size={12} anchor="end">
+        <T x={X - 36} y={403} size={12} anchor="end">
           tensors
         </T>
         <Arrow from={[X, B.collate.y + B.collate.h]} to={[X, B.model.y]} />
-        <T x={X - 10} y={556} size={12} anchor="end">
+        <T x={X - 36} y={556} size={12} anchor="end">
           Batched tensors
         </T>
-        <T x={X - 10} y={571} size={12} anchor="end">
+        <T x={X - 36} y={571} size={12} anchor="end">
           (padded or chained)
         </T>
 
@@ -603,13 +603,13 @@ const NARROW: Design = (() => {
           start, end)
         </T>
         <Cylinder {...cyl} />
-        <T x={cyl.cx} y={340} italic size={11} fill={MUTE}>
+        <T x={cyl.cx + 4} y={340} italic size={10.5} fill={MUTE}>
           one file per recording;
         </T>
-        <T x={cyl.cx} y={354} italic size={11} fill={MUTE}>
+        <T x={cyl.cx + 4} y={354} italic size={10.5} fill={MUTE}>
           reads only the needed
         </T>
-        <T x={cyl.cx} y={368} italic size={11} fill={MUTE}>
+        <T x={cyl.cx + 4} y={368} italic size={10.5} fill={MUTE}>
           time window and fields
         </T>
 
