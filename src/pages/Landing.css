@@ -546,6 +546,9 @@ body {
   .station {
     padding: 44px 0;
   }
+  .station-hero {
+    padding-top: calc(var(--nav-h) + 40px);
+  }
   .figure {
     margin-top: 28px;
   }
