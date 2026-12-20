@@ -31,12 +31,9 @@ function Datasets() {
         title="Fourteen public datasets ship as preprocessing pipelines."
       >
         <p>
-          Each pipeline builds a manifest of the raw files, downloads them and
-          converts them to the TorchBrain format. The <C>brainsets</C> command
-          runs it in an isolated, temporary environment built with <C>uv</C>{" "}
-          from dependencies pinned in the pipeline file, so dataset-specific
-          requirements stay out of your environment. Each brainset comes with a
-          ready <C>Dataset</C> class.
+          One command downloads a dataset and converts it, inside an isolated,
+          temporary environment built with <C>uv</C> from the pipeline's pinned
+          dependencies. Each brainset comes with a ready <C>Dataset</C> class.
         </p>
         <div className="inline-flex max-w-full items-center overflow-x-auto rounded-md border border-rule bg-wash px-4 py-2.5 font-mono text-[13px]">
           <span className="text-faint select-none">$&nbsp;</span>
@@ -80,10 +77,7 @@ function Datasets() {
                 </td>
                 <td className="py-2 pr-4">{b.benchmark ?? ""}</td>
                 <td className="py-2 whitespace-nowrap">
-                  <a
-                    className="hair-link text-mute hover:text-ink"
-                    href={b.source.href}
-                  >
+                  <a className="hair-link" href={b.source.href}>
                     {b.source.label}
                   </a>
                 </td>

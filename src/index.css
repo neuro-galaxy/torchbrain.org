@@ -34,8 +34,11 @@
   --color-arraydict: #e5f3d9;
   --color-arraydict-ink: #3b7f27;
 
-  /* The logo's flame */
+  /* The logo's flame, and a deeper tone of it for text links and the one
+     primary action (4.9:1 on white). */
   --color-flame: #e4552b;
+  --color-accent: #c4431c;
+  --color-accent-deep: #a63815;
 }
 
 html {
@@ -67,6 +70,7 @@ code,
 
 /* Inline links in prose */
 .prose-link {
+  color: var(--color-accent);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 3px;
@@ -74,7 +78,7 @@ code,
   transition: text-decoration-color 150ms;
 }
 .prose-link:hover {
-  text-decoration-color: var(--color-flame);
+  text-decoration-color: currentColor;
 }
 
 /* Inline code in prose */
@@ -128,8 +132,13 @@ code,
   text-decoration-color: currentColor;
 }
 .hair-link {
+  color: var(--color-accent);
   text-decoration: underline;
-  text-decoration-color: #cdd1d7;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-accent) 22%,
+    transparent
+  );
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: text-decoration-color 150ms;

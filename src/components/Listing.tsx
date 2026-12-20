@@ -1,10 +1,14 @@
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import {
   TOKEN_CLASS,
   TYPE_CLASS,
   tokenizePython,
   tokenizeShell,
 } from "../lib/highlight";
+
+// Phones wrap long lines only at spaces and after these characters, never in
+// the middle of a name.
+const BREAK_AFTER = new Set(["(", ",", "=", "."]);
 
 interface ListingProps {
   code: string;
@@ -53,7 +57,7 @@ function Listing({
             {lines.map((tokens, i) => (
               <div
                 key={i}
-                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:break-word] sm:pr-5 sm:pl-[14px] sm:indent-0 sm:whitespace-pre ${
+                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:normal] sm:pr-5 sm:pl-[14px] sm:indent-0 sm:whitespace-pre ${
                   i === activeLine
                     ? "border-ink bg-[#fbeebf]"
                     : "border-transparent"
@@ -62,17 +66,20 @@ function Listing({
                 {tokens.length === 0
                   ? " "
                   : tokens.map((t, j) => (
-                      <span
-                        key={j}
-                        className={
-                          (t.kind === "class" || t.kind === "plain") &&
-                          TYPE_CLASS[t.text]
-                            ? TYPE_CLASS[t.text]
-                            : TOKEN_CLASS[t.kind]
-                        }
-                      >
-                        {t.text}
-                      </span>
+                      <Fragment key={j}>
+                        <span
+                          className={
+                            (t.kind === "class" || t.kind === "plain") &&
+                            TYPE_CLASS[t.text]
+                              ? TYPE_CLASS[t.text]
+                              : TOKEN_CLASS[t.kind]
+                          }
+                        >
+                          {t.text}
+                        </span>
+                        {/* Where a wrapped line on a phone may break. */}
+                        {BREAK_AFTER.has(t.text) && <wbr />}
+                      </Fragment>
                     ))}
               </div>
             ))}

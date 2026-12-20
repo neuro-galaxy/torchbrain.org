@@ -40,10 +40,9 @@ function Nested() {
         title="Train one model on recordings from many labs and modalities."
       >
         <p>
-          <C>NestedDataset</C> wraps several datasets, given as a list or a
-          dict, into one <C>Dataset</C>. Recording ids become{" "}
-          <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>, so the same
-          sampler and <C>DataLoader</C> draw windows from all of them at once.
+          <C>NestedDataset</C> wraps several datasets into one; recording ids
+          become <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>, so one
+          sampler and one <C>DataLoader</C> draw from all of them.
         </p>
       </SectionHead>
 
@@ -68,13 +67,8 @@ function Nested() {
       <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-14">
         <div className="order-2 max-w-[420px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:order-1 lg:pt-12">
           <p>
-            The transform receives each slice with its own fields, so it can
-            turn spikes, fluorescence traces and EEG channels into whatever
-            tokens or tensors the model expects.
-          </p>
-          <p>
-            <C>NestedDataset</C> objects can themselves be nested, and the
-            prefixes compose the same way.
+            The transform sees each slice with its own fields, so spikes,
+            fluorescence and EEG can each become the tokens the model expects.
           </p>
         </div>
         <Listing

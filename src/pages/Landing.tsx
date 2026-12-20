@@ -43,7 +43,7 @@ function Hero() {
           <CopyCommand command="pip install torch torch_brain" />
           <a
             href={LINKS.docs}
-            className="inline-flex h-11 items-center rounded-md bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#2b2f36]"
+            className="inline-flex h-11 items-center rounded-md bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-deep"
           >
             Docs
           </a>

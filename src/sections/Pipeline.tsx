@@ -39,13 +39,9 @@ function Pipeline() {
         title="Everything after the data loader is standard PyTorch."
       >
         <p>
-          The sampler emits indices, the <C>Dataset</C> lazily loads each time
-          slice and runs your transform on it, and <C>collate</C> batches the
-          results. Wrap a variable-length array with <C>pad(...)</C> to pad it
-          to the longest sample in the batch, or with <C>chain(...)</C> to
-          concatenate. All of it runs inside a plain{" "}
-          <C>torch.utils.data.DataLoader</C>, with its worker processes and
-          prefetching.
+          The <C>Dataset</C> lazily loads and transforms each window, and{" "}
+          <C>collate</C> pads or chains the variable-length results, all inside
+          a plain <C>torch.utils.data.DataLoader</C>.
         </p>
       </SectionHead>
 
@@ -78,13 +74,9 @@ function Pipeline() {
         />
         <div className="max-w-[420px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:pt-12">
           <p>
-            <C>transform</C> is yours: it receives the lazy slice and returns
-            model inputs. Here it keeps raw spike times; binning them, dropping
-            units or cropping are each a line in the same function.
-          </p>
-          <p>
-            To try two-second windows, change <C>window_length</C>. The data on
-            disk stays as it is.
+            <C>transform</C> is yours: it turns the lazy slice into model
+            inputs. For two-second windows, change <C>window_length</C>; the
+            data on disk stays as it is.
           </p>
         </div>
       </div>

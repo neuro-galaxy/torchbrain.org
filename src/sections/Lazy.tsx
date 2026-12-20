@@ -39,16 +39,10 @@ function Lazy() {
           title="Only what you touch is read from disk."
         >
           <p>
-            Each field of a <C>Data</C> object carries its own timing, so one{" "}
-            <C>slice(start, end)</C> crops spikes, signals at any sampling rate
-            and trials consistently. Timestamps in the slice are relative to its
-            start.
-          </p>
-          <p>
-            Each recording is stored whole, as one HDF5 file. Opening it reads
-            no signals: the object holds references to the data. Slicing only
-            records the window. A field is read when you access it, and only for
-            that window.
+            Each recording is one HDF5 file, opened as a <C>Data</C> object
+            whose fields carry their own timing. Opening and slicing read
+            nothing; a field is read when you access it, and only for the
+            window.
           </p>
           <p className="text-[15px]">
             <A href={LINKS.dataGuide}>Read the data format guide</A>

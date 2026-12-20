@@ -37,7 +37,8 @@ interface Group {
 // Real recording ids and documented counts:
 // - Perich: ids from content.ts; 111 sessions (PerichMillerPopulation2018 docstring).
 // - Vollan-Moser: ids from RECORDING_IDS in VollanMoserAlternating2025; 51 sessions.
-// - Allen: ids from the pipeline's session_ids.txt; no count in the docstring.
+// - Allen: ids from the pipeline's session_ids.txt, which lists 1,334 sessions
+//   (the pipeline may skip a few at processing time, hence "listed").
 // - Kemp: Sleep-EDF file stems, as the pipeline names them; 197 recordings
 //   (KempSleepEDF2013 docstring).
 const GROUPS: Group[] = [
@@ -70,7 +71,7 @@ const GROUPS: Group[] = [
     name: "allen",
     cls: "AllenVisualCodingOphys2016",
     modality: "calcium imaging",
-    count: "and more",
+    count: "1,334 sessions listed",
     type: "regular",
     kind: "calcium",
     ids: [
@@ -103,7 +104,7 @@ const GROUPS: Group[] = [
 const SHOWN = 5; // recordings drawn per dataset
 const PICK_EVERY = 0.75;
 const LEAD = 0.35; // window shows before its crop leaves
-const TRAVEL = 0.85;
+const TRAVEL = 1.1;
 const HOLD = 2.0;
 const FADE = 0.5;
 const cycleOf = (batch: number) =>
@@ -692,11 +693,32 @@ function NestedFigure() {
               const pointer = reduced
                 ? 0
                 : Math.max(0, 1 - since / (LEAD + TRAVEL));
+              // The window travels out of the dataset box along the
+              // "samples" arrow, then into its row: never across a panel.
+              const pts: [number, number][] = [
+                [wb.x + wb.w / 2, wb.y + wb.h / 2],
+                G.arrow.from,
+                G.arrow.to,
+                [rb.x + rb.w / 2, rb.y + rb.h / 2],
+              ];
+              const lens = pts
+                .slice(1)
+                .map((q, k) => Math.hypot(q[0] - pts[k][0], q[1] - pts[k][1]));
+              const total = lens[0] + lens[1] + lens[2];
+              let d = u * total;
+              let seg = 0;
+              while (seg < 2 && d > lens[seg]) d -= lens[seg++];
+              const f = lens[seg] ? Math.min(1, d / lens[seg]) : 1;
+              const cx = lerp(pts[seg][0], pts[seg + 1][0], f);
+              const cy = lerp(pts[seg][1], pts[seg + 1][1], f);
+              const grow = seg === 2 ? f : 0;
+              const gw = lerp(wb.w, rb.w, grow);
+              const gh = lerp(wb.h, rb.h, grow);
               const glyph: Box = {
-                x: lerp(wb.x, rb.x, u),
-                y: lerp(wb.y, rb.y, u),
-                w: lerp(wb.w, rb.w, u),
-                h: lerp(wb.h, rb.h, u),
+                x: cx - gw / 2,
+                y: cy - gh / 2,
+                w: gw,
+                h: gh,
               };
               const colors = TYPES[gr.type];
               return (

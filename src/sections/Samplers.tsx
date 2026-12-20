@@ -11,11 +11,10 @@ function Samplers() {
         title="Pick training windows on the fly."
       >
         <p>
-          A TorchBrain <C>Dataset</C> is indexed by{" "}
-          <C>DatasetIndex(recording_id, start, end)</C>, not by an integer.
-          Samplers take the intervals a dataset allows for a split and emit
-          these indices while training runs. A new window length or sampling
-          strategy is a one-argument change, not a new preprocessing run.
+          A <C>Dataset</C> is indexed by{" "}
+          <C>DatasetIndex(recording_id, start, end)</C>, and samplers emit these
+          indices while training runs: a new window length is one argument, not
+          a preprocessing run.
         </p>
         <p className="text-[15px]">
           <A href={LINKS.samplingGuide}>Read the sampling guide</A>

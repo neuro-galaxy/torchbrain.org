@@ -412,7 +412,7 @@ function LazyFigure() {
                       y={data.y + data.h / 2 + 4}
                       fontFamily={MONO}
                       fontSize={11}
-                      fill={GHOST}
+                      fill={MUTE}
                     >
                       no time axis: id, region
                     </text>
@@ -598,7 +598,7 @@ function LazyFigure() {
                   y={G.tally + 34}
                   fontFamily={MONO}
                   fontSize={12}
-                  fill={GHOST}
+                  fill={MUTE}
                 >
                   nothing yet
                 </text>
