@@ -23,10 +23,10 @@ const SHEET_LINE = "#c9cdd3";
 const INNER_FILL = "#eef4fb";
 const PAD_LINE = "#b9bec6";
 
-const CELL = 7; // one element of a variable-length tensor
-const GAP = 1;
-const ROW_H = 7;
-const ROW_GAP = 2;
+const CELL = 11; // one element of a variable-length tensor
+const GAP = 2;
+const ROW_H = 11;
+const ROW_GAP = 3;
 const BATCH = 4;
 
 /* -------------------------------------------------------------------------- */
@@ -289,7 +289,7 @@ const WIDE_BOXES = {
   pill: { x: 140, y: 99, w: 92, h: 24 },
   lazy: { x: 288, y: 76, w: 124, h: 70 },
   transforms: { x: 456, y: 76, w: 132, h: 70 },
-  collate: { x: 728, y: 66, w: 152, h: 96 },
+  collate: { x: 728, y: 49, w: 152, h: 124 },
   model: { x: 1010, y: 87, w: 116, h: 48 },
   dataset: { x: 270, y: 32, w: 336, h: 140 },
 };
@@ -299,8 +299,8 @@ const NARROW_BOXES = {
   pill: { x: 184, y: 98, w: 92, h: 24 },
   lazy: { x: 150, y: 210, w: 160, h: 50 },
   transforms: { x: 150, y: 284, w: 160, h: 52 },
-  collate: { x: 130, y: 424, w: 200, h: 96 },
-  model: { x: 170, y: 596, w: 120, h: 44 },
+  collate: { x: 130, y: 424, w: 200, h: 124 },
+  model: { x: 170, y: 624, w: 120, h: 44 },
   dataset: { x: 130, y: 154, w: 200, h: 200 },
 };
 
@@ -336,7 +336,7 @@ const WIDE: Design = (() => {
         [1016, Y],
       ],
     },
-    stack: [collate.x + 18, 116],
+    stack: [collate.x + 18, collate.y + 58],
     readLine,
     boxes: { lazy, collate, model },
     Static: () => (
@@ -351,10 +351,13 @@ const WIDE: Design = (() => {
           RandomFixedWindowSampler
         </T>
         <Arrow from={[120, Y]} to={[lazy.x, Y]} />
-        <T x={pill.x + pill.w / 2} y={142} mono size={11} fill={MUTE}>
+        <T x={pill.x + pill.w / 2} y={98} mono size={12}>
+          DatasetIndex
+        </T>
+        <T x={pill.x + pill.w / 2} y={134} mono size={11} fill={MUTE}>
           (recording_id,
         </T>
-        <T x={pill.x + pill.w / 2} y={157} mono size={11} fill={MUTE}>
+        <T x={pill.x + pill.w / 2} y={149} mono size={11} fill={MUTE}>
           start, end)
         </T>
 
@@ -408,10 +411,10 @@ const WIDE: Design = (() => {
           tensors
         </T>
         <Arrow from={[collate.x + collate.w, Y]} to={[model.x, Y]} />
-        <T x={945} y={66} size={12}>
+        <T x={945} y={60} size={12}>
           Batched tensors
         </T>
-        <T x={945} y={82} size={12}>
+        <T x={945} y={76} size={12}>
           (padded or chained)
         </T>
 
@@ -470,7 +473,7 @@ const NARROW: Design = (() => {
   const cyl = { cx: 69, y: 280, w: 66, h: 38 };
   return {
     w: 350,
-    h: 720,
+    h: 748,
     vertical: true,
     paths: {
       index: [
@@ -495,7 +498,7 @@ const NARROW: Design = (() => {
         [X, B.model.y + 8],
       ],
     },
-    stack: [B.collate.x + 22, B.collate.y + 52],
+    stack: [B.collate.x + 22, B.collate.y + 58],
     readLine: `M${B.lazy.x} 235H${slicePill.x + slicePill.w}M${cyl.cx} ${slicePill.y + slicePill.h}V${cyl.y - 6}`,
     boxes: { lazy: B.lazy, collate: B.collate, model: B.model },
     Static: () => (
@@ -507,6 +510,9 @@ const NARROW: Design = (() => {
           torch_brain.samplers.RandomFixedWindowSampler
         </T>
         <Arrow from={[X, 72]} to={[X, B.lazy.y]} />
+        <T x={X + 20} y={114} mono size={11.5} anchor="start">
+          DatasetIndex
+        </T>
         <T x={176} y={106} mono size={10.5} fill={MUTE} anchor="end">
           (recording_id,
         </T>
@@ -569,10 +575,10 @@ const NARROW: Design = (() => {
           tensors
         </T>
         <Arrow from={[X, B.collate.y + B.collate.h]} to={[X, B.model.y]} />
-        <T x={X - 36} y={556} size={12} anchor="end">
+        <T x={X - 36} y={584} size={12} anchor="end">
           Batched tensors
         </T>
-        <T x={X - 36} y={571} size={12} anchor="end">
+        <T x={X - 36} y={599} size={12} anchor="end">
           (padded or chained)
         </T>
 
@@ -626,16 +632,16 @@ const NARROW: Design = (() => {
           strokeDasharray="2 3"
           fill="none"
         />
-        <T x={10} y={680} mono size={10.5} fill={GRAY_TEXT} anchor="start">
+        <T x={10} y={708} mono size={10.5} fill={GRAY_TEXT} anchor="start">
           torch.utils.data.DataLoader(dataset,
         </T>
-        <T x={10} y={695} mono size={10.5} fill={GRAY_TEXT} anchor="start">
+        <T x={10} y={723} mono size={10.5} fill={GRAY_TEXT} anchor="start">
           {"    sampler=sampler, collate_fn=collate)"}
         </T>
-        <T x={X} y={658} mono size={10.5} fill={GRAY_TEXT}>
+        <T x={X} y={686} mono size={10.5} fill={GRAY_TEXT}>
           any torch.nn.Module
         </T>
-        <Legend x={16} y={590} />
+        <Legend x={16} y={618} />
       </g>
     ),
   };
@@ -666,19 +672,6 @@ function Boxes({
         size={vertical ? 17 : 19}
       >
         Sampler
-      </T>
-      <rect
-        x={B.pill.x}
-        y={B.pill.y}
-        width={B.pill.w}
-        height={B.pill.h}
-        rx={12}
-        fill="#fff"
-        stroke={INK}
-        strokeWidth={1.2}
-      />
-      <T x={B.pill.x + B.pill.w / 2} y={B.pill.y + 16} mono size={11}>
-        DatasetIndex
       </T>
       <Rect b={B.lazy} fill={INNER_FILL} sw={reading ? 2.2 : 1.5} rx={6} />
       {/* a hint of what was loaded */}
@@ -725,12 +718,7 @@ function Boxes({
         Transforms
       </T>
       <Rect b={B.collate} fill={TYPES.interval.fill} />
-      <T
-        x={B.collate.x + B.collate.w / 2}
-        y={B.collate.y + 22}
-        mono
-        size={vertical ? 11 : 11.5}
-      >
+      <T x={B.collate.x + B.collate.w / 2} y={B.collate.y + 22} mono size={11}>
         torch_brain.batching.
       </T>
       <T
@@ -802,10 +790,9 @@ function TensorRow({
             y={y + 0.5}
             width={CELL - 1}
             height={ROW_H - 1}
-            fill={pad ? "#fff" : TYPES.irregular.fill}
+            fill={pad ? "url(#f4-hatch)" : TYPES.irregular.fill}
             stroke={pad ? PAD_LINE : INK}
-            strokeWidth={pad ? 0.8 : 1}
-            strokeDasharray={pad ? "1.5 1.5" : undefined}
+            strokeWidth={pad ? 0.9 : 1.1}
             style={pad ? { opacity: padOpacity } : undefined}
           />
         );
@@ -821,16 +808,15 @@ function rowWidth(n: number) {
 function WindowGlyph({ x, y }: { x: number; y: number }) {
   return (
     <rect
-      x={x - 8}
-      y={y - 6}
-      width={16}
-      height={12}
-      rx={1.5}
+      x={x - 13}
+      y={y - 8}
+      width={26}
+      height={16}
+      rx={2}
       fill={WINDOW_TINT}
-      fillOpacity={0.9}
       stroke={INK}
-      strokeWidth={1.2}
-      strokeDasharray="3 2"
+      strokeWidth={1.4}
+      strokeDasharray="3.5 2.5"
     />
   );
 }
@@ -945,6 +931,18 @@ function PipelineFigure() {
             role="img"
             aria-label="Data loading in TorchBrain. A sampler emits DatasetIndex objects; the Dataset lazily loads each time slice from an HDF5 file with data.slice(start, end) and applies user-defined transforms; collate pads the variable-length tensors into a batch; the batch goes to the model. Everything from the sampler to collate runs inside torch.utils.data.DataLoader."
           >
+            <defs>
+              <pattern
+                id="f4-hatch"
+                width={4}
+                height={4}
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect width={4} height={4} fill="#fff" />
+                <path d="M0 0V4" stroke="#aab0b8" strokeWidth={1.2} />
+              </pattern>
+            </defs>
             <D.Static />
             <path
               d={D.readLine}
