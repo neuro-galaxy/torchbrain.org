@@ -21,7 +21,8 @@ interface ListingProps {
   caption?: ReactNode;
 }
 
-/** A code listing, typeset like one in a paper. */
+/** A code listing, typeset like one in a paper. On phones, long lines wrap
+ * with a hanging indent instead of scrolling sideways. */
 function Listing({
   code,
   lang = "python",
@@ -46,17 +47,17 @@ function Listing({
           </div>
         )}
         <pre
-          className={`code-scroll overflow-x-auto py-3 font-mono text-[12.5px] leading-[1.7] ${preClassName}`}
+          className={`code-scroll overflow-x-auto py-3 font-mono text-[11.5px] leading-[1.65] sm:text-[12.5px] sm:leading-[1.7] ${preClassName}`}
         >
-          <code className="block min-w-max">
+          <code className="block sm:min-w-max">
             {lines.map((tokens, i) => (
               <div
                 key={i}
-                className={`border-l-2 pr-5 pl-[14px] transition-[background-color,border-color,opacity] duration-300 ${
+                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:anywhere] sm:pr-5 sm:pl-[14px] sm:indent-0 sm:whitespace-pre ${
                   i === activeLine
                     ? "border-ink bg-[#fbeebf]"
                     : "border-transparent"
-                } ${focus && !focus.has(i) ? "opacity-40" : ""}`}
+                } ${focus && !focus.has(i) ? "opacity-40" : ""} transition-[background-color,border-color,opacity] duration-300`}
               >
                 {tokens.length === 0
                   ? " "

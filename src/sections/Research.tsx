@@ -26,7 +26,7 @@ function Research() {
               </span>
               <span>
                 <span className="font-semibold">{p.name}.</span>{" "}
-                <a className="prose-link" href={p.url}>
+                <a className="hair-link" href={p.url}>
                   {p.title}.
                 </a>{" "}
                 <span className="text-mute italic">{p.venue}.</span>

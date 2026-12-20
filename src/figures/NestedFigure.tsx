@@ -597,15 +597,13 @@ function NestedFigure() {
   const recs: Rec[][] = useMemo(() => {
     const rng = mulberry32(31);
     return GROUPS.map((gr, g) =>
-      gr.ids
-        .slice(0, SHOWN)
-        .map((id, i) => ({
-          g,
-          i,
-          id,
-          len: uniform(rng, 0.38, 1),
-          seed: 1000 * (g + 1) + i,
-        })),
+      gr.ids.slice(0, SHOWN).map((id, i) => ({
+        g,
+        i,
+        id,
+        len: uniform(rng, 0.38, 1),
+        seed: 1000 * (g + 1) + i,
+      })),
     );
   }, []);
 

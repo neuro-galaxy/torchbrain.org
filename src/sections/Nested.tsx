@@ -13,12 +13,14 @@ const NESTED_PY = `from torch_brain.datasets import (
     KempSleepEDF2013,
     NestedDataset,
     PerichMillerPopulation2018,
+    VollanMoserAlternating2025,
 )
 from torch_brain.samplers import RandomFixedWindowSampler
 
 dataset = NestedDataset(
     {
         "perich": PerichMillerPopulation2018(root),
+        "vollan": VollanMoserAlternating2025(root),
         "allen": AllenVisualCodingOphys2016(root),
         "kemp": KempSleepEDF2013(root),
     },
@@ -33,6 +35,7 @@ function Nested() {
   return (
     <Section id="multi-dataset">
       <SectionHead
+        layout="split"
         label="Many datasets, one loader"
         title="Train one model on recordings from many labs and modalities."
       >
@@ -49,10 +52,12 @@ function Nested() {
         className="mt-12 sm:mt-14"
         caption={
           <>
-            One sampler over a <C>NestedDataset</C> of three public datasets (a
-            few of their recordings shown, with their real ids). Each window it
-            picks joins the same batch under its nested id. Lengths and window
-            sizes are not to scale.
+            One sampler over a <C>NestedDataset</C> of four public datasets:
+            five recordings of each are drawn, with their real ids and the
+            dataset sizes given in the library's docs. The sampler draws
+            equal-length windows across all of them, and each one joins the same
+            batch under its nested id. Recording lengths and window widths are
+            not to scale.
           </>
         }
       >

@@ -1,5 +1,6 @@
+import { useState } from "react";
 import CopyCommand from "../components/CopyCommand";
-import { ArrowIcon } from "../components/Icons";
+import { ArrowIcon, CheckIcon, CopyIcon } from "../components/Icons";
 import { Container, Section, SectionHead } from "../components/Prose";
 import { LINKS, PAPER_URL } from "../lib/content";
 
@@ -21,6 +22,73 @@ const LINKS_LIST = [
   },
 ];
 
+// Authors in the paper's order (main.tex). Journal fields are left out until
+// the paper is published.
+const AUTHORS = [
+  "Arora, Vinam",
+  "Andre, Alexandre",
+  "Sobral, Milo",
+  "Gillon, Colleen J.",
+  "Lachi, Divyansha",
+  "Mahato, Shivashriganesh",
+  "Richards, Blake A.",
+  "Dyer, Eva L.",
+  "Azabou, Mehdi",
+];
+
+function bibtex(url: string) {
+  return `@misc{arora2026torchbrain,
+  title  = {TorchBrain: Deep learning on heterogeneous neural datasets with PyTorch},
+  author = {${AUTHORS.join(" and ")}},
+  year   = {2026},
+  url    = {${url}},
+}`;
+}
+
+/** The BibTeX entry, shown only once the paper is out. */
+function Cite({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const entry = bibtex(url);
+  const copy = () => {
+    navigator.clipboard?.writeText(entry).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      },
+      () => {},
+    );
+  };
+  return (
+    <div className="mt-10 max-w-[680px]">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-[15px] font-semibold">Cite</h3>
+        <button
+          type="button"
+          onClick={copy}
+          className="flex cursor-pointer items-center gap-1.5 text-[13px] text-mute transition-colors hover:text-ink"
+        >
+          {copied ? (
+            <CheckIcon className="size-3.5" />
+          ) : (
+            <CopyIcon className="size-3.5" />
+          )}
+          {copied ? "Copied" : "Copy BibTeX"}
+        </button>
+      </div>
+      <p className="mt-2 text-[15px] leading-[1.6] text-[#2b2f36]">
+        If you use TorchBrain in your research, please cite the{" "}
+        <a className="prose-link" href={url}>
+          paper
+        </a>
+        .
+      </p>
+      <pre className="code-scroll mt-3 overflow-x-auto rounded-md border border-rule bg-wash px-4 py-3 font-mono text-[11.5px] leading-[1.65] whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-[12px]">
+        {entry}
+      </pre>
+    </div>
+  );
+}
+
 export function GetStarted() {
   return (
     <Section id="get-started">
@@ -39,18 +107,7 @@ export function GetStarted() {
             command="pip install torch torch_brain"
             className="mt-6"
           />
-          {PAPER_URL && (
-            <div className="mt-10 max-w-[680px]">
-              <h3 className="text-[15px] font-semibold">Cite</h3>
-              <p className="mt-2 text-[15px] leading-[1.6] text-[#2b2f36]">
-                If you use TorchBrain in your research, please cite the{" "}
-                <a className="prose-link" href={PAPER_URL}>
-                  paper
-                </a>
-                .
-              </p>
-            </div>
-          )}
+          {PAPER_URL && <Cite url={PAPER_URL} />}
         </div>
         <ul className="border-t border-ink lg:mt-7">
           {LINKS_LIST.map((l) => (

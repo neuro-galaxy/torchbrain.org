@@ -6,6 +6,7 @@ function Samplers() {
   return (
     <Section id="samplers">
       <SectionHead
+        layout="split"
         label="Windows are chosen at training time"
         title="Pick training windows on the fly."
       >

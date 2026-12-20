@@ -39,6 +39,7 @@ function Why() {
   return (
     <Section id="why">
       <SectionHead
+        layout="split"
         label="Why a data layer"
         title="A single recording mixes spike times, signals sampled at different rates, behavior and trials."
       >

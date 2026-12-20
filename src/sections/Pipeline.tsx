@@ -34,6 +34,7 @@ function Pipeline() {
   return (
     <Section id="loading">
       <SectionHead
+        layout="wide"
         label="From recordings to batches"
         title="Everything after the data loader is standard PyTorch."
       >
