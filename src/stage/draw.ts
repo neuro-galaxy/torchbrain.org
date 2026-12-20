@@ -1042,6 +1042,8 @@ export function drawFrame(
   const time = o.time;
   const w = P.wall;
   const toB = P.batch;
+  // The wall settles into its column first, then the batch comes in.
+  const toW = easeInOut(clamp01(toB / 0.6));
   const s = P.strip;
   const heroIdx = world.groups[0].rows[0];
   const SL = sampLayout(m);
@@ -1109,11 +1111,11 @@ export function drawFrame(
     gpad: compact ? 1 : 3,
     alignTop: true,
   });
-  const wallRows = wallA.rows.map((r, i) => lerpRect(r, wallB.rows[i], toB));
+  const wallRows = wallA.rows.map((r, i) => lerpRect(r, wallB.rows[i], toW));
   const wallFrames = wallA.frames.map((r, i) =>
-    lerpRect(r, wallB.frames[i], toB),
+    lerpRect(r, wallB.frames[i], toW),
   );
-  const nest = lerpRect(nestA, nestB, toB);
+  const nest = lerpRect(nestA, nestB, toW);
   const RA = wallRows[heroIdx];
 
   // Camera: the protagonist's strip S pulls back to its slot RA on the wall.
@@ -1182,9 +1184,9 @@ export function drawFrame(
       const fr = cam(wallFrames[gi]);
       drawBox(c, fr, {
         fill: rgba(kindFill(g.kind), na),
-        stroke: rgba(INK, na * lerp(1, 0.8, toB)),
-        lw: lerp(1.3, 1, toB),
-        rx: compact || toB > 0.5 ? 3 : 5,
+        stroke: rgba(INK, na * lerp(1, 0.8, toW)),
+        lw: lerp(1.3, 1, toW),
+        rx: compact || toW > 0.5 ? 3 : 5,
       });
     });
     // The other recordings, and their splits.
@@ -1201,18 +1203,18 @@ export function drawFrame(
       drawSplits(c, row, r, gapU * k, Math.max(1, bandH * k), ra * wallDim);
     });
     // Title.
-    const ta = easeInOut(clamp01((w - 0.5) * 2));
+    const ta = na;
     if (ta > 0.01) {
       const full = !compact && nb.w > 440;
       const name = full
         ? "torch_brain.datasets.NestedDataset"
         : "NestedDataset";
-      const size = compact ? 12 : lerp(17, 13, toB);
-      const y = nb.y + (compact ? 14 : lerp(m.titleY, 23, toB));
+      const size = compact ? 12 : lerp(17, 13, toW);
+      const y = nb.y + (compact ? 14 : lerp(m.titleY, 23, toW));
       text(
         c,
         name,
-        nb.x + (compact ? 7 : lerp(m.bp + 2, 10, toB)),
+        nb.x + (compact ? 7 : lerp(m.bp + 2, 10, toW)),
         y,
         rgba(INK, ta),
         {
@@ -1714,7 +1716,7 @@ export function drawFrame(
 
   if (w > 0.01) {
     const a = easeInOut(clamp01((w - 0.72) / 0.28));
-    const labA = a * (1 - clamp01(toB * (compact ? 6 : 3))) * wallDim;
+    const labA = a * (1 - clamp01(toW * (compact ? 6 : 3))) * wallDim;
     if (labA > 0.01) {
       world.groups.forEach((g, gi) => {
         const p = wallA.labels[gi];
@@ -1748,7 +1750,7 @@ export function drawFrame(
       });
     }
     // Mark the recording we followed.
-    const oa = a * (1 - clamp01(toB * 3));
+    const oa = a * (1 - clamp01(toW * 3));
     if (oa > 0.01 && !compact) {
       text(
         c,
@@ -2134,7 +2136,7 @@ function drawBatch(
         easeInOut(clamp01(P.pad * 2.5)),
       ) - boxY,
   };
-  const inA = easeInOut(clamp01((P.batch - 0.4) / 0.35));
+  const inA = easeInOut(clamp01((P.batch - 0.38) / 0.3));
 
   // The box, in Figure 2's collate pink.
   drawBox(c, box, {
