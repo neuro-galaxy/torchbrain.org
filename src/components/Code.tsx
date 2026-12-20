@@ -13,7 +13,7 @@ interface CodeProps {
   size?: "sm" | "md";
 }
 
-/** A plain code block: no chrome, a hairline rule on the left. */
+/** A plain code block: no chrome, on a light gray panel. */
 function Code({
   code,
   lang = "python",
@@ -31,7 +31,7 @@ function Code({
 
   return (
     <pre
-      className={`overflow-x-auto border-l border-hair pl-4 font-mono max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:break-word] ${text} ${className}`}
+      className={`overflow-x-auto rounded-md bg-bg2 px-4 py-3 font-mono max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:break-word] ${text} ${className}`}
     >
       <code>
         {lines.map((tokens, i) => (

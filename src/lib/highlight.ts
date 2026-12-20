@@ -113,18 +113,18 @@ export function tokenizeShell(code: string): Token[][] {
 // torch_brain data types in their own colors (as everywhere on the page).
 export const TOKEN_CLASS: Record<TokenKind, string> = {
   plain: "text-ink",
-  keyword: "text-[#9aa7bd]",
-  string: "text-[#d8c79c]",
-  number: "text-[#d8c79c]",
+  keyword: "text-ink font-semibold",
+  string: "text-[#4a5565]",
+  number: "text-ink",
   comment: "text-ink3",
   class: "text-ink",
   function: "text-ink",
-  module: "text-ink2",
-  param: "text-[#b9c0c9]",
-  self: "text-[#b9c0c9]",
-  punct: "text-[#7f8690]",
+  module: "text-ink",
+  param: "text-ink2",
+  self: "text-ink2",
+  punct: "text-ink2",
   prompt: "text-ink3 select-none",
-  command: "text-ink",
+  command: "text-ink font-semibold",
   flag: "text-ink2",
 };
 

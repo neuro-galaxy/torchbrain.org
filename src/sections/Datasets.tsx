@@ -2,12 +2,12 @@ import { ArrowIcon } from "../components/Icons";
 import { BRAINSET_GROUPS, LINKS, NUM_BRAINSETS } from "../lib/content";
 import Terminal from "./Terminal";
 
-// Data type of each modality's main signal, for its color.
+// Data type of each modality's main signal, as a lane swatch from the figures.
 const KIND: Record<string, string> = {
-  Spiking: "bg-irregular",
-  "Calcium imaging": "bg-regular",
-  iEEG: "bg-regular",
-  EEG: "bg-regular",
+  Spiking: "bg-irregular-fill",
+  "Calcium imaging": "bg-regular-fill",
+  iEEG: "bg-regular-fill",
+  EEG: "bg-regular-fill",
 };
 
 function Datasets() {
@@ -52,7 +52,7 @@ function Datasets() {
             >
               <div className="flex items-center gap-2.5">
                 <span
-                  className={`h-3 w-[3px] shrink-0 ${KIND[g.name] ?? "bg-ink3"}`}
+                  className={`size-3 shrink-0 rounded-[3px] border-[1.5px] border-ink ${KIND[g.name] ?? "bg-bg2"}`}
                   aria-hidden
                 />
                 <h3 className="text-[15px] font-medium text-ink">{g.name}</h3>

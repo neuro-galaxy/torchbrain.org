@@ -7,7 +7,7 @@ function Nav() {
     <header className="fixed inset-x-0 top-0 z-50 h-12 border-b border-hair bg-bg lg:h-[52px]">
       <nav
         aria-label="Main"
-        className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-10"
+        className="flex h-full items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-14"
       >
         <a href="#top" className="flex items-center gap-2.5">
           <img

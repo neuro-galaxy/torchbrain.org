@@ -60,11 +60,16 @@ function statusAt(item: Schedule, t: number): string | null {
   return i === -1 ? "DONE" : STAGES[i][0];
 }
 
+// The terminal is the page's one dark inset, with its own neutral tones (the
+// page's colors mean data types).
+const T_INK = "text-[#e6e8eb]";
+const T_INK2 = "text-[#9ba1a9]";
+const T_INK3 = "text-[#6b727c]";
+
 function statusClass(status: string) {
-  // Neutral tones only: the page's colors mean data types.
-  if (status === "DONE") return "text-flame";
-  if (status === "DOWNLOADING") return "text-ink3";
-  return "text-ink";
+  if (status === "DONE") return "text-[#fb923c]";
+  if (status === "DOWNLOADING") return T_INK3;
+  return T_INK;
 }
 
 function Terminal() {
@@ -110,16 +115,13 @@ function Terminal() {
   const finished = running && t >= simEnd;
 
   return (
-    <div
-      ref={viewRef}
-      className="overflow-hidden rounded-md border border-hair bg-[#08090c]"
-    >
+    <div ref={viewRef} className="overflow-hidden rounded-lg bg-[#111318]">
       <pre
-        className="h-[400px] overflow-hidden px-4 py-3.5 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap text-ink2 [overflow-wrap:anywhere] sm:h-[360px] sm:text-[12px] sm:leading-[20px] sm:whitespace-pre max-sm:[&>div]:pl-[2ch] max-sm:[&>div]:-indent-[2ch]"
+        className={`h-[400px] overflow-hidden px-4 py-3.5 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap ${T_INK2} [overflow-wrap:anywhere] sm:h-[360px] sm:text-[12px] sm:leading-[20px] sm:whitespace-pre max-sm:[&>div]:pl-[2ch] max-sm:[&>div]:-indent-[2ch]`}
         aria-label={`Terminal running: ${PREPARE_COMMAND}`}
       >
-        <div className="text-ink">
-          <span className="text-ink3 select-none">$ </span>
+        <div className={T_INK}>
+          <span className={`${T_INK3} select-none`}>$ </span>
           {typed}
           {t < TYPED_AT && <span className="animate-caret">▌</span>}
         </div>
@@ -143,8 +145,8 @@ function Terminal() {
           </div>
         )}
         {finished && (
-          <div className="text-ink">
-            <span className="text-ink3 select-none">$ </span>
+          <div className={T_INK}>
+            <span className={`${T_INK3} select-none`}>$ </span>
             <span className="animate-caret">▌</span>
           </div>
         )}

@@ -3,7 +3,7 @@ import { PAPERS } from "../lib/content";
 function Research() {
   return (
     <section id="research" className="border-t border-hair">
-      <div className="grid max-w-[1440px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16 lg:px-10 lg:py-28">
+      <div className="grid max-w-[1440px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16 lg:px-10 lg:py-28 xl:px-14">
         <div>
           <p className="font-mono text-[12.5px] text-ink3">Research</p>
           <h2 className="mt-3 max-w-[22rem] text-[28px] leading-[1.12] font-medium tracking-[-0.02em] sm:text-[36px]">

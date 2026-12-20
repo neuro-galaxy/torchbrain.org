@@ -27,7 +27,7 @@ for batch in loader:
 function GetStarted() {
   return (
     <section id="start" className="border-t border-hair">
-      <div className="grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-10 lg:py-28">
+      <div className="grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-10 lg:py-28 xl:px-14">
         <div className="min-w-0">
           <p className="font-mono text-[12.5px] text-ink3">Get started</p>
           <h2 className="mt-3 max-w-[22rem] text-[28px] leading-[1.12] font-medium tracking-[-0.02em] sm:text-[36px]">
@@ -92,7 +92,7 @@ function GetStarted() {
         </div>
         <figure className="min-w-0">
           <Code code={EXAMPLE} size="md" />
-          <figcaption className="mt-4 pl-4 text-[13.5px] text-ink3">
+          <figcaption className="mt-4 text-[13.5px] text-ink2">
             Each batch is composed of random one-second windows from 111 motor
             cortex recordings.
           </figcaption>
