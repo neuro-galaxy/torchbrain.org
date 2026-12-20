@@ -1,83 +1,12 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-}
-
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-
-  --w-wide: 1500px;
-
-  /* Keep in sync with src/lib/colors.ts (canvas drawing can't read these). */
-
-  /* torch_brain data types */
-  --color-data: #fcd34d;
-  --color-irregular: #bef264;
-  --color-regular: #67e8f9;
-  --color-interval: #f0abfc;
-
-  /* recording modalities */
-  --color-spikes: #bef264;
-  --color-calcium: #5eead4;
-  --color-eeg: #f9a8d4;
-  --color-ieeg: #c4b5fd;
-  --color-behavior: #7dd3fc;
-
-  /* the logo's flame */
-  --color-flame: #fb923c;
-  --color-ink: #0e0e0e;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background-color: #0e0e0e;
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
-
-  color: #fff;
-}
-
 pre,
 code {
   font-variant-ligatures: none;
 }
 
 ::selection {
-  background: rgba(251, 146, 60, 0.35);
-}
-
-/* Animations ---------------------------------------------------------------- */
-
-@keyframes nudge-down {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translateY(7px);
-    opacity: 1;
-  }
+  background: rgba(246, 132, 64, 0.35);
 }
 
 @keyframes caret-blink {
@@ -85,62 +14,11 @@ code {
     opacity: 0;
   }
 }
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-nudge-down {
-  animation: nudge-down 1.8s ease-in-out infinite;
-}
-
 .animate-caret {
   animation: caret-blink 1s steps(1) infinite;
 }
 
-.animate-pop-in {
-  animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.animate-slide-in {
-  animation: slide-in 0.35s ease-out backwards;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out backwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   ::before,
   ::after {
