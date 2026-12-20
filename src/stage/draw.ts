@@ -1418,7 +1418,8 @@ export function drawFrame(
       { x: xa, y: top, w: xb - xa, h: bot - top },
       a,
       compact ? 1.2 : 1.6,
-      0.42 * P.dim + 0.12 * (1 - P.dim),
+      // Lighter while reading lazily, so read and unread fields stand apart.
+      (0.42 * P.dim + 0.12 * (1 - P.dim)) * (1 - 0.65 * lazy),
     );
     text(c, "data.slice(4.0, 6.0)", xa, FL.box.y + m.titleY, rgba(INK, a), {
       weight: 700,
@@ -1713,7 +1714,7 @@ export function drawFrame(
 
   if (w > 0.01) {
     const a = easeInOut(clamp01((w - 0.72) / 0.28));
-    const labA = a * (1 - clamp01(toB * 3)) * wallDim;
+    const labA = a * (1 - clamp01(toB * (compact ? 6 : 3))) * wallDim;
     if (labA > 0.01) {
       world.groups.forEach((g, gi) => {
         const p = wallA.labels[gi];
@@ -2214,7 +2215,8 @@ function drawBatch(
     litWindow(c, world, smp.row, smp.start, smp.end, wr, lit, heroLanes);
 
     // Provenance: a thin connector from the window to the sample's row.
-    const cA = lit * clamp01(t * 4) * 0.42;
+    // On phones they end at the collate box, so they wait for it.
+    const cA = lit * clamp01(t * 4) * 0.42 * (compact ? inA : 1);
     if (cA > 0.01) {
       ctx.strokeStyle = rgba(INK, cA);
       ctx.lineWidth = 1;
@@ -2296,7 +2298,7 @@ function drawBatch(
   });
 
   if (compact) {
-    const ia = clamp01(P.batch * 4) * 0.8;
+    const ia = inA * 0.8;
     if (ia > 0.01) arrowHead(c, inX, box.y - 1, "down", rgba(INK, ia), 8);
   }
 

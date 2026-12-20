@@ -26,8 +26,8 @@ function Code({
   );
   const text =
     size === "sm"
-      ? "text-[11px] leading-[1.7] sm:text-[12.5px]"
-      : "text-[12px] leading-[1.75] sm:text-[13.5px]";
+      ? "text-[11px] leading-[1.7] sm:text-[12.5px] lg:text-[12px] min-[1400px]:text-[12.5px]"
+      : "text-[12px] leading-[1.75] sm:text-[13.5px] lg:text-[13px] min-[1400px]:text-[13.5px]";
 
   return (
     <pre
@@ -51,7 +51,9 @@ function Code({
                   >
                     {t.text}
                     {/* Wrap points (phones only wrap): after , ( . = */}
-                    {t.kind === "punct" && /^[,(.=]$/.test(t.text) && <wbr />}
+                    {t.kind === "punct" && /^[,(.=]$/.test(t.text) && (
+                      <wbr className="sm:hidden" />
+                    )}
                   </span>
                 ))}
           </div>
