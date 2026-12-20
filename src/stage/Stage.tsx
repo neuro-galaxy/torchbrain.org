@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { usePageVisible, usePrefersReducedMotion } from "../lib/hooks";
 import { drawFrame } from "./draw";
 import { sceneAt } from "./scenes";
-import { getWorld } from "./world";
+import { getWorld, hasWorld, type World } from "./world";
 
 /** Scroll progress shared between the story (writer) and the stage (reader). */
 export class Progress {
@@ -35,7 +35,10 @@ function Stage({ progress, label }: { progress: Progress; label: string }) {
     if (!wrap || !canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const world = getWorld();
+    // The synthetic data takes a moment to generate: do it after the first
+    // paint, then fade the stage in once.
+    let world: World | null = hasWorld() ? getWorld() : null;
+    if (world) canvas.style.opacity = "1";
 
     let W = 0;
     let H = 0;
@@ -48,7 +51,7 @@ function Stage({ progress, label }: { progress: Progress; label: string }) {
     const t0 = performance.now();
 
     const draw = (time: number) => {
-      if (!W || !H) return;
+      if (!W || !H || !world) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawFrame(ctx, world, sceneAt(current), { W, H, dpr, time });
     };
@@ -107,6 +110,18 @@ function Stage({ progress, label }: { progress: Progress; label: string }) {
     });
 
     resize();
+    let prep = 0;
+    let prepTimer = 0;
+    if (!world) {
+      prep = requestAnimationFrame(() => {
+        prepTimer = window.setTimeout(() => {
+          world = getWorld();
+          canvas.style.opacity = "1";
+          if (animate) draw((performance.now() - t0) / 1000);
+          else still();
+        }, 0);
+      });
+    }
     if (animate) start();
     else still();
     document.fonts?.ready.then(() => (animate ? undefined : still()));
@@ -116,12 +131,19 @@ function Stage({ progress, label }: { progress: Progress; label: string }) {
       io.disconnect();
       unsub();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(prep);
+      clearTimeout(prepTimer);
     };
   }, [progress, reduced, visible]);
 
   return (
     <div ref={wrapRef} className="absolute inset-0">
-      <canvas ref={canvasRef} role="img" aria-label={label} className="block" />
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label={label}
+        className="block opacity-0 transition-opacity duration-500"
+      />
     </div>
   );
 }

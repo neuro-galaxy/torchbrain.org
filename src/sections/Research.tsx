@@ -12,9 +12,7 @@ function Research() {
           <p className="mt-5 max-w-[26rem] text-[15.5px] leading-[1.6] text-ink2">
             TorchBrain was developed alongside the POYO family of models. Ten
             more papers have used it since, two of them (iMINDBench and NTT)
-            from groups outside the development team. It was taught at the
-            COSYNE 2025 tutorial on Transformers in Neuroscience and at
-            NeuroDataReHack 2026.
+            from groups outside the development team.
           </p>
         </div>
         <ol className="border-t border-hair">

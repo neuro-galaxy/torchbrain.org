@@ -5,7 +5,7 @@ import { ArrowIcon, GitHubIcon } from "../components/Icons";
 import { LINKS, PAPER_URL } from "../lib/content";
 import { NUM_SCENES } from "../stage/scenes";
 import Stage, { Progress } from "../stage/Stage";
-import { getWorld } from "../stage/world";
+import { SLICE_COUNTS } from "../stage/world";
 
 /** Inline code. */
 function C({ children }: { children: ReactNode }) {
@@ -20,7 +20,7 @@ interface Step {
 }
 
 function useSteps(): Step[] {
-  const n = getWorld().sliceCounts;
+  const n = SLICE_COUNTS;
   return useMemo(
     () => [
       {
@@ -111,12 +111,13 @@ sampler = RandomFixedWindowSampler(
         title: "Each window becomes model inputs.",
         body: (
           <>
-            A transform turns the lazy slice into tensors. You choose the
-            representation: raw spike times, binned counts, channels. Windows
-            hold different numbers of spikes, so samples differ in length.
+            A transform turns the lazy slice into tensors, and you pick the
+            representation for each modality: one token per spike for spiking
+            data, one per cell or channel for calcium imaging and iEEG. So
+            samples differ in length. Here is the spiking case:
           </>
         ),
-        code: `def transform(data):  # lazy slice -> model inputs
+        code: `def transform(data):  # spiking data
     spikes = data.spikes
     return {"spike_times": pad(spikes.timestamps),
             "spike_units": pad(spikes.unit_index)}`,
@@ -147,44 +148,45 @@ for batch in loader:
 
 function Hero() {
   return (
-    <div className="w-full max-w-[34rem] min-w-0">
+    <div className="flex w-full max-w-[36rem] min-w-0 flex-col">
       <p className="font-mono text-[12.5px] text-ink2">
         Open-source PyTorch library · Apache-2.0
       </p>
-      <h1 className="mt-4 text-[34px] leading-[1.08] font-medium tracking-[-0.025em] text-ink sm:text-[42px] min-[1400px]:text-[50px]">
+      <h1 className="mt-4 text-[33px] leading-[1.06] font-medium tracking-[-0.028em] text-ink sm:text-[42px] lg:text-[46px] min-[1400px]:text-[54px]">
         The data layer for deep learning on neural recordings.
       </h1>
-      <p className="mt-5 max-w-[30rem] text-[16px] leading-[1.6] text-ink2 sm:text-[17px]">
+      {/* On phones the actions come before the paragraph, above the fold. */}
+      <p className="order-last mt-6 max-w-[30rem] text-[15.5px] leading-[1.6] text-ink2 sm:text-[17px] lg:order-none lg:mt-6">
         TorchBrain stores each recording as signals indexed by time, reads only
         the windows and fields a sample needs, and picks training windows on the
         fly. Everything after the data loader is standard PyTorch.
       </p>
-      <div className="mt-7">
+      <div className="mt-6 lg:mt-8">
         <CopyCommand command="pip install torch torch_brain" />
-      </div>
-      <div className="mt-6 flex items-center gap-6 text-[15px]">
-        <a
-          href={LINKS.docs}
-          className="flex items-center gap-1.5 font-medium text-flame hover:underline"
-        >
-          Read the docs <ArrowIcon />
-        </a>
-        <a
-          href={LINKS.github}
-          className="flex items-center gap-2 text-ink2 transition-colors hover:text-ink"
-        >
-          <GitHubIcon /> GitHub
-        </a>
-        {PAPER_URL && (
+        <div className="mt-4 flex items-center gap-6 text-[15px] lg:mt-6">
           <a
-            href={PAPER_URL}
-            className="text-ink2 transition-colors hover:text-ink"
+            href={LINKS.docs}
+            className="flex items-center gap-1.5 font-medium text-flame hover:underline"
           >
-            Paper
+            Read the docs <ArrowIcon />
           </a>
-        )}
+          <a
+            href={LINKS.github}
+            className="flex items-center gap-2 text-ink2 transition-colors hover:text-ink"
+          >
+            <GitHubIcon /> GitHub
+          </a>
+          {PAPER_URL && (
+            <a
+              href={PAPER_URL}
+              className="text-ink2 transition-colors hover:text-ink"
+            >
+              Paper
+            </a>
+          )}
+        </div>
       </div>
-      <p className="mt-14 hidden font-mono text-[12px] text-ink3 lg:block">
+      <p className="order-last mt-14 hidden font-mono text-[12px] text-ink3 lg:block">
         Scroll to follow one recording from disk to a batch.
       </p>
     </div>
@@ -219,6 +221,7 @@ function Story() {
   const progress = useMemo(() => new Progress(), []);
   const stepRefs = useRef<(HTMLElement | null)[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let anchors: number[] = [];
@@ -260,6 +263,21 @@ function Story() {
         const o = 1 - 0.78 * Math.max(0, Math.min(1, (d - 0.22) * 1.9));
         el.style.opacity = String(o);
       });
+      // Progress rail: shown during the story, current step marked.
+      const rail = railRef.current;
+      if (rail) {
+        const vis = Math.min(
+          Math.max((p - 0.35) / 0.4, 0),
+          Math.max((NUM_SCENES - 0.6 - p) / 0.4 + 1, 0),
+          1,
+        );
+        rail.style.opacity = String(vis);
+        const cur = Math.round(p);
+        [...rail.children].forEach((tick, i) => {
+          const on = i + 1 === cur;
+          (tick as HTMLElement).dataset.on = on ? "1" : "0";
+        });
+      }
     };
 
     const onScroll = () => {
@@ -297,6 +315,23 @@ function Story() {
 
       {/* Text steps. */}
       <div className="relative min-w-0 flex-1 px-5 sm:px-8 lg:pr-4 lg:pl-10 xl:pl-14">
+        {/* A quiet progress rail: one tick per step. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 hidden w-8 lg:block xl:w-10"
+        >
+          <div
+            ref={railRef}
+            className="sticky top-[calc(50svh+26px-62px)] flex flex-col items-end gap-[11px] pr-2 opacity-0 transition-opacity duration-300 xl:pr-3"
+          >
+            {steps.map((_, i) => (
+              <span
+                key={i}
+                className="block h-px w-2 bg-ink3 transition-[width,background-color] duration-300 data-[on=1]:w-4 data-[on=1]:bg-ink"
+              />
+            ))}
+          </div>
+        </div>
         <section
           id="top"
           data-step

@@ -24,6 +24,13 @@ export const DURATION = 60; // seconds, the protagonist recording
 export const SLICE = { start: 4.0, end: 6.0 };
 export const WINDOW_LENGTH = 1.0;
 export const RECORDING_ID = PERICH_SESSIONS[0];
+/** Longest recording on the wall (seconds); sets the wall's time scale. */
+export const MAX_DUR = 72;
+
+// What `data.slice(4.0, 6.0)` holds in the protagonist recording. The data
+// is seeded, so these are fixed; the text uses them before the data exists,
+// and getWorld() checks them in development.
+export const SLICE_COUNTS = { spikes: 550, lfp: 500, hand: 200, trials: 2 };
 
 export type Kind = "irregular" | "regular";
 
@@ -169,13 +176,13 @@ function regularTrace(
 
 // Datasets on the wall, by brainset id, with how many recordings to show.
 const WALL: { id: string; n: number; dur: [number, number]; tex?: number }[] = [
-  { id: "perich_miller_population_2018", n: 9, dur: [40, 75] },
-  { id: "churchland_shenoy_neural_2012", n: 5, dur: [55, 90], tex: 0.45 },
-  { id: "odoherty_sabes_nonhuman_2017", n: 7, dur: [30, 95], tex: 1.6 },
-  { id: "vollan_moser_alternating_2025", n: 4, dur: [70, 100], tex: 0.25 },
-  { id: "allen_visual_coding_ophys_2016", n: 7, dur: [60, 100] },
-  { id: "neuroprobe_2025", n: 5, dur: [35, 85] },
-  { id: "kemp_sleep_edf_2013", n: 3, dur: [90, 100] },
+  { id: "perich_miller_population_2018", n: 8, dur: [34, 58] },
+  { id: "churchland_shenoy_neural_2012", n: 4, dur: [40, 60], tex: 0.45 },
+  { id: "odoherty_sabes_nonhuman_2017", n: 6, dur: [24, 60], tex: 1.6 },
+  { id: "vollan_moser_alternating_2025", n: 3, dur: [44, 60], tex: 0.25 },
+  { id: "allen_visual_coding_ophys_2016", n: 6, dur: [36, 60] },
+  { id: "neuroprobe_2025", n: 4, dur: [28, 56] },
+  { id: "kemp_sleep_edf_2013", n: 3, dur: [50, 60] },
 ];
 
 function modalityOf(id: string) {
@@ -186,6 +193,8 @@ function modalityOf(id: string) {
 /* -------------------------------------------------------------------------- */
 
 let cached: World | null = null;
+
+export const hasWorld = () => cached !== null;
 
 export function getWorld(): World {
   if (cached) return cached;
@@ -286,6 +295,9 @@ export function getWorld(): World {
     }
     return { row: ri, start, end: start + L, kind: row.kind, length };
   });
+  // Order the batch as the windows sit on the wall, so the links from each
+  // window to its row never cross.
+  batch.sort((a, b) => a.row - b.row || a.start - b.start);
   const batchMax = Math.max(...batch.map((b) => b.length));
 
   const sliceCounts = {
@@ -299,6 +311,13 @@ export function getWorld(): World {
     ),
     trials: countIntervals(rec.trials, SLICE.start, SLICE.end),
   };
+
+  if (
+    import.meta.env.DEV &&
+    JSON.stringify(sliceCounts) !== JSON.stringify(SLICE_COUNTS)
+  ) {
+    console.warn("SLICE_COUNTS is out of date:", sliceCounts);
+  }
 
   cached = {
     rec,
