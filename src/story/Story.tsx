@@ -103,7 +103,7 @@ sampler = RandomFixedWindowSampler(
         code: `dataset = NestedDataset([
     PerichMillerPopulation2018(),
     AllenVisualCodingOphys2016(),
-    Neuroprobe2025(),
+    KempSleepEDF2013(),
 ])`,
       },
       {

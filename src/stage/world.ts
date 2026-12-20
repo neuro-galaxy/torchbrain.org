@@ -181,7 +181,7 @@ const WALL: { id: string; n: number; dur: [number, number]; tex?: number }[] = [
   { id: "odoherty_sabes_nonhuman_2017", n: 6, dur: [24, 60], tex: 1.6 },
   { id: "vollan_moser_alternating_2025", n: 3, dur: [44, 60], tex: 0.25 },
   { id: "allen_visual_coding_ophys_2016", n: 6, dur: [36, 60] },
-  { id: "neuroprobe_2025", n: 4, dur: [28, 56] },
+  { id: "kochi_visualnaming_ds006914", n: 4, dur: [28, 56] },
   { id: "kemp_sleep_edf_2013", n: 3, dur: [50, 60] },
 ];
 
