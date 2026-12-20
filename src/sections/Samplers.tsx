@@ -33,7 +33,8 @@ function Samplers() {
             1-second windows from a random offset and shuffles them, so every
             epoch sees different windows. <C>SequentialFixedWindowSampler</C>{" "}
             tiles the test interval in order. <C>TrialSampler</C> returns one
-            window per trial.
+            window per trial. The recording id is a real Perich session; the
+            spikes, trials and splits drawn here are synthetic.
           </>
         }
       >

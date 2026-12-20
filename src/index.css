@@ -10,6 +10,9 @@
   }
 }
 
+/* Laptops with short screens: the hero tightens so Figure 1 fits. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 800px));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

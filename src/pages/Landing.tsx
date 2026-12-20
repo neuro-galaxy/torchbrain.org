@@ -15,7 +15,7 @@ import Why from "../sections/Why";
 
 function Hero() {
   return (
-    <div className="pt-9 pb-14 sm:pt-9 sm:pb-16">
+    <div className="pt-9 pb-14 sm:pt-9 sm:pb-16 short:pt-6">
       <Container>
         {PAPER_URL && (
           <a
@@ -30,16 +30,16 @@ function Hero() {
             <ArrowIcon className="size-3.5 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
           </a>
         )}
-        <h1 className="max-w-[820px] text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[46px] sm:leading-[1.08]">
+        <h1 className="max-w-[820px] text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[46px] sm:leading-[1.08] short:max-w-[760px] short:text-[40px]">
           Deep learning on heterogeneous neural datasets, with PyTorch.
         </h1>
-        <p className="mt-5 max-w-[700px] text-[16px] leading-[1.6] text-[#2b2f36] sm:text-[17px]">
+        <p className="mt-5 max-w-[700px] text-[16px] leading-[1.6] text-[#2b2f36] sm:text-[17px] short:mt-4">
           TorchBrain is an open-source Python library that provides the missing
           data-handling layer for deep learning on neural data. Recordings are
           indexed by time and read lazily, and everything after the data loader
           is standard PyTorch.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5">
+        <div className="mt-6 flex flex-wrap items-center gap-2.5 short:mt-5">
           <CopyCommand command="pip install torch torch_brain" />
           <a
             href={LINKS.docs}
@@ -65,7 +65,7 @@ function Hero() {
 
         <Figure
           n={1}
-          className="mt-8 sm:mt-9"
+          className="mt-8 sm:mt-9 short:mt-6"
           wide
           caption={
             <>

@@ -101,13 +101,13 @@ const GROUPS: Group[] = [
 ];
 
 const SHOWN = 5; // recordings drawn per dataset
-const BATCH = 8;
-const PICK_EVERY = 0.9;
+const PICK_EVERY = 0.75;
 const LEAD = 0.35; // window shows before its crop leaves
 const TRAVEL = 0.85;
 const HOLD = 2.0;
 const FADE = 0.5;
-const CYCLE = BATCH * PICK_EVERY + LEAD + TRAVEL + HOLD + FADE;
+const cycleOf = (batch: number) =>
+  batch * PICK_EVERY + LEAD + TRAVEL + HOLD + FADE;
 
 interface Rec {
   g: number;
@@ -189,6 +189,7 @@ interface Geometry {
   batch: Box;
   rowTop: number;
   rowH: number;
+  batchSize: number; // rows in the batch: 12 wide, 8 on phones
   thumb: { w: number; h: number };
 }
 
@@ -220,7 +221,7 @@ function geometry(W: number): Geometry {
       };
     });
     const height = y - 8 + pad + 2;
-    const cy = height / 2 + 10;
+    const cy = height / 2;
     return {
       narrow,
       width: W,
@@ -234,7 +235,8 @@ function geometry(W: number): Geometry {
       arrow: { from: [outerW + 12, cy], to: [W - batchW - 12, cy] },
       batch: { x: W - batchW + 1, y: 1, w: batchW - 2, h: height - 2 },
       rowTop: 58,
-      rowH: Math.min(44, (height - 58 - 14) / BATCH),
+      rowH: (height - 58 - 12) / 12,
+      batchSize: 12,
       thumb: { w: 76, h: 22 },
     };
   }
@@ -254,7 +256,7 @@ function geometry(W: number): Geometry {
   const sampler = { x: 16, y: outerH + 26, w: 104, h: 40 };
   const batchY = outerH + 96;
   const rowH = 30;
-  const batchH = 52 + BATCH * rowH + 8;
+  const batchH = 52 + 8 * rowH + 8;
   return {
     narrow,
     width: W,
@@ -268,6 +270,7 @@ function geometry(W: number): Geometry {
     arrow: { from: [W - 34, outerH + 8], to: [W - 34, batchY - 6] },
     batch: { x: 1, y: batchY, w: W - 2, h: batchH },
     rowTop: batchY + 52,
+    batchSize: 8,
     rowH,
     thumb: { w: 58, h: 18 },
   };
@@ -607,6 +610,8 @@ function NestedFigure() {
     );
   }, []);
 
+  const BATCH = G?.batchSize ?? 8;
+  const CYCLE = cycleOf(BATCH);
   const cycle = Math.floor(t / CYCLE);
   const ct = reduced ? CYCLE - HOLD - FADE + 0.2 : t - cycle * CYCLE;
 
@@ -631,7 +636,7 @@ function NestedFigure() {
       )
         return out;
     }
-  }, [G, recs, cycle]);
+  }, [G, recs, cycle, BATCH]);
 
   if (!G) {
     return (

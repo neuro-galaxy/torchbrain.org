@@ -149,3 +149,20 @@ export function setupCanvas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
 }
+
+const SHORT_QUERY = "(min-width: 1024px) and (max-height: 800px)";
+
+function subscribeShort(cb: () => void) {
+  const mq = window.matchMedia(SHORT_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+/** A laptop-sized screen that is short (matches the CSS `short` variant). */
+export function useShortViewport(): boolean {
+  return useSyncExternalStore(
+    subscribeShort,
+    () => window.matchMedia(SHORT_QUERY).matches,
+    () => false,
+  );
+}

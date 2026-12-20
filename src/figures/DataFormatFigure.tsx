@@ -19,6 +19,7 @@ import {
 import {
   useAnimationFrame,
   useElementWidth,
+  useShortViewport,
   useShouldAnimate,
 } from "../lib/hooks";
 import { mulberry32, uniform, valueNoise } from "../lib/random";
@@ -89,7 +90,7 @@ interface Layout {
   mid: Box;
 }
 
-function computeLayout(W: number): Layout {
+function computeLayout(W: number, compact = false): Layout {
   const wide = W >= 860;
   if (wide) {
     const pad = 14;
@@ -98,11 +99,13 @@ function computeLayout(W: number): Layout {
     const leftW = Math.round((W - midW) * 0.69);
     const rightW = W - midW - leftW;
     const labelCol = 152;
-    const heights = [52, 46, 44, 38];
+    // On short laptop screens the lanes are a little shorter (labels keep
+    // their size), so the whole figure fits in the first screen.
+    const heights = compact ? [46, 42, 40, 36] : [52, 46, 44, 38];
     const gap = 8;
     const lanesL: Lane[] = [];
     const lanesR: Lane[] = [];
-    let y = 48;
+    let y = compact ? 46 : 48;
     for (const h of heights) {
       const lane = { x: pad, y, w: leftW - 2 * pad, h };
       lanesL.push({
@@ -123,7 +126,7 @@ function computeLayout(W: number): Layout {
     }
     const axis = y + 8;
     const uy = axis + 42;
-    const uh = 70;
+    const uh = compact ? 66 : 70;
     const unitsLane = { x: pad, y: uy, w: leftW - 2 * pad, h: uh };
     const unitsLaneR = {
       x: W - rightW + pad,
@@ -1061,7 +1064,11 @@ function DataFormatFigure() {
     setWin({ s: clamp(next.s, 0, DURATION - next.len), len: next.len });
   }, animate);
 
-  const L = useMemo(() => (width > 0 ? computeLayout(width) : null), [width]);
+  const compact = useShortViewport();
+  const L = useMemo(
+    () => (width > 0 ? computeLayout(width, compact) : null),
+    [width, compact],
+  );
 
   /** Recording time under the pointer, or null outside the recording. */
   const timeAt = (e: React.PointerEvent<SVGSVGElement>): number | null => {

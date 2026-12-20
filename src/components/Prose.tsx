@@ -98,7 +98,7 @@ export function Section({
   return (
     <section
       id={id}
-      className={`scroll-mt-16 border-t border-rule py-14 sm:py-16 ${className}`}
+      className={`scroll-mt-20 border-t border-rule py-14 sm:py-16 ${className}`}
     >
       <Container>{children}</Container>
     </section>
@@ -120,7 +120,7 @@ export function Figure({
   className?: string;
 }) {
   return (
-    <figure id={`figure-${n}`} className={`scroll-mt-20 ${className}`}>
+    <figure id={`figure-${n}`} className={`scroll-mt-24 ${className}`}>
       {children}
       <figcaption
         className={`mt-4 text-[14px] leading-[1.55] text-mute ${wide ? "" : "max-w-[96ch]"}`}

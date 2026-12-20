@@ -56,8 +56,9 @@ function Nested() {
             five recordings of each are drawn, with their real ids and the
             dataset sizes given in the library's docs. The sampler draws
             equal-length windows across all of them, and each one joins the same
-            batch under its nested id. Recording lengths and window widths are
-            not to scale.
+            batch under its nested id. The ids and dataset sizes are real; the
+            signals drawn inside the recordings are synthetic, and recording
+            lengths and window widths are not to scale.
           </>
         }
       >
