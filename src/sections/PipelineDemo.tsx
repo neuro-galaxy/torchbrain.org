@@ -12,6 +12,7 @@ import {
   usePrefersReducedMotion,
   TALL,
 } from "../lib/hooks";
+import { PERICH_SESSIONS } from "../lib/content";
 import { hash2, mulberry32, uniform, valueNoise } from "../lib/random";
 
 /* -------------------------------------------------------------------------- */
@@ -90,6 +91,7 @@ const SEND_S = 0.9; // ... then goes to the model
 
 interface Strip {
   kind: Kind;
+  id: string; // the recording id NestedDataset would give it
   y: number;
   len: number; // px
   seed: number;
@@ -154,6 +156,14 @@ function computeGeometry(w: number, h: number): Geometry {
         y: Math.round(y + (pitch - bandH) / 2),
         len: Math.round(wallW * frac),
         seed: gi * 100 + i,
+        // Dataset names are the class names (a list was passed to
+        // NestedDataset). Only Perich's session ids are known here.
+        id:
+          g.cls +
+          "/" +
+          (g.kind === "spikes" && gi === 0
+            ? PERICH_SESSIONS[(i * 13 + 5) % PERICH_SESSIONS.length]
+            : "…"),
       });
       y += pitch;
     }
@@ -543,6 +553,12 @@ function drawFrame(
   ctx.font = `${g.font}px 'JetBrains Mono', monospace`;
   ctx.fillStyle = "#9ca3af";
   ctx.fillText("batch", g.gridX, g.gridY - 9);
+  // how full the batch being filled is
+  const landed = sim.cells.filter((c) => c && c.batch === sim.batch).length;
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#d1d5db";
+  ctx.fillText(`${landed} / ${BATCH}`, g.gridX + g.gridW, g.gridY - 9);
+  ctx.textAlign = "left";
 
   // Crops in flight: the crop itself, easing from its window into its cell.
   for (const s of sim.live) {
@@ -647,6 +663,7 @@ function DatasetWall() {
           layers.current.bright,
           dpr,
         );
+      showNewest(geo, sim);
     };
     document.fonts.ready.then(build);
     return () => {
@@ -654,12 +671,26 @@ function DatasetWall() {
     };
   }, [geo, reduced]);
 
+  // The id of the newest window, as text (updated only when it changes).
+  const newestRef = useRef<HTMLSpanElement | null>(null);
+  const newestShown = useRef<Sample | null>(null);
+  const showNewest = (g: Geometry, sim: Sim) => {
+    const s = sim.live.reduce<Sample | null>(
+      (a, b) => (b.t0 <= sim.t && (!a || b.t0 > a.t0) ? b : a),
+      null,
+    );
+    if (!s || s === newestShown.current || !newestRef.current) return;
+    newestShown.current = s;
+    newestRef.current.textContent = `"${g.strips[s.strip].id}"`;
+  };
+
   const onFrame = useCallback(
     (dt: number) => {
       const L = layers.current;
       if (!geo || !L || !ctxRef.current) return;
       step(simRef.current, geo, dt);
       drawFrame(ctxRef.current, geo, simRef.current, L.dim, L.bright, L.dpr);
+      showNewest(geo, simRef.current);
     },
     [geo],
   );
@@ -682,9 +713,15 @@ function DatasetWall() {
           each one is copied into a batch of 32 that then goes to the model.
         </p>
       </div>
-      <p className="mt-3 text-[13px] text-gray-500">
-        Recordings differ in length; every window has the same duration. Spiking
-        samples and imaging or iEEG samples end up in the same batch.
+      <p className="mt-3 font-mono text-[11px] break-words text-gray-500 sm:text-xs">
+        newest window:{" "}
+        <span ref={newestRef} className="text-[#c6bfa6]">
+          …
+        </span>
+      </p>
+      <p className="mt-2 text-[13px] text-gray-500">
+        Recordings differ in length; every window has the same duration.
+        Synthetic signals; the Perich session ids are real.
       </p>
     </div>
   );

@@ -33,7 +33,7 @@ function Research() {
                 <a
                   href={p.url}
                   title={p.title}
-                  className="group block py-2.5 tall:py-3.5"
+                  className="group block py-2 tall:py-3"
                 >
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="font-semibold text-white transition group-hover:text-flame">
@@ -43,7 +43,7 @@ function Research() {
                       {p.venue}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[13px] leading-[18px] tall:line-clamp-2 tall:min-h-[36px] tall:whitespace-normal text-gray-400 transition group-hover:text-gray-300">
+                  <div className="mt-0.5 text-[12.5px] leading-[17px] text-pretty text-gray-400 md:min-h-[34px] tall:text-[13px] tall:leading-[18px] tall:min-h-[36px] transition group-hover:text-gray-300">
                     {p.title}
                   </div>
                 </a>

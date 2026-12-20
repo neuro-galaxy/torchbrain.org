@@ -221,28 +221,27 @@ function SamplerDemo() {
         </div>
 
         <div ref={viewRef} className="mt-8 tall:mt-12">
-          {/* which sampler is playing */}
-          <div
-            className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-white/[0.1]"
-            role="tablist"
-            aria-label="Sampler"
-          >
+          {/* which sampler is playing: a status line, not tabs */}
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-white/[0.1] pb-2 font-mono text-xs sm:text-[13px]">
+            <span className="text-gray-500 tabular-nums">
+              {KINDS.indexOf(kind) + 1} / {KINDS.length}
+            </span>
             {KINDS.map((k) => (
               <button
                 key={k}
-                role="tab"
-                aria-selected={kind === k}
+                type="button"
+                aria-pressed={kind === k}
                 onClick={() => choose(k)}
-                className={`-mb-px cursor-pointer border-b pb-2 font-mono text-xs transition-colors sm:text-[13px] ${
+                className={`cursor-pointer transition-colors duration-300 ${
                   kind === k
-                    ? "border-white text-white"
-                    : "border-transparent text-gray-500 hover:text-gray-300"
+                    ? "text-white"
+                    : "text-gray-600 hover:text-gray-400"
                 }`}
               >
                 {SAMPLERS[k].cls}
               </button>
             ))}
-            <span className="ml-auto hidden pb-2 font-mono text-xs text-gray-500 tabular-nums sm:inline">
+            <span className="ml-auto hidden text-xs text-gray-500 tabular-nums sm:inline">
               epoch {epoch + 1} · {shown}/{windows.length} windows
             </span>
           </div>
@@ -322,8 +321,12 @@ function SamplerDemo() {
             <div className="mt-2 flex justify-between border-t border-white/20 pt-1 font-mono text-[11px] text-gray-500">
               <span>0</span>
               <span>
-                <span className="text-irregular">spikes</span> ·{" "}
-                <span className="text-interval">trials</span> · one recording
+                <span className="hidden sm:inline">
+                  <span className="text-irregular">spikes</span> ·{" "}
+                  <span className="text-interval">trials</span> · one
+                  recording,{" "}
+                </span>
+                synthetic data
               </span>
               <span>{DURATION} s</span>
             </div>
@@ -343,18 +346,16 @@ function SamplerDemo() {
               {log.map((w, i) => (
                 <div
                   key={`${program}-${epoch}-${shown - i}`}
-                  className={`flex min-w-0 font-mono text-[11px] sm:text-xs ${i === 0 ? "animate-slide-in" : ""}`}
+                  className={`font-mono text-[11px] sm:text-xs ${i === 0 ? "animate-slide-in" : ""}`}
                   style={{
                     opacity: 1 - i * 0.18,
                     animationDuration: `${Math.min(300, tickMs)}ms`,
                   }}
                 >
-                  <span className="shrink-0 text-gray-300">DatasetIndex</span>
-                  <span className="shrink-0 text-gray-500">(</span>
-                  <span className="truncate text-[#c6bfa6]">
-                    "{RECORDING_ID}"
-                  </span>
-                  <span className="shrink-0 whitespace-pre text-gray-500 tabular-nums">
+                  <span className="text-gray-300">DatasetIndex</span>
+                  <span className="text-gray-500">(</span>
+                  <span className="text-[#c6bfa6]">"{RECORDING_ID}"</span>
+                  <span className="text-gray-500 tabular-nums">
                     , <span className="text-white">{w.start.toFixed(2)}</span>,{" "}
                     <span className="text-white">{w.end.toFixed(2)}</span>)
                   </span>

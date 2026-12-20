@@ -111,9 +111,7 @@ export function C({
   className?: string;
 }) {
   return (
-    <code
-      className={`rounded-[3px] bg-white/[0.06] px-1 py-px font-mono whitespace-nowrap text-[0.86em] ${color}`}
-    >
+    <code className={`font-mono whitespace-nowrap text-[0.86em] ${color}`}>
       {children}
     </code>
   );

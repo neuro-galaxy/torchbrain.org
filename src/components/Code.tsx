@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import {
   TOKEN_CLASS,
   TYPE_CLASS,
@@ -51,7 +51,7 @@ function Code({
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap max-sm:break-all sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[10px] leading-[16px] whitespace-pre-wrap sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (
@@ -64,17 +64,20 @@ function Code({
               {tokens.length === 0
                 ? " "
                 : tokens.map((t, j) => (
-                    <span
-                      key={j}
-                      className={`${
-                        (t.kind === "class" || t.kind === "plain") &&
-                        TYPE_CLASS[t.text]
-                          ? TYPE_CLASS[t.text]
-                          : TOKEN_CLASS[t.kind]
-                      } ${marks?.includes(t.text) ? "rounded-[2px] bg-white/[0.1] text-white" : ""}`}
-                    >
-                      {t.text}
-                    </span>
+                    <Fragment key={j}>
+                      <span
+                        className={`${
+                          (t.kind === "class" || t.kind === "plain") &&
+                          TYPE_CLASS[t.text]
+                            ? TYPE_CLASS[t.text]
+                            : TOKEN_CLASS[t.kind]
+                        } ${marks?.includes(t.text) ? "rounded-[2px] bg-white/[0.1] text-white" : ""}`}
+                      >
+                        {t.text}
+                      </span>
+                      {/* On phones, long lines may wrap only after these. */}
+                      {t.kind === "punct" && ",(=".includes(t.text) && <wbr />}
+                    </Fragment>
                   ))}
               {annotations?.[i]}
             </div>
