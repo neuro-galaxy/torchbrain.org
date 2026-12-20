@@ -125,7 +125,7 @@ function Terminal() {
         terminal
       </div>
       <pre
-        className="h-[340px] overflow-hidden px-4 py-3 font-mono text-[11px] leading-5 text-gray-300 tall:h-[388px] tall:text-[12px] tall:leading-[21px]"
+        className="h-[340px] overflow-hidden px-4 whitespace-pre-wrap py-3 font-mono text-[11px] leading-5 text-gray-300 tall:h-[388px] tall:text-[12px] tall:leading-[21px]"
         aria-label={`Terminal running: ${COMMAND}`}
       >
         <div>

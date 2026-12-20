@@ -131,7 +131,7 @@ const RasterBackdrop = memo(function RasterBackdrop({
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
     const rowH = height / session.rows;
-    ctx.fillStyle = withAlpha(COLORS.irregular, 0.5);
+    ctx.fillStyle = withAlpha(COLORS.irregular, 0.38);
     session.spikes!.forEach((times, r) => {
       times.forEach((t) => {
         ctx.fillRect(

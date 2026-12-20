@@ -271,7 +271,7 @@ vel = window.hand.vel`;
           </div>
 
           {/* memory */}
-          <div className="mt-6 grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-white/[0.14] pt-4 font-mono text-xs">
+          <div className="mt-6 grid grid-cols-1 items-baseline gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto] border-t border-white/[0.14] pt-4 font-mono text-xs">
             <span className="text-gray-500">in memory</span>
             <span className="flex flex-wrap gap-x-5 gap-y-1">
               {memory.map((m) => (
@@ -289,7 +289,7 @@ vel = window.hand.vel`;
                 </span>
               ))}
             </span>
-            <span className="text-right text-gray-400 tabular-nums">
+            <span className="text-gray-400 tabular-nums sm:text-right">
               <span className="text-gray-100">{read.length}</span> of{" "}
               {FIELDS.length} fields,{" "}
               <span className="text-gray-100">

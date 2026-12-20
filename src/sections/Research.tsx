@@ -30,7 +30,11 @@ function Research() {
           >
             {papers.map((p) => (
               <li key={p.name} className="border-b border-white/[0.1]">
-                <a href={p.url} className="group block py-2.5 tall:py-3.5">
+                <a
+                  href={p.url}
+                  title={p.title}
+                  className="group block py-2.5 tall:py-3.5"
+                >
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="font-semibold text-white transition group-hover:text-flame">
                       {p.name}
@@ -39,7 +43,7 @@ function Research() {
                       {p.venue}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[13px] tall:line-clamp-2 tall:whitespace-normal text-gray-400 transition group-hover:text-gray-300">
+                  <div className="mt-0.5 truncate text-[13px] leading-[18px] tall:line-clamp-2 tall:min-h-[36px] tall:whitespace-normal text-gray-400 transition group-hover:text-gray-300">
                     {p.title}
                   </div>
                 </a>

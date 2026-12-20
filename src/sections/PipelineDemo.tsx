@@ -534,21 +534,28 @@ function drawFrame(
       ctx.stroke();
     }
 
-    // a full batch slides into the model
+    // a full batch is drawn into the model: each sample keeps its row
     let alpha = 1;
+    let fw = w;
+    let fh = h;
     if (sim.flushAt !== null && s.batch === sim.flushBatch) {
       const f = easeInOut(flushP);
-      const shift = (g.modelX + g.modelW / 2 - slotX) * f;
-      x = slotX + shift;
-      y = y1 + (g.modelY + g.modelH / 2 - y1) * f;
-      alpha = 1 - clamp01((f - 0.35) / 0.6);
+      const tx = g.modelX + 3;
+      const ty = g.modelY + 3 + (s.slot / BATCH) * (g.modelH - 6);
+      const tw = g.modelW - 6;
+      const th = Math.max(1, (g.modelH - 6) / BATCH - 1);
+      x = slotX + (tx - slotX) * f;
+      y = y1 + (ty - y1) * f;
+      fw = w + (tw - w) * f;
+      fh = h + (th - h) * f;
+      alpha = 1 - clamp01((f - 0.55) / 0.45);
     }
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = "rgba(13,13,14,0.9)";
-    ctx.fillRect(x, y, w, h);
-    drawSignal(ctx, strip.kind, strip.seed, x, y, w, h, 1, s.x);
+    ctx.fillRect(x, y, fw, fh);
+    drawSignal(ctx, strip.kind, strip.seed, x, y, fw, fh, 1, s.x);
     ctx.restore();
   }
 }
@@ -590,7 +597,7 @@ function DatasetWall() {
         if (ctx) drawWall(ctx, geo, alpha, chrome);
         return c;
       };
-      layers.current = { dim: make(0.42, true), bright: make(1, false), dpr };
+      layers.current = { dim: make(0.5, true), bright: make(1, false), dpr };
       ctxRef.current = setupCanvas(canvasRef.current, geo.w, geo.h);
       const sim = simRef.current;
       if (reduced) {
