@@ -604,6 +604,7 @@ function hatch(c: Ctx, r: Rect, color: string) {
 
 interface Marks {
   spikes: string;
+  keep?: number; // fraction of spikes drawn
   lfp: string;
   hand: [string, string];
   trialFill: string;
@@ -630,9 +631,13 @@ function drawSpikes(
   t0: number,
   span: number,
   color: string,
+  keep = 1,
 ) {
   const { ctx } = c;
   const { spikeTimes, spikeUnits, numUnits } = world.rec;
+  // Where rows are only a pixel or two tall, draw a fixed subset of the
+  // spikes so the raster stays a light texture instead of a black band.
+  const keepN = Math.round(keep * 64);
   const rowH = r.h / numUnits;
   // A magnified view (a short span) gets bolder ticks, like a zoomed figure.
   const zoomed = span <= 2.5;
@@ -662,6 +667,7 @@ function drawSpikes(
     const i0 = lowerBound(spikeTimes, s.a);
     const i1 = lowerBound(spikeTimes, s.b);
     for (let i = i0; i < i1; i++) {
+      if (keepN < 64 && ((i * 37) & 63) >= keepN) continue;
       const x = snap(c, r.x + (s.v + spikeTimes[i] - s.a) * k);
       if (gridRow) {
         const u = spikeUnits[i];
@@ -786,9 +792,21 @@ function drawRecording(
 ) {
   const { rec } = world;
   const want = (l: Lane) => !only || only.has(l);
-  if (want("spikes")) drawSpikes(c, world, L.spikes, t0, span, mk.spikes);
+  if (want("spikes"))
+    drawSpikes(c, world, L.spikes, t0, span, mk.spikes, mk.keep);
   if (want("lfp"))
-    drawTraces(c, L.lfp, rec.lfp, rec.lfpRate, t0, span, [mk.lfp], 0.4);
+    drawTraces(
+      c,
+      L.lfp,
+      rec.lfp,
+      rec.lfpRate,
+      t0,
+      span,
+      [mk.lfp],
+      0.4,
+      false,
+      L.lfp.h < 40 ? 0.8 : 1.1,
+    );
   if (want("hand"))
     drawTraces(
       c,
@@ -800,7 +818,7 @@ function drawRecording(
       mk.hand,
       0.42,
       true,
-      1.3,
+      L.hand.h < 40 ? 0.9 : 1.3,
     );
   if (want("trials"))
     drawTrials(c, world, L.trials, t0, span, mk.trialFill, mk.trialLine);
@@ -818,11 +836,14 @@ function drawWallRow(c: Ctx, row: WallRow, r: Rect, color: string) {
     const tw = r.h < 14 ? 1 / c.dpr : 1;
     const ta = Math.max(0, -r.x / k);
     const tb = Math.min(row.duration, (m.W - r.x) / k);
+    // Thin rows show every other spike, so they stay light.
+    const every = sub < 4 ? 2 : 1;
     row.events.forEach((ev, j) => {
       const y = r.y + j * sub + (sub - tickH) / 2;
       const i0 = lowerBound(ev, ta);
       const i1 = lowerBound(ev, tb);
       for (let i = i0; i < i1; i++) {
+        if (every > 1 && (i + j) % every) continue;
         ctx.fillRect(snap(c, r.x + ev[i] * k), y, tw, tickH);
       }
     });
@@ -832,7 +853,7 @@ function drawWallRow(c: Ctx, row: WallRow, r: Rect, color: string) {
     const ib = Math.min(x.length - 1, Math.ceil(((m.W - r.x) / k) * row.rate));
     const step = Math.max(1, Math.floor((ib - ia) / Math.max(8, r.w)));
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = r.h < 14 ? 0.8 : 1;
     ctx.lineJoin = "round";
     ctx.beginPath();
     for (let i = ia; i <= ib; i += step) {
@@ -880,8 +901,14 @@ function drawSplits(
             },
       );
     } else if (train) {
-      ctx.fillStyle = rgba(TRIAL_LINE, (h < 2 ? 0.55 : 0.75) * alpha);
-      ctx.fillRect(x0, y, Math.max(0, x1 - x0 - 1), Math.max(1 / c.dpr, h));
+      // On the wall: a pale hairline, so it does not compete with the data.
+      ctx.fillStyle = rgba(TRIAL_LINE, (h < 2 ? 0.22 : 0.5) * alpha);
+      ctx.fillRect(
+        x0,
+        y,
+        Math.max(0, x1 - x0 - 1),
+        h < 2 ? 1 / c.dpr : Math.max(1 / c.dpr, h),
+      );
     }
   }
 }
@@ -1060,11 +1087,14 @@ export function drawFrame(
 
   // NestedDataset box: the whole stage below the sampler row (scene 5), then
   // a column on the left (desktop) or a band at the top (phone) for the batch.
+  // Below the sampler, with room for Figure 2's arrow between them.
+  const arrowGap = compact ? 10 : 16;
+  const nestTop = SL.box.y + arrowGap;
   const nestA: Rect = {
     x: m.mx,
-    y: SL.box.y,
+    y: nestTop,
     w: W - 2 * m.mx,
-    h: H - m.bottom - SL.box.y,
+    h: H - m.bottom - nestTop,
   };
   const nestTitleH = compact ? 21 : m.titleH;
   const bracketH = compact ? 34 : 56;
@@ -1072,9 +1102,9 @@ export function drawFrame(
     ? { x: m.mx, y: 6, w: W - 2 * m.mx, h: Math.round(H * 0.21) }
     : {
         x: m.mx,
-        y: SL.box.y,
+        y: nestTop,
         w: Math.round(W * 0.37) - m.mx,
-        h: H - m.bottom - bracketH - SL.box.y,
+        h: H - m.bottom - bracketH - nestTop,
       };
   const regionA: Rect = {
     x: nestA.x + m.bp,
@@ -1097,7 +1127,7 @@ export function drawFrame(
         textWidth(c, g.id, { size: m.fs - 0.5, weight: 700 }),
         textWidth(
           c,
-          `${g.modality.toLowerCase()}${g.count ? ` · ${fmt(g.count)} recordings` : ""}`,
+          `${g.modality.toLowerCase()}${g.count ? ` · ${fmt(g.count)} ${g.noun}` : ""}`,
           { size: m.fs - 0.5 },
         ),
       ),
@@ -1184,12 +1214,15 @@ export function drawFrame(
   if (w > 0.001) {
     // Rows come in as the camera pulls back; the boxes only once they are
     // close to their final size (zoomed in, they would flood the stage).
-    const na = easeInOut(clamp01((w - 0.5) / 0.4));
+    const na = easeInOut(clamp01((w - 0.32) / 0.4));
+    // Outlines come in a little earlier, so the pull-back never shows loose
+    // marks on white.
+    const oa = easeInOut(clamp01((w - 0.18) / 0.35));
     const ra = easeInOut(clamp01((w - 0.15) / 0.5)) * wallA_;
     const nb = cam(nest);
     drawBox(c, nb, {
       fill: rgba(NEST_FILL, na),
-      stroke: rgba(INK, na),
+      stroke: rgba(INK, oa),
       lw: 2,
       rx: m.rx,
     });
@@ -1197,15 +1230,15 @@ export function drawFrame(
     world.groups.forEach((g, gi) => {
       const fr = cam(wallFrames[gi]);
       drawBox(c, fr, {
-        fill: rgba(kindFill(g.kind), na),
-        stroke: rgba(INK, na * lerp(1, 0.8, toW)),
+        fill: rgba(kindFill(g.kind), Math.max(na, 0.6 * oa)),
+        stroke: rgba(INK, oa * lerp(1, 0.8, toW)),
         lw: lerp(1.3, 1, toW),
         rx: compact || toW > 0.5 ? 3 : 5,
       });
     });
     // The other recordings, and their splits.
-    const sp = rgba(INK, 0.72 * ra * wallDim);
-    const tr = rgba(TRACE, 0.85 * ra * wallDim);
+    const sp = rgba(MUTE, 0.62 * ra * wallDim);
+    const tr = rgba(TRACE, 0.6 * ra * wallDim);
     world.rows.forEach((row, ri) => {
       if (row.hero) return;
       drawWallRow(c, row, cam(wallRows[ri]), row.events ? sp : tr);
@@ -1214,10 +1247,11 @@ export function drawFrame(
       if (row.hero) return;
       const r = cam(wallRows[ri]);
       const k = r.h / R.h || 1;
-      drawSplits(c, row, r, gapU * k, Math.max(1, bandH * k), ra * wallDim);
+      // Splits on the wall are a pale hairline at any zoom.
+      drawSplits(c, row, r, gapU * k, 1, ra * wallDim);
     });
     // Title.
-    const ta = na;
+    const ta = easeInOut(clamp01((w - 0.7) / 0.3));
     if (ta > 0.01) {
       const full = !compact && nb.w > 440;
       const name = full
@@ -1374,8 +1408,19 @@ export function drawFrame(
   const xb = tx(L.spikes, winB);
   const recFade = lerp(1, 0.85, w) * lerp(1, wallDim, w);
   const mk = marks(lazy, recFade);
-  // The compressed strip packs 60 s of spikes: lighter ink keeps it a texture.
-  mk.spikes = rgba(mix(INK, GHOST, lazy), lerp(0.9, 0.55, s) * recFade);
+  // The compressed strip packs 60 s of spikes: a dark gray and a subset keep
+  // it a light texture; on the wall it matches its neighbors.
+  mk.spikes = rgba(
+    mix(mix(INK, MUTE, s), GHOST, lazy),
+    lerp(0.9, 0.7, s) * lerp(1, 0.75, w) * recFade,
+  );
+  mk.keep = lerp(lerp(1, 0.4, s), 0.14, w);
+  if (w > 0) {
+    const tw = rgba(TRACE, lerp(1, 0.55, w) * recFade);
+    mk.lfp = tw;
+    mk.hand = [tw, rgba(TRACE_2, lerp(1, 0.5, w) * recFade)];
+    mk.trialLine = rgba(TRIAL_LINE, lerp(1, 0.22, w) * recFade);
+  }
 
   const lanesTop = F.spikes.y;
   const dimA = P.dim * headerA;
@@ -1709,6 +1754,24 @@ export function drawFrame(
             rgba(MUTE, a * w2),
           );
       }
+      // Figure 2's link: the sampler hands DatasetIndex objects to the dataset.
+      const la = a * easeInOut(clamp01((w - 0.6) / 0.4));
+      if (la > 0.01) {
+        const ax = snap(c, sb.x + (compact ? 18 : 26)) + 0.5;
+        const y0 = sb.y + sb.h;
+        const y1 = nestTop - 1;
+        const col = rgba(INK, la);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ax, y0);
+        ctx.lineTo(ax, y1 - 6);
+        ctx.stroke();
+        arrowHead(c, ax, y1, "down", col, 7);
+        text(c, "DatasetIndex", ax + 9, (y0 + y1) / 2 + 4, rgba(MUTE, la), {
+          size: 11,
+        });
+      }
     }
   }
 
@@ -1746,7 +1809,7 @@ export function drawFrame(
         const count = g.count
           ? p.inline && compact
             ? ` · ${fmt(g.count)}`
-            : ` · ${fmt(g.count)} recordings`
+            : ` · ${fmt(g.count)} ${g.noun}`
           : "";
         const mx = p.inline
           ? x + textWidth(c, g.id, { size, weight: 700 }) + 9
@@ -2150,7 +2213,8 @@ function drawBatch(
       lerp(
         rowsEnd,
         chainY + g.chainH + g.below,
-        easeInOut(clamp01(P.pad * 2.5)),
+        // On phones it starts at its final height (no empty stage below).
+        compact ? 1 : easeInOut(clamp01(P.pad * 2.5)),
       ) - boxY,
   };
   const inA = easeInOut(clamp01((P.batch - 0.38) / 0.3));

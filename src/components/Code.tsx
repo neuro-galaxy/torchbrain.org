@@ -31,7 +31,7 @@ function Code({
 
   return (
     <pre
-      className={`overflow-x-auto rounded-md bg-bg2 px-4 py-3 font-mono max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:break-word] ${text} ${className}`}
+      className={`overflow-x-auto rounded-md bg-bg2 px-4 py-3 font-mono max-sm:px-3 max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:break-word] ${text} ${className}`}
     >
       <code>
         {lines.map((tokens, i) => (
@@ -50,8 +50,8 @@ function Code({
                     }
                   >
                     {t.text}
-                    {/* Wrap points (phones only wrap): after , ( . = */}
-                    {t.kind === "punct" && /^[,(.=]$/.test(t.text) && (
+                    {/* Wrap points (phones only wrap): after , ( and =, never inside a name */}
+                    {t.kind === "punct" && /^[,(=]$/.test(t.text) && (
                       <wbr className="sm:hidden" />
                     )}
                   </span>

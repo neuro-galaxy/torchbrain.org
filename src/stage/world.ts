@@ -62,6 +62,8 @@ export interface WallGroup {
   rows: number[]; // indices into `rows`
   /** Recordings in the full dataset, where its docstring documents it. */
   count?: number;
+  /** What the count counts ("recordings" unless the source says otherwise). */
+  noun: string;
 }
 
 export interface WindowPick {
@@ -183,6 +185,7 @@ const WALL: {
   dur: [number, number];
   tex?: number;
   count?: number;
+  noun?: string;
 }[] = [
   { id: "perich_miller_population_2018", n: 8, dur: [34, 58], count: 111 },
   {
@@ -206,7 +209,14 @@ const WALL: {
     tex: 0.25,
     count: 51,
   },
-  { id: "allen_visual_coding_ophys_2016", n: 6, dur: [36, 60], count: 1334 },
+  // Sessions listed in the pipeline's session_ids.txt (it may skip some).
+  {
+    id: "allen_visual_coding_ophys_2016",
+    n: 6,
+    dur: [36, 60],
+    count: 1334,
+    noun: "sessions",
+  },
   { id: "kochi_visualnaming_ds006914", n: 4, dur: [28, 56] },
   { id: "kemp_sleep_edf_2013", n: 3, dur: [50, 60], count: 197 },
 ];
@@ -255,6 +265,7 @@ export function getWorld(): World {
       kind,
       rows: [],
       count: spec.count,
+      noun: spec.noun ?? "recordings",
     };
     for (let r = 0; r < spec.n; r++) {
       const hero = gi === 0 && r === 0;
