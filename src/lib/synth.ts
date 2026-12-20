@@ -68,6 +68,7 @@ export function makeReachRecording(
   duration: number,
   numUnits = 36,
   lfpChannels = 3,
+  lfpRate = 250,
 ): ReachRecording {
   const rng = mulberry32(seed);
 
@@ -150,7 +151,6 @@ export function makeReachRecording(
 
   // LFP: beta oscillations that are suppressed around movements, plus slower
   // rhythms and 1/f-like noise.
-  const lfpRate = 250;
   const nl = Math.round(duration * lfpRate);
   const lfp: Float32Array[] = [];
   for (let ch = 0; ch < lfpChannels; ch++) {

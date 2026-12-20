@@ -1,0 +1,83 @@
+import Listing from "../components/Listing";
+import { C, CaptionLabel, Figure, Section, SectionHead } from "../components/Prose";
+import NestedFigure from "../figures/NestedFigure";
+
+const NESTED_PY = `from torch_brain.datasets import (
+    AllenVisualCodingOphys2016,
+    KempSleepEDF2013,
+    NestedDataset,
+    PerichMillerPopulation2018,
+)
+from torch_brain.samplers import RandomFixedWindowSampler
+
+dataset = NestedDataset(
+    {
+        "perich": PerichMillerPopulation2018(root),
+        "allen": AllenVisualCodingOphys2016(root),
+        "kemp": KempSleepEDF2013(root),
+    },
+    transform=transform,
+)
+sampler = RandomFixedWindowSampler(
+    sampling_intervals=dataset.get_sampling_intervals("train"),
+    window_length=1.0,
+)`;
+
+function Nested() {
+  return (
+    <Section id="multi-dataset">
+      <SectionHead
+        label="Many datasets, one loader"
+        title="Train one model on recordings from many labs and modalities."
+      >
+        <p>
+          <C>NestedDataset</C> wraps several datasets, given as a list or a
+          dict, into one <C>Dataset</C>. Recording ids become{" "}
+          <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>, so the same
+          sampler and <C>DataLoader</C> draw windows from all of them at once.
+        </p>
+      </SectionHead>
+
+      <Figure
+        n={5}
+        className="mt-12 sm:mt-14"
+        caption={
+          <>
+            One sampler over a <C>NestedDataset</C> of three public datasets
+            (a few of their recordings shown, with their real ids). Each window
+            it picks joins the same batch under its nested id. Lengths and
+            window sizes are not to scale.
+          </>
+        }
+      >
+        <NestedFigure />
+      </Figure>
+
+      <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
+        <Listing
+          code={NESTED_PY}
+          file="nested.py"
+          caption={
+            <>
+              <CaptionLabel>Listing 3.</CaptionLabel> Spiking, calcium imaging
+              and EEG recordings behind one <C>Dataset</C> and one sampler.
+            </>
+          }
+        />
+        <div className="max-w-[440px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:pt-12">
+          <p>
+            The transform receives each slice with its own fields, so it can
+            turn spikes, fluorescence traces and EEG channels into whatever
+            tokens or tensors the model expects.
+          </p>
+          <p>
+            <C>NestedDataset</C> objects can themselves be nested, and the
+            prefixes compose the same way.
+          </p>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+export default Nested;

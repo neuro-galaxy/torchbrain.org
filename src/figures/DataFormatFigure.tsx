@@ -1,0 +1,773 @@
+// Figure 1 of the paper, alive: a recording as a `Data` object, a dashed
+// window that glides along it, and the sliced view that `data.slice(t_start,
+// t_end)` returns, recomputed from the same synthetic data on every frame.
+
+import { memo, useMemo, useRef, useState } from "react";
+import {
+  BOX,
+  INK,
+  MUTE,
+  TRACE,
+  TRACE_2,
+  TRIAL_FILL,
+  TRIAL_LINE,
+  TYPES,
+  WINDOW_TINT,
+  WINDOW_TINT_ALPHA,
+  type TypeKey,
+} from "../lib/colors";
+import {
+  useAnimationFrame,
+  useElementWidth,
+  useShouldAnimate,
+} from "../lib/hooks";
+import { mulberry32, uniform } from "../lib/random";
+import { makeReachRecording, type ReachRecording } from "../lib/synth";
+import {
+  MONO,
+  SANS,
+  clamp,
+  crisp,
+  ease,
+  lerp,
+  overlapping,
+  spikeTicks,
+  tracePath,
+  type Box,
+} from "./draw";
+
+const DURATION = 12; // seconds of recording drawn on the left
+const NUM_UNITS = 5;
+const LFP_RATE = 1000;
+
+type LaneKey = "spikes" | "lfp" | "cursor" | "trials";
+
+const LANES: {
+  key: LaneKey;
+  type: TypeKey;
+  typeName: string;
+  rate?: string;
+}[] = [
+  { key: "spikes", type: "irregular", typeName: "IrregularTimeSeries" },
+  { key: "lfp", type: "regular", typeName: "RegularTimeSeries", rate: "1 kHz" },
+  {
+    key: "cursor",
+    type: "regular",
+    typeName: "RegularTimeSeries",
+    rate: "100 Hz",
+  },
+  { key: "trials", type: "interval", typeName: "Interval" },
+];
+
+const UNITS_ROWS = [
+  ["u0", "M1", "SU"],
+  ["u1", "PMd", "MU"],
+];
+
+/* -------------------------------------------------------------------------- */
+/* Layout                                                                     */
+/* -------------------------------------------------------------------------- */
+
+interface Lane {
+  lane: Box;
+  data: Box;
+}
+
+interface Layout {
+  wide: boolean;
+  width: number;
+  height: number;
+  pad: number;
+  left: Box;
+  right: Box;
+  lanesL: Lane[];
+  lanesR: Lane[];
+  axisL: number; // y of the time axis
+  axisR: number;
+  unitsL: Lane;
+  unitsR: Lane;
+  mid: Box;
+}
+
+function computeLayout(W: number): Layout {
+  const wide = W >= 860;
+  if (wide) {
+    const pad = 14;
+    const leftW = Math.round(W * 0.556);
+    const rightW = Math.round(W * 0.245);
+    const labelCol = 152;
+    const heights = [52, 46, 44, 38];
+    const gap = 8;
+    const lanesL: Lane[] = [];
+    const lanesR: Lane[] = [];
+    let y = 48;
+    for (const h of heights) {
+      const lane = { x: pad, y, w: leftW - 2 * pad, h };
+      lanesL.push({
+        lane,
+        data: { x: pad + labelCol, y: y + 8, w: lane.w - labelCol - 16, h: h - 16 },
+      });
+      const laneR = { x: W - rightW + pad, y, w: rightW - 2 * pad, h };
+      lanesR.push({
+        lane: laneR,
+        data: { x: laneR.x + 14, y: y + 8, w: laneR.w - 28, h: h - 16 },
+      });
+      y += h + gap;
+    }
+    const axis = y + 8;
+    const uy = axis + 42;
+    const uh = 70;
+    const unitsLane = { x: pad, y: uy, w: leftW - 2 * pad, h: uh };
+    const unitsLaneR = { x: W - rightW + pad, y: uy, w: rightW - 2 * pad, h: uh };
+    const height = uy + uh + pad + 2;
+    return {
+      wide,
+      width: W,
+      height,
+      pad,
+      left: { x: 1, y: 1, w: leftW - 2, h: height - 2 },
+      right: { x: W - rightW + 1, y: 1, w: rightW - 2, h: height - 2 },
+      lanesL,
+      lanesR,
+      axisL: axis,
+      axisR: axis,
+      unitsL: {
+        lane: unitsLane,
+        data: { x: pad + labelCol, y: uy + 9, w: unitsLane.w - labelCol - 16, h: uh - 18 },
+      },
+      unitsR: {
+        lane: unitsLaneR,
+        data: { x: unitsLaneR.x + 14, y: uy + 9, w: unitsLaneR.w - 28, h: uh - 18 },
+      },
+      mid: { x: leftW, y: 0, w: W - leftW - rightW, h: height },
+    };
+  }
+
+  // Narrow: the sliced view moves under the recording.
+  const pad = 10;
+  const lanesL: Lane[] = [];
+  const lanesR: Lane[] = [];
+  let y = 46;
+  for (const h of [66, 60, 56, 50]) {
+    const lane = { x: pad, y, w: W - 2 * pad, h };
+    lanesL.push({
+      lane,
+      data: { x: pad + 10, y: y + 27, w: lane.w - 20, h: h - 33 },
+    });
+    y += h + 7;
+  }
+  const axisL = y + 8;
+  const uyL = axisL + 42;
+  const uh = 72;
+  const leftH = uyL + uh + pad + 2;
+  const mid = { x: 0, y: leftH, w: W, h: 112 };
+  const top = mid.y + mid.h;
+  y = top + 46;
+  for (const h of [48, 42, 40, 36]) {
+    const lane = { x: pad, y, w: W - 2 * pad, h };
+    lanesR.push({
+      lane,
+      data: { x: pad + 10, y: y + 6, w: lane.w - 20, h: h - 12 },
+    });
+    y += h + 7;
+  }
+  const axisR = y + 8;
+  const uyR = axisR + 42;
+  const height = uyR + uh + pad + 2;
+  const unitsData = (uy: number) => ({ x: pad + 96, y: uy + 10, w: W - 2 * pad - 106, h: uh - 20 });
+  return {
+    wide,
+    width: W,
+    height,
+    pad,
+    left: { x: 1, y: 1, w: W - 2, h: leftH - 2 },
+    right: { x: 1, y: top + 1, w: W - 2, h: height - top - 2 },
+    lanesL,
+    lanesR,
+    axisL,
+    axisR,
+    unitsL: { lane: { x: pad, y: uyL, w: W - 2 * pad, h: uh }, data: unitsData(uyL) },
+    unitsR: {
+      lane: { x: pad, y: uyR, w: W - 2 * pad, h: uh },
+      data: { x: pad + 14, y: uyR + 10, w: W - 2 * pad - 28, h: uh - 20 },
+    },
+    mid,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* The window's path: glide, rest, glide                                      */
+/* -------------------------------------------------------------------------- */
+
+interface Win {
+  s: number;
+  len: number;
+}
+
+const DWELL = 2.6; // seconds resting on a window
+const GLIDE = 2.4; // seconds gliding to the next
+
+function makeTargets(rec: ReachRecording): Win[] {
+  const rng = mulberry32(23);
+  const fwd: Win[] = [];
+  const back: Win[] = [];
+  let s = 0.3;
+  for (;;) {
+    const len = Math.round(uniform(rng, 1.0, 2.0) * 4) / 4;
+    if (s + len > DURATION - 0.25) break;
+    fwd.push({ s, len });
+    s += uniform(rng, 1.3, 2.1);
+  }
+  s = DURATION - 0.3;
+  for (;;) {
+    const len = Math.round(uniform(rng, 1.0, 2.0) * 4) / 4;
+    s -= len;
+    if (s < 0.9) break;
+    back.push({ s, len });
+    s -= uniform(rng, 0.5, 1.2);
+  }
+  const cycle = [...fwd, ...back.slice(1)];
+
+  // Start on a window that frames one whole trial, as in the paper.
+  const trial = rec.trials[Math.min(3, rec.trials.length - 1)];
+  const nice = { s: trial.start - 0.3, len: trial.end - trial.start + 0.6 };
+  let best = 0;
+  for (let i = 0; i < fwd.length; i++) {
+    if (Math.abs(cycle[i].s - nice.s) < Math.abs(cycle[best].s - nice.s)) best = i;
+  }
+  cycle[best] = nice;
+  return [...cycle.slice(best), ...cycle.slice(0, best)];
+}
+
+function windowAt(targets: Win[], tau: number): Win {
+  const period = DWELL + GLIDE;
+  const total = targets.length * period;
+  const t = ((tau % total) + total) % total;
+  const k = Math.floor(t / period);
+  const u = t - k * period;
+  const a = targets[k];
+  if (u < DWELL) return a;
+  const b = targets[(k + 1) % targets.length];
+  const e = ease((u - DWELL) / GLIDE);
+  return { s: lerp(a.s, b.s, e), len: lerp(a.len, b.len, e) };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Drawing                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function laneContent(
+  key: LaneKey,
+  rec: ReachRecording,
+  t0: number,
+  t1: number,
+  data: Box,
+  open = false,
+) {
+  if (key === "spikes") {
+    return (
+      <path
+        d={spikeTicks(rec.spikeTimes, rec.spikeUnits, t0, t1, data, NUM_UNITS)}
+        stroke={INK}
+        strokeWidth={1}
+        shapeRendering="crispEdges"
+      />
+    );
+  }
+  if (key === "lfp") {
+    // Over the whole recording, 1 kHz is denser than the pixels: it is drawn
+    // as an envelope, in a lighter tone so it does not read as a solid bar.
+    const dense = (t1 - t0) * rec.lfpRate > data.w * 1.25 * 4;
+    const amp = data.h / (dense ? 5 : 4.2);
+    return (
+      <g
+        fill="none"
+        stroke={dense ? "#5b7ea8" : TRACE}
+        strokeWidth={dense ? 0.8 : 1}
+        strokeLinejoin="round"
+      >
+        {[0, 1].map((ch) => (
+          <path
+            key={ch}
+            d={tracePath(
+              rec.lfp[ch],
+              rec.lfpRate,
+              t0,
+              t1,
+              data.x,
+              data.w,
+              data.y + data.h * (ch ? 0.75 : 0.25),
+              amp,
+            )}
+          />
+        ))}
+      </g>
+    );
+  }
+  if (key === "cursor") {
+    const amp = data.h * 0.46;
+    const mid = data.y + data.h / 2;
+    return (
+      <g fill="none" strokeWidth={1.4} strokeLinejoin="round">
+        <path
+          d={tracePath(rec.handVel[1], rec.handRate, t0, t1, data.x, data.w, mid, amp)}
+          stroke={TRACE_2}
+        />
+        <path
+          d={tracePath(rec.handVel[0], rec.handRate, t0, t1, data.x, data.w, mid, amp)}
+          stroke={TRACE}
+        />
+      </g>
+    );
+  }
+  // trials: whole intervals that overlap the window (Interval.slice does not
+  // clip them), cut at the edge of the plot with an open end.
+  const sx = data.w / (t1 - t0);
+  const y = data.y + 2;
+  const h = data.h - 4;
+  return overlapping(rec.trials, t0, t1).map((iv, i) => {
+    const xa = data.x + (Math.max(iv.start, t0) - t0) * sx;
+    const xb = data.x + (Math.min(iv.end, t1) - t0) * sx;
+    const cutL = open && iv.start < t0;
+    const cutR = open && iv.end > t1;
+    if (!cutL && !cutR) {
+      return (
+        <rect
+          key={i}
+          x={xa}
+          y={y}
+          width={Math.max(0, xb - xa)}
+          height={h}
+          rx={3}
+          fill={TRIAL_FILL}
+          stroke={TRIAL_LINE}
+          strokeWidth={1.2}
+        />
+      );
+    }
+    const r = 3;
+    const d = [
+      cutL ? `M${xa} ${y}` : `M${xa + r} ${y}`,
+      cutR ? `L${xb} ${y}` : `L${xb - r} ${y}Q${xb} ${y} ${xb} ${y + r}L${xb} ${y + h - r}Q${xb} ${y + h} ${xb - r} ${y + h}`,
+      cutR ? `M${xb} ${y + h}` : "",
+      cutL ? `L${xa} ${y + h}` : `L${xa + r} ${y + h}Q${xa} ${y + h} ${xa} ${y + h - r}L${xa} ${y + r}Q${xa} ${y} ${xa + r} ${y}`,
+    ].join("");
+    return (
+      <g key={i}>
+        <rect x={xa} y={y} width={Math.max(0, xb - xa)} height={h} fill={TRIAL_FILL} />
+        <path d={d} fill="none" stroke={TRIAL_LINE} strokeWidth={1.2} />
+      </g>
+    );
+  });
+}
+
+function LaneFrame({ lane, type }: { lane: Box; type: TypeKey }) {
+  return (
+    <rect
+      x={lane.x + 0.75}
+      y={lane.y + 0.75}
+      width={lane.w - 1.5}
+      height={lane.h - 1.5}
+      rx={6}
+      fill={TYPES[type].fill}
+      stroke={INK}
+      strokeWidth={1.5}
+    />
+  );
+}
+
+function LaneLabel({
+  lane,
+  spec,
+  wide,
+}: {
+  lane: Box;
+  spec: (typeof LANES)[number];
+  wide: boolean;
+}) {
+  const color = TYPES[spec.type].ink;
+  if (wide) {
+    const cy = lane.y + lane.h / 2;
+    return (
+      <g>
+        <text
+          x={lane.x + 14}
+          y={cy - 1}
+          fontFamily={MONO}
+          fontSize={15}
+          fontWeight={700}
+          fill={INK}
+        >
+          {spec.key}
+          {spec.rate && (
+            <tspan fontSize={11} fontWeight={400} fill={MUTE} dx={8}>
+              {spec.rate}
+            </tspan>
+          )}
+        </text>
+        <text
+          x={lane.x + 14}
+          y={cy + 14}
+          fontFamily={MONO}
+          fontSize={11}
+          fill={color}
+        >
+          {spec.typeName}
+        </text>
+      </g>
+    );
+  }
+  // Narrow: the label sits above the data, so the window crosses it. Give it
+  // a halo in the lane's own fill to keep it legible.
+  return (
+    <text
+      x={lane.x + 10}
+      y={lane.y + 18}
+      fontFamily={MONO}
+      fontSize={12.5}
+      fontWeight={700}
+      fill={INK}
+      stroke={TYPES[spec.type].fill}
+      strokeWidth={5}
+      strokeLinejoin="round"
+      style={{ paintOrder: "stroke" }}
+    >
+      {spec.key}
+      <tspan dx={8} fontSize={10.5} fontWeight={400} fill={color}>
+        {spec.typeName}
+      </tspan>
+      {spec.rate && (
+        <tspan dx={6} fontSize={10.5} fontWeight={400} fill={MUTE}>
+          {spec.rate}
+        </tspan>
+      )}
+    </text>
+  );
+}
+
+function UnitsTable({ units, labels, wide }: { units: Lane; labels: boolean; wide: boolean }) {
+  const { lane, data } = units;
+  const cols = [0, 0.36, 0.68].map((f) => data.x + f * data.w);
+  const fs = wide ? 11.5 : 11;
+  return (
+    <g>
+      <LaneFrame lane={lane} type="arraydict" />
+      {labels && (
+        <g>
+          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 23} fontFamily={MONO} fontSize={wide ? 15 : 12.5} fontWeight={700} fill={INK}>
+            units
+          </text>
+          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 39} fontFamily={MONO} fontSize={11} fill={TYPES.arraydict.ink}>
+            ArrayDict
+          </text>
+          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 55} fontFamily={SANS} fontSize={11} fill={MUTE}>
+            (no time axis)
+          </text>
+        </g>
+      )}
+      <g fontFamily={MONO} fontSize={fs} fill={INK}>
+        {["id", "region", "type"].map((h, i) => (
+          <text key={h} x={cols[i]} y={data.y + 12} fontWeight={700}>
+            {h}
+          </text>
+        ))}
+        <path d={`M${data.x} ${crisp(data.y + 18)}H${data.x + data.w}`} stroke={TYPES.arraydict.ink} strokeOpacity={0.5} strokeWidth={1} />
+        {UNITS_ROWS.map((row, r) =>
+          row.map((v, i) => (
+            <text key={`${r}-${i}`} x={cols[i]} y={data.y + 31 + r * 14}>
+              {v}
+            </text>
+          )),
+        )}
+        <text x={cols[0] + 2} y={data.y + 56} fill={MUTE} fontSize={10}>
+          ⋮
+        </text>
+      </g>
+    </g>
+  );
+}
+
+function Arrowhead({ x, y, dir }: { x: number; y: number; dir: "right" | "down" }) {
+  const d =
+    dir === "right"
+      ? `M${x} ${y}l-9 -4.5v9z`
+      : `M${x} ${y}l-4.5 -9h9z`;
+  return <path d={d} fill={INK} />;
+}
+
+/** The recording side, which does not change while the window moves. */
+const RecordingSide = memo(function RecordingSide({
+  L,
+  rec,
+}: {
+  L: Layout;
+  rec: ReachRecording;
+}) {
+  const data0 = L.lanesL[0].data;
+  const sx = data0.w / DURATION;
+  const ax = L.axisL;
+  return (
+    <g>
+      <rect x={L.left.x} y={L.left.y} width={L.left.w} height={L.left.h} rx={14} fill={BOX} stroke={INK} strokeWidth={2} />
+      <text x={L.pad + (L.wide ? 6 : 4)} y={L.wide ? 36 : 31} fontFamily={MONO} fontSize={L.wide ? 26 : 21} fontWeight={700} fill={INK}>
+        Data
+        <tspan dx={14} fontFamily={SANS} fontSize={L.wide ? 14 : 12.5} fontWeight={400} fill={MUTE}>
+          one recording, stored once (HDF5)
+        </tspan>
+      </text>
+      {LANES.map((spec, i) => {
+        const { lane, data } = L.lanesL[i];
+        return (
+          <g key={spec.key}>
+            <LaneFrame lane={lane} type={spec.type} />
+            {L.wide && <LaneLabel lane={lane} spec={spec} wide />}
+            {laneContent(spec.key, rec, 0, DURATION, data)}
+          </g>
+        );
+      })}
+
+      {/* time axis */}
+      <g fontFamily={MONO} fontSize={10.5} fill={MUTE} className="tnum">
+        {L.wide && (
+          <text x={L.pad + 14} y={ax + 4} fontFamily={SANS} fontSize={13}>
+            time
+          </text>
+        )}
+        <path d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 10}`} stroke={INK} strokeWidth={1.2} />
+        <Arrowhead x={data0.x + data0.w + 16} y={crisp(ax)} dir="right" />
+        <path
+          d={Array.from({ length: DURATION + 1 }, (_, s) => `M${crisp(data0.x + s * sx)} ${ax}v4`).join("")}
+          stroke={INK}
+          strokeWidth={1}
+          shapeRendering="crispEdges"
+        />
+        {Array.from({ length: DURATION / 2 + 1 }, (_, k) => (
+          <text key={k} x={data0.x + 2 * k * sx} y={ax + 16} textAnchor="middle">
+            {k === DURATION / 2 ? "12 s" : 2 * k}
+          </text>
+        ))}
+      </g>
+
+      <UnitsTable units={L.unitsL} labels wide={L.wide} />
+    </g>
+  );
+});
+
+/** The middle: the call, and what it does. */
+function Middle({ L, win }: { L: Layout; win: Win }) {
+  const t0 = win.s.toFixed(2);
+  const t1 = (win.s + win.len).toFixed(2);
+  if (L.wide) {
+    const cx = L.mid.x + L.mid.w / 2;
+    const ay = L.lanesL[1].lane.y + L.lanesL[1].lane.h - 4;
+    const x0 = L.mid.x + 14;
+    const x1 = L.mid.x + L.mid.w - 14;
+    const uy = L.unitsL.lane.y + L.unitsL.lane.h / 2 + 4;
+    return (
+      <g>
+        <text x={cx} y={ay - 12} textAnchor="middle" fontFamily={MONO} fontSize={12.5} fontWeight={700} fill={INK}>
+          data.slice(t_start, t_end)
+        </text>
+        <path d={`M${x0} ${crisp(ay)}H${x1 - 8}`} stroke={INK} strokeWidth={2} />
+        <Arrowhead x={x1} y={crisp(ay)} dir="right" />
+        <text x={cx} y={ay + 22} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={MUTE} className="tnum" style={{ whiteSpace: "pre" }}>
+          {`t_start = ${t0.padStart(5)} s`}
+        </text>
+        <text x={cx} y={ay + 37} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={MUTE} className="tnum" style={{ whiteSpace: "pre" }}>
+          {`t_end   = ${t1.padStart(5)} s`}
+        </text>
+        <g fontFamily={SANS} textAnchor="middle">
+          <text x={cx} y={ay + 67} fontSize={13.5} fill={INK}>
+            All fields cropped to
+          </text>
+          <text x={cx} y={ay + 85} fontSize={13.5} fill={INK}>
+            the same window
+          </text>
+          <text x={cx} y={ay + 111} fontSize={13} fill={MUTE}>
+            Lazily read from disk:
+          </text>
+          <text x={cx} y={ay + 128} fontSize={13} fill={MUTE}>
+            only the window and fields
+          </text>
+          <text x={cx} y={ay + 145} fontSize={13} fill={MUTE}>
+            accessed by the user
+          </text>
+          <text x={cx} y={uy - 9} fontSize={12.5} fill={MUTE}>
+            Static data carries over unchanged
+          </text>
+        </g>
+        <path d={`M${x0} ${crisp(uy)}H${x1 - 8}`} stroke={MUTE} strokeWidth={1.5} strokeDasharray="5 4" />
+        <path d={`M${x1} ${crisp(uy)}l-9 -4.5v9z`} fill={MUTE} />
+      </g>
+    );
+  }
+  const { y, h } = L.mid;
+  const ax = 30;
+  return (
+    <g>
+      <path d={`M${crisp(ax)} ${y + 8}V${y + h - 16}`} stroke={INK} strokeWidth={2} />
+      <Arrowhead x={crisp(ax)} y={y + h - 7} dir="down" />
+      <text x={ax + 22} y={y + 28} fontFamily={MONO} fontSize={12.5} fontWeight={700} fill={INK}>
+        data.slice(t_start, t_end)
+      </text>
+      <text x={ax + 22} y={y + 47} fontFamily={MONO} fontSize={11} fill={MUTE} className="tnum">
+        t_start = {t0} s, t_end = {t1} s
+      </text>
+      <text x={ax + 22} y={y + 72} fontFamily={SANS} fontSize={13} fill={INK}>
+        All fields cropped to the same window.
+      </text>
+      <text x={ax + 22} y={y + 90} fontFamily={SANS} fontSize={12.5} fill={MUTE}>
+        Read lazily, only for the fields you access.
+      </text>
+    </g>
+  );
+}
+
+/** The sliced view: recomputed from the recording for the current window. */
+function SlicedSide({ L, rec, win }: { L: Layout; rec: ReachRecording; win: Win }) {
+  const t0 = win.s;
+  const t1 = win.s + win.len;
+  const len = win.len;
+  const data0 = L.lanesR[0].data;
+  const ax = L.axisR;
+  const sx = data0.w / len;
+  const ticks = Math.floor(len / 0.5 + 1e-6);
+  return (
+    <g>
+      <rect x={L.right.x} y={L.right.y} width={L.right.w} height={L.right.h} rx={14} fill={BOX} stroke={INK} strokeWidth={2} />
+      <text
+        x={L.right.x + L.pad + (L.wide ? 5 : 3)}
+        y={L.right.y + (L.wide ? 35 : 30)}
+        fontFamily={MONO}
+        fontSize={L.wide ? 26 : 21}
+        fontWeight={700}
+        fill={INK}
+      >
+        Data
+        <tspan dx={14} fontFamily={SANS} fontSize={L.wide ? 14 : 12.5} fontWeight={400} fill={MUTE}>
+          sliced view
+        </tspan>
+      </text>
+      {LANES.map((spec, i) => {
+        const { lane, data } = L.lanesR[i];
+        return (
+          <g key={spec.key}>
+            <LaneFrame lane={lane} type={spec.type} />
+            <clipPath id={`f1-clip-${i}`}>
+              <rect x={data.x} y={lane.y} width={data.w} height={lane.h} />
+            </clipPath>
+            <g clipPath={`url(#f1-clip-${i})`}>
+              {laneContent(spec.key, rec, t0, t1, data, true)}
+            </g>
+          </g>
+        );
+      })}
+      <g fontFamily={MONO} fontSize={10.5} fill={MUTE} className="tnum">
+        <path d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 8}`} stroke={INK} strokeWidth={1.2} />
+        <Arrowhead x={data0.x + data0.w + 14} y={crisp(ax)} dir="right" />
+        <path
+          d={Array.from({ length: ticks + 1 }, (_, k) => `M${crisp(data0.x + k * 0.5 * sx)} ${ax}v4`).join("") + `M${crisp(data0.x)} ${ax - 5}v9`}
+          stroke={INK}
+          strokeWidth={1}
+          shapeRendering="crispEdges"
+        />
+        <text x={data0.x} y={ax + 16} textAnchor="middle">
+          0
+        </text>
+        <text x={data0.x + data0.w} y={ax + 16} textAnchor="end">
+          t_end − t_start = {len.toFixed(2)} s
+        </text>
+      </g>
+      <UnitsTable units={L.unitsR} labels={false} wide={L.wide} />
+    </g>
+  );
+}
+
+/** The dashed window over the recording, with its edge labels. */
+function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
+  const data0 = L.lanesL[0].data;
+  const sx = data0.w / DURATION;
+  const x0 = data0.x + win.s * sx;
+  const x1 = data0.x + (win.s + win.len) * sx;
+  const top = L.lanesL[0].lane.y - 7;
+  const bottom = L.axisL + 4;
+  const lx0 = Math.min(x0, (x0 + x1) / 2 - 27);
+  const lx1 = Math.max(x1, (x0 + x1) / 2 + 20);
+  return (
+    <g>
+      <rect
+        x={x0}
+        y={top}
+        width={x1 - x0}
+        height={bottom - top}
+        fill={WINDOW_TINT}
+        fillOpacity={WINDOW_TINT_ALPHA}
+        style={{ mixBlendMode: "multiply" }}
+      />
+      <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill="none" stroke={INK} strokeWidth={1.5} strokeDasharray="5 4" />
+      <g fontFamily={MONO} fontSize={11.5} fill={INK}>
+        <text x={lx0} y={L.axisL + 32} textAnchor="middle">
+          t_start
+        </text>
+        <text x={lx1} y={L.axisL + 32} textAnchor="middle">
+          t_end
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function DataFormatFigure() {
+  const [sizeRef, width] = useElementWidth<HTMLDivElement>();
+  const [viewRef, animate] = useShouldAnimate<HTMLDivElement>({ threshold: 0.05 });
+  const rec = useMemo(
+    () => makeReachRecording(4, DURATION, NUM_UNITS, 2, LFP_RATE),
+    [],
+  );
+  const targets = useMemo(() => makeTargets(rec), [rec]);
+  const tau = useRef(0);
+  const [win, setWin] = useState<Win>(() => targets[0]);
+
+  useAnimationFrame((dt) => {
+    tau.current += dt;
+    const next = windowAt(targets, tau.current);
+    setWin({ s: clamp(next.s, 0, DURATION - next.len), len: next.len });
+  }, animate);
+
+  const L = useMemo(() => (width > 0 ? computeLayout(width) : null), [width]);
+
+  return (
+    <div ref={viewRef}>
+      <div ref={sizeRef} className="w-full">
+        {L && (
+          <svg
+            width={L.width}
+            height={L.height}
+            viewBox={`0 0 ${L.width} ${L.height}`}
+            role="img"
+            aria-label="A Data object with spikes, lfp, cursor, trials and units fields. A dashed window moves along the recording; the sliced view on the right shows every field cropped to that window, with time starting at zero, and the units table unchanged."
+            className="block select-none"
+          >
+            <RecordingSide L={L} rec={rec} />
+            <WindowOverlay L={L} win={win} />
+            {!L.wide &&
+              LANES.map((spec, i) => (
+                <LaneLabel
+                  key={spec.key}
+                  lane={L.lanesL[i].lane}
+                  spec={spec}
+                  wide={false}
+                />
+              ))}
+            <Middle L={L} win={win} />
+            <SlicedSide L={L} rec={rec} win={win} />
+          </svg>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default DataFormatFigure;
