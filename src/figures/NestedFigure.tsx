@@ -19,7 +19,7 @@ import {
   useElementWidth,
   useShouldAnimate,
 } from "../lib/hooks";
-import { hash2, mulberry32, uniform, valueNoise } from "../lib/random";
+import { hash2, mulberry32, shuffle, uniform, valueNoise } from "../lib/random";
 import { MONO, SANS, crisp, ease, lerp, type Box } from "./draw";
 
 type Kind = "spikes" | "calcium" | "eeg";
@@ -617,26 +617,24 @@ function NestedFigure() {
   const ct = reduced ? CYCLE - HOLD - FADE + 0.2 : t - cycle * CYCLE;
 
   // This batch's picks: equal-duration windows on recordings from every
-  // dataset (a fresh draw per batch, kept only if it touches every dataset).
+  // dataset (a fresh draw per batch).
   const picks: Pick[] = useMemo(() => {
     if (!G) return [];
-    for (let attempt = 0; ; attempt++) {
-      const rng = mulberry32(77 + cycle * 101 + attempt * 7919);
-      const out: Pick[] = [];
-      for (let j = 0; j < BATCH; j++) {
-        const g = Math.floor(rng() * GROUPS.length);
-        const r = recs[g][Math.floor(rng() * SHOWN)];
-        const span = G.lanes[g].bands.w * r.len;
+    // An even share of distinct recordings from every dataset, in shuffled
+    // order: the figure is about mixing, so no recording repeats in a batch.
+    const rng = mulberry32(77 + cycle * 101);
+    const per = Math.ceil(BATCH / GROUPS.length);
+    const chosen = GROUPS.flatMap((_, g) =>
+      shuffle([...recs[g]], rng).slice(0, per),
+    );
+    return shuffle(chosen, rng)
+      .slice(0, BATCH)
+      .map((r) => {
+        const span = G.lanes[r.g].bands.w * r.len;
         const wFrac = G.win / span;
         const u0 = uniform(rng, 0.02, Math.max(0.03, 1 - wFrac - 0.02));
-        out.push({ rec: r, u0, u1: u0 + wFrac });
-      }
-      if (
-        new Set(out.map((p) => p.rec.g)).size === GROUPS.length ||
-        attempt > 40
-      )
-        return out;
-    }
+        return { rec: r, u0, u1: u0 + wFrac };
+      });
   }, [G, recs, cycle, BATCH]);
 
   if (!G) {
