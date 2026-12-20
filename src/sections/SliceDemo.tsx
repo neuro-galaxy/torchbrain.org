@@ -335,11 +335,11 @@ function SlicePlot({
 
       {/* dim what is outside the window */}
       <div
-        className="pointer-events-none absolute left-0 bg-ink/75"
+        className="pointer-events-none absolute left-0 bg-ink/50"
         style={{ top: CHIP_H, height: layout.plotH, width: Math.max(0, xa) }}
       />
       <div
-        className="pointer-events-none absolute right-0 bg-ink/75"
+        className="pointer-events-none absolute right-0 bg-ink/50"
         style={{
           top: CHIP_H,
           height: layout.plotH,

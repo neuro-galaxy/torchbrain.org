@@ -9,8 +9,8 @@ import {
   useInView,
   useMediaQuery,
   usePageVisible,
-  TALL,
   usePrefersReducedMotion,
+  TALL,
 } from "../lib/hooks";
 import { hash2, mulberry32, uniform, valueNoise } from "../lib/random";
 
@@ -26,7 +26,6 @@ interface Group {
   modality: string;
   kind: Kind;
   strips: number; // recordings drawn (not a claim about the dataset's size)
-  len: [number, number]; // recording length range, as a fraction of the wall
   args?: string;
 }
 
@@ -36,40 +35,35 @@ const GROUPS: Group[] = [
     cls: "PerichMillerPopulation2018",
     modality: "spiking",
     kind: "spikes",
-    strips: 14,
-    len: [0.4, 0.82],
+    strips: 8,
   },
   {
     id: "churchland_shenoy_neural_2012",
     cls: "ChurchlandShenoyNeural2012",
     modality: "spiking",
     kind: "spikes",
-    strips: 7,
-    len: [0.55, 1],
+    strips: 5,
   },
   {
     id: "odoherty_sabes_nonhuman_2017",
     cls: "OdohertySabesNonhuman2017",
     modality: "spiking",
     kind: "spikes",
-    strips: 10,
-    len: [0.3, 0.7],
+    strips: 5,
   },
   {
     id: "allen_visual_coding_ophys_2016",
     cls: "AllenVisualCodingOphys2016",
     modality: "calcium imaging",
     kind: "calcium",
-    strips: 9,
-    len: [0.7, 1],
+    strips: 4,
   },
   {
     id: "kochi_visualnaming_ds006914",
     cls: "KochiVisualNamingDS006914",
     modality: "iEEG",
     kind: "ieeg",
-    strips: 6,
-    len: [0.45, 0.75],
+    strips: 4,
     args: ', split_type="intrasession"',
   },
 ];
@@ -81,20 +75,20 @@ const KIND_COLOR: Record<Kind, string> = {
 };
 
 const BATCH = 32;
-const SPAWN_S = 0.27; // a new window every this many seconds
-const GROW_S = 0.22; // a window opens on its recording
-const LIFT_S = 0.12; // ... then its crop leaves
-const FLY_S = 1.05; // ... and travels to its slot
-const GLOW_S = 2.6; // the picked window stays marked this long
-const FULL_HOLD_S = 0.45; // a full batch waits this long
-const FLUSH_S = 0.75; // ... then moves into the model
+const COLS = 4;
+const ROWS = BATCH / COLS;
+const SPAWN_S = 0.34; // a new window about this often
+const OPEN_S = 0.3; // a window opens on its recording
+const FLY_S = 1.25; // ... then its crop travels to its cell
+const MARK_S = 1.1; // the window stays marked on the wall this long
+const HOLD_S = 0.5; // a full batch waits this long
+const SEND_S = 0.9; // ... then goes to the model
 
 /* -------------------------------------------------------------------------- */
 /* Geometry                                                                   */
 /* -------------------------------------------------------------------------- */
 
 interface Strip {
-  group: number;
   kind: Kind;
   y: number;
   len: number; // px
@@ -104,36 +98,45 @@ interface Strip {
 interface Geometry {
   w: number;
   h: number;
+  compact: boolean;
+  font: number;
   wallW: number;
-  stripH: number;
+  bandH: number;
+  rows: number; // unit rows (spikes) or traces per band
   strips: Strip[];
   labels: { y: number; group: Group }[];
-  axisY: number;
   winW: number;
-  batchX: number;
-  batchW: number;
-  slotH: number;
-  slotY: (k: number) => number;
-  batchTop: number;
-  batchBottom: number;
-  modelX: number;
-  modelW: number;
-  modelY: number;
-  modelH: number;
-  font: number;
+  cellW: number;
+  cellH: number;
+  gap: number;
+  gridX: number;
+  gridY: number;
+  gridW: number;
+  gridH: number;
+  modelY: number; // baseline of the model(**batch) label
 }
 
 function computeGeometry(w: number, h: number): Geometry {
   const compact = w < 520;
   const font = compact ? 10 : 11;
-  const labelH = compact ? 17 : 19;
-  const groupGap = compact ? 8 : 11;
-  const axisH = 22;
-  const wallW = Math.round(w * (compact ? 0.6 : 0.6));
+  const labelH = compact ? 30 : 19; // phone labels wrap under the id
+  const groupGap = compact ? 9 : 11;
   const numStrips = GROUPS.reduce((n, g) => n + g.strips, 0);
-  const avail = h - GROUPS.length * (labelH + groupGap) - axisH + groupGap;
+  const avail = h - GROUPS.length * labelH - (GROUPS.length - 1) * groupGap;
   const pitch = avail / numStrips;
-  const stripH = Math.max(3, Math.round(pitch * 0.66));
+  const bandH = Math.min(14, Math.max(8, Math.round(pitch * 0.78)));
+  const rows = bandH >= 13 ? 4 : 3;
+  const winW = Math.round(bandH * (compact ? 2 : 2.3));
+
+  // The batch: a 4 x 8 grid of cells shaped like a window, a bit larger.
+  const gap = compact ? 3 : 4;
+  const gridTarget = w * (compact ? 0.3 : 0.3);
+  const cellW = Math.floor((gridTarget - (COLS - 1) * gap) / COLS);
+  const cellH = Math.round((cellW * bandH) / winW);
+  const gridW = COLS * cellW + (COLS - 1) * gap;
+  const gridH = ROWS * cellH + (ROWS - 1) * gap;
+  const gridX = w - gridW;
+  const wallW = Math.round(w - gridW - w * (compact ? 0.07 : 0.085));
 
   const rng = mulberry32(7);
   const strips: Strip[] = [];
@@ -142,164 +145,181 @@ function computeGeometry(w: number, h: number): Geometry {
   GROUPS.forEach((g, gi) => {
     labels.push({ y, group: g });
     y += labelH;
+    // The longest recording of each dataset spans the wall; the rest vary.
+    const longest = Math.floor(rng() * g.strips);
     for (let i = 0; i < g.strips; i++) {
+      const frac = i === longest ? 1 : uniform(rng, 0.45, 0.97);
       strips.push({
-        group: gi,
         kind: g.kind,
-        y: Math.round(y + (pitch - stripH) / 2),
-        len: Math.round(wallW * uniform(rng, g.len[0], g.len[1])),
+        y: Math.round(y + (pitch - bandH) / 2),
+        len: Math.round(wallW * frac),
         seed: gi * 100 + i,
       });
       y += pitch;
     }
     y += groupGap;
   });
-  const axisY = Math.round(y - groupGap + 6);
 
-  const batchW = Math.round(w * (compact ? 0.17 : 0.15));
-  const batchX = Math.round(w * (compact ? 0.69 : 0.72));
-  const batchTop = labels[0].y + labelH;
-  const batchBottom = axisY - 6;
-  const slotPitch = (batchBottom - batchTop) / BATCH;
-  const slotH = Math.max(3, Math.floor(slotPitch * 0.7));
-  const modelW = Math.max(26, Math.round(w * 0.065));
-  const modelX = w - modelW - 1;
-  const modelH = Math.round((batchBottom - batchTop) * 0.36);
+  const blockH = gridH + 46; // grid, arrow, label
+  const gridY = Math.round((h - blockH) / 2) + 4;
   return {
     w,
     h,
+    compact,
+    font,
     wallW,
-    stripH,
+    bandH,
+    rows,
     strips,
     labels,
-    axisY,
-    winW: Math.max(9, Math.round(wallW * 0.034)),
-    batchX,
-    batchW,
-    slotH,
-    slotY: (k) =>
-      Math.round(batchTop + k * slotPitch + (slotPitch - slotH) / 2),
-    batchTop,
-    batchBottom,
-    modelX,
-    modelW,
-    modelY: Math.round((batchTop + batchBottom - modelH) / 2),
-    modelH,
-    font,
+    winW,
+    cellW,
+    cellH,
+    gap,
+    gridX,
+    gridY,
+    gridW,
+    gridH,
+    modelY: gridY + gridH + 44,
   };
 }
+
+const cellX = (g: Geometry, k: number) =>
+  g.gridX + (k % COLS) * (g.cellW + g.gap);
+const cellY = (g: Geometry, k: number) =>
+  g.gridY + Math.floor(k / COLS) * (g.cellH + g.gap);
 
 /* -------------------------------------------------------------------------- */
 /* Drawing the data                                                           */
 /* -------------------------------------------------------------------------- */
 
-/** Draw a recording's (or a crop's) signal in a box, as its data type. */
+/** One trace of a regular signal, in [0, 1], at data position t (px). */
+function traceValue(kind: Kind, seed: number, t: number): number {
+  if (kind === "calcium") {
+    // sparse transients: fast rise, slow decay
+    let v = 0.06;
+    for (let k = Math.floor(t / 24) - 4; k <= Math.floor(t / 24); k++) {
+      if (hash2(seed * 17 + 3, k) > 0.42) continue;
+      const te = (k + hash2(seed * 17 + 4, k)) * 24;
+      const dt = t - te;
+      if (dt < 0) continue;
+      v +=
+        (0.45 + 0.55 * hash2(seed, k)) *
+        Math.exp(-dt / 20) *
+        Math.min(1, dt / 2.5);
+    }
+    return Math.min(1, v);
+  }
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      0.5 +
+        0.26 * valueNoise(t * 0.08, seed * 5 + 1) +
+        0.22 * valueNoise(t * 0.6, seed * 5 + 2),
+    ),
+  );
+}
+
+/**
+ * Draw a stretch of a recording's signal into a box. `offset` is where the
+ * stretch starts in the recording (px at wall scale) and `scale` how much it
+ * is magnified, so a crop shows exactly the data of its window.
+ */
 function drawSignal(
   ctx: CanvasRenderingContext2D,
   kind: Kind,
   seed: number,
+  rows: number,
   x: number,
   y: number,
   w: number,
   h: number,
-  alpha: number,
-  // time offset into the signal, in px, so that a crop shows the same
-  // stretch of data as the recording it came from
+  color: string,
   offset = 0,
+  scale = 1,
 ) {
-  const color = KIND_COLOR[kind];
-  if (w < 1 || h < 1) return;
+  if (w < 1 || h < 2) return;
+  const rowH = h / rows;
   if (kind === "spikes") {
-    ctx.fillStyle = withAlpha(color, alpha);
-    const rows = h >= 6 ? 2 : 1;
-    const rowH = h / rows;
+    ctx.fillStyle = color;
+    const tickH = Math.max(2, Math.round(rowH) - 1);
+    const i0 = Math.floor(offset);
+    const i1 = Math.ceil(offset + w / scale);
     for (let r = 0; r < rows; r++) {
-      const x0 = Math.floor(offset);
-      for (let i = x0; i < x0 + w; i++) {
-        const burst = 0.5 + 0.5 * valueNoise(i * 0.05, seed * 7 + r);
-        if (hash2(seed * 131 + r, i) < 0.12 + 0.3 * burst * burst) {
-          ctx.fillRect(
-            Math.round(x + i - offset),
-            Math.round(y + r * rowH),
-            1,
-            Math.max(1, Math.round(rowH - (rows > 1 ? 1 : 0))),
-          );
+      const rate = 0.1 + 0.18 * hash2(seed, r + 50);
+      for (let i = i0; i < i1; i++) {
+        const burst = 0.5 + 0.5 * valueNoise(i * 0.045, seed * 7 + r);
+        if (hash2(seed * 131 + r, i) < rate + 0.32 * burst * burst * burst) {
+          const px = Math.round(x + (i - offset) * scale);
+          if (px >= x + w) continue;
+          ctx.fillRect(px, Math.round(y + r * rowH), 1, tickH);
         }
       }
     }
     return;
   }
-  ctx.strokeStyle = withAlpha(color, alpha);
+  ctx.strokeStyle = color;
   ctx.lineWidth = 1;
-  ctx.beginPath();
-  const step = 1;
-  for (let i = 0; i <= w; i += step) {
-    const t = offset + i;
-    let v: number;
-    if (kind === "calcium") {
-      // sparse transients: fast rise, slow decay
-      v = 0.08;
-      for (let k = Math.floor(t / 26) - 3; k <= Math.floor(t / 26); k++) {
-        if (hash2(seed * 17 + 3, k) > 0.45) continue;
-        const te = (k + hash2(seed * 17 + 4, k)) * 26;
-        const dt = t - te;
-        if (dt < 0) continue;
-        v +=
-          (0.5 + 0.5 * hash2(seed, k)) *
-          Math.exp(-dt / 22) *
-          Math.min(1, dt / 3);
-      }
-      v = Math.min(1, v);
-    } else {
-      v =
-        0.5 +
-        0.28 * valueNoise(t * 0.09, seed * 5 + 1) +
-        0.2 * valueNoise(t * 0.55, seed * 5 + 2);
+  for (let r = 0; r < rows - 1; r++) {
+    // rows - 1 traces, each in its own lane
+    const lanes = rows - 1;
+    const laneH = h / lanes;
+    ctx.beginPath();
+    for (let i = 0; i <= w; i++) {
+      const v = traceValue(kind, seed * 3 + r, offset + i / scale);
+      const py = y + r * laneH + laneH - 0.5 - v * (laneH - 1);
+      if (i === 0) ctx.moveTo(x + i, py);
+      else ctx.lineTo(x + i, py);
     }
-    const py = y + h - 0.5 - v * (h - 1);
-    if (i === 0) ctx.moveTo(x + i, py);
-    else ctx.lineTo(x + i, py);
+    ctx.stroke();
   }
-  ctx.stroke();
 }
 
 /** The wall of recordings, without anything that moves. */
 function drawWall(
   ctx: CanvasRenderingContext2D,
   g: Geometry,
-  alpha: number,
-  withChrome: boolean,
+  strength: number,
+  chrome: boolean,
 ) {
   ctx.clearRect(0, 0, g.w, g.h);
   for (const s of g.strips) {
-    if (withChrome) {
-      ctx.fillStyle = "rgba(255,255,255,0.045)";
-      ctx.fillRect(0, s.y, s.len, g.stripH);
+    if (chrome) {
+      ctx.fillStyle = "rgba(255,255,255,0.04)";
+      ctx.fillRect(0, s.y - 1, s.len, g.bandH + 2);
+      // where the recording ends
+      ctx.fillStyle = "rgba(255,255,255,0.32)";
+      ctx.fillRect(s.len - 1, s.y - 1, 1, g.bandH + 2);
     }
-    drawSignal(ctx, s.kind, s.seed, 0, s.y, s.len, g.stripH, alpha);
+    drawSignal(
+      ctx,
+      s.kind,
+      s.seed,
+      g.rows,
+      0,
+      s.y,
+      s.len - (chrome ? 2 : 0),
+      g.bandH,
+      withAlpha(KIND_COLOR[s.kind], strength),
+    );
   }
-  if (!withChrome) return;
+  if (!chrome) return;
 
   ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
   ctx.font = `${g.font}px 'JetBrains Mono', monospace`;
   for (const { y, group } of g.labels) {
-    ctx.textAlign = "left";
     ctx.fillStyle = "#d1d5db";
     ctx.fillText(group.id, 0, y + g.font + 1);
-    const idW = ctx.measureText(group.id + "  ").width;
-    ctx.fillStyle = withAlpha(KIND_COLOR[group.kind], 0.95);
-    if (idW + ctx.measureText(group.modality).width < g.wallW + 40)
+    ctx.fillStyle = KIND_COLOR[group.kind];
+    if (g.compact) {
+      ctx.fillText(group.modality, 0, y + 2 * g.font + 5);
+    } else {
+      const idW = ctx.measureText(group.id + "  ").width;
       ctx.fillText(group.modality, idW, y + g.font + 1);
+    }
   }
-
-  // time axis, shared by every recording
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.fillRect(0, g.axisY, g.wallW, 1);
-  ctx.fillRect(0, g.axisY, 1, 4);
-  ctx.fillStyle = "#6b7280";
-  ctx.fillText("0", 0, g.axisY + 15);
-  ctx.textAlign = "right";
-  ctx.fillText("time in each recording", g.wallW, g.axisY + 15);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -309,7 +329,7 @@ function drawWall(
 interface Sample {
   strip: number;
   x: number; // window position on its strip
-  slot: number;
+  cell: number;
   t0: number; // when it was picked
   batch: number;
 }
@@ -317,41 +337,41 @@ interface Sample {
 interface Sim {
   t: number;
   nextSpawn: number;
-  samples: Sample[];
-  batch: number; // index of the batch being filled
-  filled: number; // slots claimed in this batch
-  flushAt: number | null; // when the last full batch started moving
-  flushBatch: number;
-  steps: number;
+  batch: number; // the batch being filled
+  filled: number; // its cells claimed so far
+  live: Sample[]; // samples still on screen (window marks, flights, cells)
+  cells: (Sample | null)[]; // what each cell shows
+  sentAt: number | null; // when the last full batch went to the model
+  sent: Sample[];
   rng: () => number;
 }
 
 function newSim(): Sim {
   return {
     t: 0,
-    nextSpawn: 0.4,
-    samples: [],
+    nextSpawn: 0.3,
     batch: 0,
     filled: 0,
-    flushAt: null,
-    flushBatch: -1,
-    steps: 0,
+    live: [],
+    cells: new Array(BATCH).fill(null),
+    sentAt: null,
+    sent: [],
     rng: mulberry32(2024),
   };
 }
 
-const easeInOut = (p: number) =>
+const ease = (p: number) =>
   p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const lands = (s: Sample) => s.t0 + OPEN_S + FLY_S;
 
 function pickWindow(sim: Sim, g: Geometry): { strip: number; x: number } {
   // Like a random sampler over all recordings: proportional to length.
-  const total = g.strips.reduce((n, s) => n + Math.max(0, s.len - g.winW), 0);
-  let r = sim.rng() * total;
-  for (let i = 0; i < g.strips.length; i++) {
-    const room = Math.max(0, g.strips[i].len - g.winW);
-    if (r < room) return { strip: i, x: Math.round(r) };
-    r -= room;
+  const room = g.strips.map((s) => Math.max(0, s.len - g.winW - 2));
+  let r = sim.rng() * room.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < room.length; i++) {
+    if (r < room[i]) return { strip: i, x: Math.round(r) };
+    r -= room[i];
   }
   return { strip: 0, x: 0 };
 }
@@ -359,38 +379,72 @@ function pickWindow(sim: Sim, g: Geometry): { strip: number; x: number } {
 function step(sim: Sim, g: Geometry, dt: number) {
   sim.t += dt;
   const t = sim.t;
-  const arrive = GROW_S + LIFT_S + FLY_S;
 
-  // Spawn new windows while the batch has free slots.
   while (t >= sim.nextSpawn && sim.filled < BATCH) {
     const { strip, x } = pickWindow(sim, g);
-    sim.samples.push({
+    sim.live.push({
       strip,
       x,
-      slot: sim.filled,
+      cell: sim.filled,
       t0: sim.nextSpawn,
       batch: sim.batch,
     });
     sim.filled++;
-    sim.nextSpawn += SPAWN_S * (0.75 + 0.5 * sim.rng());
+    sim.nextSpawn += SPAWN_S * (0.7 + 0.6 * sim.rng());
   }
 
-  // Once every sample of the batch has landed, send it to the model.
-  if (sim.filled >= BATCH) {
-    const last = sim.samples[sim.samples.length - 1];
-    if (t >= last.t0 + arrive + FULL_HOLD_S) {
-      sim.flushAt = t;
-      sim.flushBatch = sim.batch;
-      sim.batch++;
-      sim.filled = 0;
-      sim.nextSpawn = Math.max(sim.nextSpawn, t + 0.05);
+  // Samples that have landed take over their cell.
+  for (const s of sim.live) {
+    if (t >= lands(s) && sim.cells[s.cell] !== s) {
+      const prev = sim.cells[s.cell];
+      if (!prev || prev.batch < s.batch) sim.cells[s.cell] = s;
     }
   }
-  if (sim.flushAt !== null && t >= sim.flushAt + FLUSH_S) {
-    sim.steps++;
-    sim.samples = sim.samples.filter((s) => s.batch !== sim.flushBatch);
-    sim.flushAt = null;
+
+  // A full batch, once landed, goes to the model; the next one starts.
+  if (sim.filled >= BATCH) {
+    const mine = sim.live.filter((s) => s.batch === sim.batch);
+    const last = Math.max(...mine.map(lands));
+    if (t >= last + HOLD_S) {
+      sim.sentAt = t;
+      sim.sent = mine;
+      sim.batch++;
+      sim.filled = 0;
+      sim.nextSpawn = t + 0.15;
+    }
   }
+  if (sim.sentAt !== null && t > sim.sentAt + SEND_S) sim.sentAt = null;
+
+  const keep = new Set(sim.cells);
+  sim.live = sim.live.filter((s) => keep.has(s) || t < lands(s) + MARK_S);
+}
+
+function drawCrop(
+  ctx: CanvasRenderingContext2D,
+  g: Geometry,
+  s: Sample,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  alpha: number,
+) {
+  const strip = g.strips[s.strip];
+  ctx.fillStyle = `rgba(20,20,22,${alpha})`;
+  ctx.fillRect(x, y, w, h);
+  drawSignal(
+    ctx,
+    strip.kind,
+    strip.seed,
+    g.rows,
+    x,
+    y,
+    w,
+    h,
+    withAlpha(KIND_COLOR[strip.kind], alpha),
+    s.x,
+    w / g.winW,
+  );
 }
 
 function drawFrame(
@@ -406,157 +460,109 @@ function drawFrame(
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.drawImage(dim, 0, 0);
   ctx.restore();
-
   const t = sim.t;
-  const slotX = g.batchX;
 
-  // Empty slots: their place is fixed from the first frame.
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
-  for (let k = 0; k < BATCH; k++) {
-    ctx.fillRect(slotX, g.slotY(k), g.batchW, g.slotH);
-  }
-
-  // Batch frame and labels.
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(
-    slotX - 5.5,
-    g.batchTop - 5.5,
-    g.batchW + 11,
-    g.batchBottom - g.batchTop + 11,
-  );
-
-  // Batch -> model.
-  const midY = Math.round((g.batchTop + g.batchBottom) / 2) + 0.5;
-  ctx.strokeStyle = "rgba(255,255,255,0.28)";
-  ctx.beginPath();
-  ctx.moveTo(slotX + g.batchW + 6, midY);
-  ctx.lineTo(g.modelX - 3, midY);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(g.modelX - 7, midY - 3.5);
-  ctx.lineTo(g.modelX - 3, midY);
-  ctx.lineTo(g.modelX - 7, midY + 3.5);
-  ctx.stroke();
-
-  // Model box: brightens briefly as a batch goes in.
-  const flushP =
-    sim.flushAt === null ? 0 : clamp01((t - sim.flushAt) / FLUSH_S);
-  const pulse = sim.flushAt === null ? 0 : Math.sin(Math.PI * flushP);
-  ctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.5 * pulse})`;
-  ctx.fillStyle = `rgba(255,255,255,${0.03 + 0.05 * pulse})`;
-  ctx.fillRect(g.modelX, g.modelY, g.modelW, g.modelH);
-  ctx.strokeRect(g.modelX + 0.5, g.modelY + 0.5, g.modelW - 1, g.modelH - 1);
-
-  // Picked windows on the wall, fading after their crop has left.
-  for (const s of sim.samples) {
+  // Windows on the wall: they open, stay while the crop travels, then fade.
+  for (const s of sim.live) {
     const age = t - s.t0;
-    if (age < 0 || age > GLOW_S) continue;
+    if (age < 0) continue;
+    const fade = 1 - clamp01((t - lands(s) - (MARK_S - 0.6)) / 0.6);
+    if (fade <= 0) continue;
     const strip = g.strips[s.strip];
-    const grow = easeInOut(clamp01(age / GROW_S));
-    const fade = 1 - clamp01((age - GROW_S - LIFT_S - 0.6) / (GLOW_S - 1.2));
-    const w = g.winW * grow;
-    const x = s.x + (g.winW - w) / 2;
-    const y = strip.y - 2;
-    const h = g.stripH + 4;
-    // the data under the window, at full strength
+    const open = ease(clamp01(age / OPEN_S));
+    const w = Math.max(1, Math.round(g.winW * open));
+    const x = s.x + Math.round((g.winW - w) / 2);
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.drawImage(
       bright,
-      Math.round(x * dpr),
-      Math.round(strip.y * dpr),
-      Math.max(1, Math.round(w * dpr)),
-      Math.round(g.stripH * dpr),
+      x * dpr,
+      strip.y * dpr,
+      w * dpr,
+      g.bandH * dpr,
       x,
       strip.y,
-      Math.max(1, w),
-      g.stripH,
+      w,
+      g.bandH,
     );
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 0.5, strip.y - 2.5, w + 1, g.bandH + 5);
     ctx.restore();
-    ctx.fillStyle = `rgba(255,255,255,${0.1 * fade})`;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = `rgba(255,255,255,${0.9 * fade})`;
-    ctx.strokeRect(
-      Math.round(x) + 0.5,
-      y + 0.5,
-      Math.max(0, Math.round(w) - 1),
-      h - 1,
-    );
   }
 
-  // Crops in flight, and crops in the batch.
-  for (const s of sim.samples) {
-    const age = t - s.t0 - GROW_S - LIFT_S;
-    if (age < 0) continue;
+  // The batch: previous samples stay dimmed until new ones replace them.
+  const sendP = sim.sentAt === null ? 1 : clamp01((t - sim.sentAt) / SEND_S);
+  for (let k = 0; k < BATCH; k++) {
+    const x = cellX(g, k);
+    const y = cellY(g, k);
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.strokeRect(x + 0.5, y + 0.5, g.cellW - 1, g.cellH - 1);
+    const s = sim.cells[k];
+    if (!s) continue;
+    const current = s.batch === sim.batch;
+    let alpha = current ? 1 : 0.3;
+    if (!current && sim.sentAt !== null && s.batch === sim.batch - 1)
+      alpha = 1 - 0.7 * ease(sendP); // just sent: dims as it goes
+    drawCrop(ctx, g, s, x, y, g.cellW, g.cellH, alpha);
+  }
+
+  // Batch -> model.
+  const glow = sim.sentAt === null ? 0 : Math.sin(Math.PI * sendP);
+  const cx = Math.round(g.gridX + g.gridW / 2) + 0.5;
+  const a0 = g.gridY + g.gridH + 8;
+  const a1 = g.modelY - 16;
+  ctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.6 * glow})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, a0);
+  ctx.lineTo(cx, a1);
+  ctx.moveTo(cx - 3.5, a1 - 4);
+  ctx.lineTo(cx, a1);
+  ctx.lineTo(cx + 3.5, a1 - 4);
+  ctx.stroke();
+  // a batch travelling down the arrow
+  if (sim.sentAt !== null) {
+    const p = ease(sendP);
+    const y = a0 + (a1 - a0 - 6) * p;
+    ctx.fillStyle = `rgba(255,255,255,${0.85 * (1 - p)})`;
+    ctx.fillRect(cx - 7.5, y, 15, 5);
+  }
+  ctx.font = `${g.font + 1}px 'JetBrains Mono', monospace`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = `rgba(243,244,246,${0.75 + 0.25 * glow})`;
+  ctx.fillText("model(**batch)", cx, g.modelY);
+  ctx.textAlign = "left";
+  ctx.font = `${g.font}px 'JetBrains Mono', monospace`;
+  ctx.fillStyle = "#9ca3af";
+  ctx.fillText("batch", g.gridX, g.gridY - 9);
+
+  // Crops in flight: the crop itself, easing from its window into its cell.
+  for (const s of sim.live) {
+    const age = t - s.t0 - OPEN_S;
+    if (age < 0 || t >= lands(s)) continue;
+    const p = ease(clamp01(age / FLY_S));
     const strip = g.strips[s.strip];
-    const p = easeInOut(clamp01(age / FLY_S));
     const x0 = s.x;
     const y0 = strip.y;
-    const x1 = slotX;
-    const y1 = g.slotY(s.slot);
-    // cubic path: leave to the right, arrive from the left
+    const x1 = cellX(g, s.cell);
+    const y1 = cellY(g, s.cell);
+    // horizontal start and end tangents
+    const u = p;
+    const v = 1 - u;
     const dx = x1 - x0;
-    const bx = (u: number) => {
-      const a = x0,
-        b = x0 + dx * 0.5,
-        c = x1 - dx * 0.3,
-        d = x1;
-      const v = 1 - u;
-      return (
-        v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d
-      );
-    };
-    const by = (u: number) => {
-      const v = 1 - u;
-      return (
-        v * v * v * y0 +
-        3 * v * v * u * y0 +
-        3 * v * u * u * y1 +
-        u * u * u * y1
-      );
-    };
-    const w = g.winW + (g.batchW - g.winW) * p;
-    const h = g.stripH + (g.slotH - g.stripH) * p;
-    let x = bx(p);
-    let y = by(p);
-
-    // the path itself, faint, while in flight
-    if (p > 0 && p < 1) {
-      ctx.strokeStyle = `rgba(255,255,255,${0.1 * Math.sin(Math.PI * p)})`;
-      ctx.beginPath();
-      for (let u = 0; u <= p; u += 0.04) {
-        const px = bx(u) + w / 2;
-        const py = by(u) + h / 2;
-        if (u === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    }
-
-    // a full batch is drawn into the model: each sample keeps its row
-    let alpha = 1;
-    let fw = w;
-    let fh = h;
-    if (sim.flushAt !== null && s.batch === sim.flushBatch) {
-      const f = easeInOut(flushP);
-      const tx = g.modelX + 3;
-      const ty = g.modelY + 3 + (s.slot / BATCH) * (g.modelH - 6);
-      const tw = g.modelW - 6;
-      const th = Math.max(1, (g.modelH - 6) / BATCH - 1);
-      x = slotX + (tx - slotX) * f;
-      y = y1 + (ty - y1) * f;
-      fw = w + (tw - w) * f;
-      fh = h + (th - h) * f;
-      alpha = 1 - clamp01((f - 0.55) / 0.45);
-    }
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = "rgba(13,13,14,0.9)";
-    ctx.fillRect(x, y, fw, fh);
-    drawSignal(ctx, strip.kind, strip.seed, x, y, fw, fh, 1, s.x);
-    ctx.restore();
+    const x =
+      v * v * v * x0 +
+      3 * v * v * u * (x0 + dx * 0.45) +
+      3 * v * u * u * (x1 - dx * 0.35) +
+      u * u * u * x1;
+    const y =
+      v * v * v * y0 + 3 * v * v * u * y0 + 3 * v * u * u * y1 + u * u * u * y1;
+    const w = g.winW + (g.cellW - g.winW) * p;
+    const h = g.bandH + (g.cellH - g.bandH) * p;
+    drawCrop(ctx, g, s, x, y, w, h, 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - p)})`;
+    ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
   }
 }
 
@@ -569,6 +575,7 @@ function DatasetWall() {
   const [viewRef, inView] = useInView<HTMLDivElement>({ threshold: 0.2 });
   const pageVisible = usePageVisible();
   const reduced = usePrefersReducedMotion();
+  const tall = useMediaQuery(TALL);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const layers = useRef<{
@@ -577,8 +584,7 @@ function DatasetWall() {
     dpr: number;
   } | null>(null);
   const simRef = useRef<Sim>(newSim());
-  const tall = useMediaQuery(TALL);
-  const height = width < 520 ? 420 : tall ? 590 : 480;
+  const height = width < 520 ? 480 : tall ? 610 : 488;
   const geo = useMemo(
     () => (width === 0 ? null : computeGeometry(width, height)),
     [width, height],
@@ -591,33 +597,38 @@ function DatasetWall() {
     const build = () => {
       if (cancelled || !canvasRef.current) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const make = (alpha: number, chrome: boolean) => {
+      const make = (strength: number, chrome: boolean) => {
         const c = document.createElement("canvas");
         const ctx = setupCanvas(c, geo.w, geo.h);
-        if (ctx) drawWall(ctx, geo, alpha, chrome);
+        if (ctx) drawWall(ctx, geo, strength, chrome);
         return c;
       };
-      layers.current = { dim: make(0.5, true), bright: make(1, false), dpr };
+      layers.current = {
+        dim: make(0.62, true),
+        bright: make(1, false),
+        dpr,
+      };
       ctxRef.current = setupCanvas(canvasRef.current, geo.w, geo.h);
-      const sim = simRef.current;
+      // Start mid-stream: one batch already sent, the next one under way,
+      // so the first frame already shows the idea.
+      const sim = newSim();
       if (reduced) {
-        // A still: one batch, gathered from all over the wall.
-        const still = newSim();
         for (let k = 0; k < BATCH; k++) {
-          const { strip, x } = pickWindow(still, geo);
-          still.samples.push({ strip, x, slot: k, t0: 0, batch: 0 });
+          const { strip, x } = pickWindow(sim, geo);
+          const s = { strip, x, cell: k, t0: 0, batch: 0 };
+          sim.live.push(s);
+          sim.cells[k] = s;
         }
-        still.t = GROW_S + LIFT_S + FLY_S + 0.3;
-        simRef.current = still;
-      } else if (sim.t === 0) {
-        // Start mid-stream, so the first frame already shows the idea.
-        for (let i = 0; i < 70; i++) step(sim, geo, 0.1);
+        sim.t = OPEN_S + FLY_S + 0.1;
+      } else {
+        for (let i = 0; i < 190; i++) step(sim, geo, 0.1);
       }
+      simRef.current = sim;
       if (ctxRef.current)
         drawFrame(
           ctxRef.current,
           geo,
-          simRef.current,
+          sim,
           layers.current.dim,
           layers.current.bright,
           dpr,
@@ -640,57 +651,27 @@ function DatasetWall() {
   );
   useAnimationFrame(onFrame, !!geo && inView && pageVisible && !reduced);
 
-  const g = geo;
   return (
     <div ref={viewRef}>
       <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.1] pb-2 font-mono text-[11px] text-gray-500 sm:text-xs">
         <span>
-          <span className="text-gray-300">NestedDataset</span> · one sampler
-          over every recording
+          <span className="text-gray-300">NestedDataset</span> · each band is
+          one recording
         </span>
-        <span className="hidden sm:inline">
-          <span className="text-gray-300">batch_size=32</span>
-        </span>
+        <span className="text-gray-300">batch_size=32</span>
       </div>
-      <div
-        ref={wrapRef}
-        className="relative mt-4"
-        style={{ height: g?.h ?? 480 }}
-      >
+      <div ref={wrapRef} className="relative mt-4" style={{ height }}>
         <canvas ref={canvasRef} aria-hidden className="absolute inset-0" />
-        {g && (
-          <>
-            <div
-              className="absolute font-mono text-[11px] leading-none text-gray-400"
-              style={{ left: g.batchX - 5, top: g.labels[0].y }}
-            >
-              batch
-            </div>
-            <div
-              className="absolute flex items-center justify-center font-mono text-[11px] text-gray-300 [writing-mode:vertical-rl]"
-              style={{
-                left: g.modelX,
-                top: g.modelY,
-                width: g.modelW,
-                height: g.modelH,
-              }}
-            >
-              model
-            </div>
-            <div
-              className="absolute font-mono text-[11px] leading-none text-gray-500"
-              style={{ left: g.batchX - 5, top: g.axisY + 5 }}
-            >
-              collate
-            </div>
-          </>
-        )}
         <p className="sr-only">
           An animation: windows of equal length are picked at random from
           recordings of five datasets (spiking, calcium imaging and iEEG), and
-          each one is added to a batch of 32 that then goes to the model.
+          each one is copied into a batch of 32 that then goes to the model.
         </p>
       </div>
+      <p className="mt-3 text-[13px] text-gray-500">
+        Recordings differ in length; every window has the same duration. Spiking
+        samples and imaging or iEEG samples end up in the same batch.
+      </p>
     </div>
   );
 }

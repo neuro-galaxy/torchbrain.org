@@ -181,8 +181,8 @@ const GROUP_COLOR: Record<string, string> = {
 
 function Brainsets() {
   return (
-    <Slide id="brainsets">
-      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+    <Slide id="brainsets" align="top">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-start">
         <div className="md:col-span-6">
           <Eyebrow>brainsets</Eyebrow>
           <Title>{`${NUM_BRAINSETS} public datasets, one command away.`}</Title>

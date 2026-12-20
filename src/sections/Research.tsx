@@ -5,8 +5,8 @@ function Research() {
   const half = Math.ceil(PAPERS.length / 2);
   const columns = [PAPERS.slice(0, half), PAPERS.slice(half)];
   return (
-    <Slide id="research">
-      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+    <Slide id="research" align="top">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-start">
         <div className="md:col-span-6">
           <Eyebrow>Research</Eyebrow>
           <Title>{`Used in ${PAPERS.length} papers and preprints.`}</Title>

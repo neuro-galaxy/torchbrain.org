@@ -131,7 +131,7 @@ const RasterBackdrop = memo(function RasterBackdrop({
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
     const rowH = height / session.rows;
-    ctx.fillStyle = withAlpha(COLORS.irregular, 0.38);
+    ctx.fillStyle = withAlpha(COLORS.irregular, 0.62);
     session.spikes!.forEach((times, r) => {
       times.forEach((t) => {
         ctx.fillRect(
@@ -203,9 +203,9 @@ function SamplerDemo() {
   const rasterH = width > 0 && width < 640 ? 64 : 80;
 
   return (
-    <Slide id="samplers">
+    <Slide id="samplers" align="top">
       <div ref={nearRef}>
-        <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+        <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-start">
           <div className="md:col-span-6">
             <Eyebrow>Samplers</Eyebrow>
             <Title>Pick training windows on the fly.</Title>

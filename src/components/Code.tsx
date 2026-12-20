@@ -51,13 +51,13 @@ function Code({
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[11.5px] leading-[19px] tall:text-[12px] tall:leading-[20px] ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap max-sm:[overflow-wrap:anywhere] sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (
             <div
               key={i}
-              className={`-mx-2 rounded-[3px] px-2 transition-[background-color,opacity] duration-300 ${
+              className={`-mx-2 rounded-[3px] px-2 max-sm:pl-[calc(0.5rem+6ch)] max-sm:-indent-[6ch] transition-[background-color,opacity] duration-300 ${
                 i === activeLine ? "bg-white/[0.07]" : ""
               } ${dimFrom !== null && i >= dimFrom ? "opacity-35" : ""}`}
             >

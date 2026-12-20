@@ -20,6 +20,7 @@ const VB_H = 28;
 // Times (ms into each loop) at which each line of code runs, and the loop length.
 const STEP_AT = [500, 2300, 4100, 5900];
 const LOOP_MS = 9400;
+const READ_MS = 900; // how long reading a field takes in the animation
 
 interface Field {
   key: string;
@@ -116,7 +117,7 @@ function LazyDemo() {
 
   useInterval(
     () => {
-      let next = elapsedRef.current + 100;
+      let next = elapsedRef.current + 50;
       if (next >= LOOP_MS) {
         next = 0;
         setStart(Math.round(4 + rng.current() * (DURATION - 8)));
@@ -124,7 +125,7 @@ function LazyDemo() {
       elapsedRef.current = next;
       setElapsed(next);
     },
-    animate ? 100 : null,
+    animate ? 50 : null,
   );
 
   // Which line has run (-1: none yet). Without motion, show the end state.
@@ -149,8 +150,20 @@ vel = window.hand.vel`;
   ];
 
   const memory = [
-    { key: "spikes", shape: `(${nSpikes},)`, color: COLORS.irregular, at: 2 },
-    { key: "vel", shape: `(${nHand}, 2)`, color: COLORS.regular, at: 3 },
+    {
+      key: "spikes",
+      shape: `(${nSpikes},)`,
+      src: "spikes.timestamps",
+      color: COLORS.irregular,
+      at: 2,
+    },
+    {
+      key: "vel",
+      shape: `(${nHand}, 2)`,
+      src: "hand.vel",
+      color: COLORS.regular,
+      at: 3,
+    },
   ];
 
   return (
@@ -191,25 +204,42 @@ vel = window.hand.vel`;
 
         {/* the file on disk, and what is in memory */}
         <div className="md:order-first">
-          <div className="flex items-baseline justify-between font-mono text-xs">
+          <div className="flex items-baseline justify-between font-mono text-[13px]">
             <span className="text-gray-100">session.h5</span>
-            <span className="text-gray-500">
-              {step >= 0 ? "opened, lazy" : "on disk"}
+            <span className="text-gray-400">
+              {step < 0
+                ? "on disk"
+                : read.length === 0
+                  ? "opened lazily, nothing read yet"
+                  : `opened lazily, ${read.length} of ${FIELDS.length} fields read`}
             </span>
           </div>
 
-          <div className="relative mt-3 flex flex-col gap-2">
+          <div className="relative mt-3 flex flex-col gap-2.5 tall:gap-3">
             {FIELDS.map((f, i) => {
-              const isRead = read.includes(f);
+              const at = f.readAt;
+              // How far the read of this field has got through the window.
+              const p =
+                at === undefined || step < at
+                  ? 0
+                  : reduced
+                    ? 1
+                    : Math.min(1, (elapsed - STEP_AT[at]) / READ_MS);
+              const reading = p > 0 && p < 1;
               return (
                 <div key={f.key}>
                   <div
-                    className="mb-1 font-mono text-[11px] transition-colors duration-500"
-                    style={{ color: isRead ? f.color : "#6b7280" }}
+                    className="mb-1 font-mono text-[12px] transition-colors duration-300 tall:text-[13px]"
+                    style={{ color: p > 0 ? f.color : "#8b8f98" }}
                   >
                     {f.key}
+                    {p > 0 && (
+                      <span className="text-gray-400">
+                        {reading ? "  reading…" : "  read"}
+                      </span>
+                    )}
                   </div>
-                  <div className="relative h-7 overflow-hidden bg-white/[0.025] tall:h-8">
+                  <div className="relative h-10 overflow-hidden border border-white/[0.09] tall:h-12">
                     {textures && (
                       <svg
                         viewBox={`0 0 ${VB_W} ${VB_H}`}
@@ -222,30 +252,36 @@ vel = window.hand.vel`;
                             <rect
                               x={start * 10}
                               y={0}
-                              width={WIN_LEN * 10}
+                              width={WIN_LEN * 10 * p}
                               height={VB_H}
                             />
                           </clipPath>
                         </defs>
-                        <g stroke="#3a3a40" fill="#3a3a40">
+                        <g stroke="#45454d" fill="#45454d">
                           {textures[i]}
                         </g>
                         <g
                           clipPath={`url(#lazy-win-${i})`}
                           stroke={f.color}
                           fill={f.color}
-                          className="transition-opacity duration-500"
-                          style={{ opacity: isRead ? 1 : 0 }}
                         >
                           <rect
                             x={start * 10}
                             width={WIN_LEN * 10}
                             height={VB_H}
                             stroke="none"
-                            fill={withAlpha(f.color, 0.14)}
+                            fill={withAlpha(f.color, 0.2)}
                           />
                           {textures[i]}
                         </g>
+                        {reading && (
+                          <rect
+                            x={start * 10 + WIN_LEN * 10 * p - 0.4}
+                            width={0.8}
+                            height={VB_H}
+                            fill="#ffffff"
+                          />
+                        )}
                       </svg>
                     )}
                   </div>
@@ -264,39 +300,46 @@ vel = window.hand.vel`;
               }}
             />
           </div>
-          <div className="mt-2 flex justify-between border-t border-white/20 pt-1 font-mono text-[11px] text-gray-500">
+          <div className="mt-2 flex justify-between font-mono text-[11px] text-gray-500">
             <span>0</span>
             <span>{DURATION / 2}</span>
             <span>{DURATION} s</span>
           </div>
 
           {/* memory */}
-          <div className="mt-6 grid grid-cols-1 items-baseline gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto] border-t border-white/[0.14] pt-4 font-mono text-xs">
-            <span className="text-gray-500">in memory</span>
-            <span className="flex flex-wrap gap-x-5 gap-y-1">
-              {memory.map((m) => (
-                <span
-                  key={m.key}
-                  className="transition-opacity duration-500"
-                  style={{ opacity: step >= m.at ? 1 : 0.25 }}
-                >
-                  <span style={{ color: step >= m.at ? m.color : "#6b7280" }}>
-                    {m.key}
-                  </span>{" "}
-                  <span className="text-gray-400 tabular-nums">
-                    {step >= m.at ? m.shape : "(not read)"}
-                  </span>
-                </span>
-              ))}
-            </span>
-            <span className="text-gray-400 tabular-nums sm:text-right">
-              <span className="text-gray-100">{read.length}</span> of{" "}
-              {FIELDS.length} fields,{" "}
-              <span className="text-gray-100">
-                {read.length ? WIN_LEN : 0} s
-              </span>{" "}
-              of {DURATION} s
-            </span>
+          <div className="mt-5 border-t border-white/[0.14] pt-3 font-mono text-[12px] tall:mt-6 tall:text-[13px]">
+            <div className="flex flex-wrap justify-between gap-x-6 text-gray-400">
+              <span>in memory</span>
+              <span className="tabular-nums">
+                read from disk:{" "}
+                <span className="text-white">{read.length}</span> of{" "}
+                {FIELDS.length} fields,{" "}
+                <span className="text-white">
+                  {read.length ? WIN_LEN : 0} s
+                </span>{" "}
+                of {DURATION} s
+              </span>
+            </div>
+            <div className="mt-2 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-6 gap-y-1">
+              {memory.map((m) => {
+                const has = step >= m.at;
+                return (
+                  <div key={m.key} className="contents">
+                    <span style={{ color: has ? m.color : "#6b7280" }}>
+                      {m.key}
+                    </span>
+                    <span
+                      className={`tabular-nums ${has ? "text-white" : "text-gray-600"}`}
+                    >
+                      {has ? m.shape : "not loaded"}
+                    </span>
+                    <span className="truncate text-gray-500">
+                      {has ? `${m.src}[${start}:${end}]` : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

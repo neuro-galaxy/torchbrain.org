@@ -7,20 +7,36 @@ import { ArrowRightIcon } from "./Icons";
  */
 export function Slide({
   id,
+  align = "center",
   children,
   className = "",
 }: {
   id: string;
+  /**
+   * "top": the header sits on the same line on every such slide (slides with
+   * a header row). "center": the content block is centered vertically (two
+   * column slides). "fill": header on top, last block at the bottom.
+   */
+  align?: "top" | "center" | "fill";
   children: ReactNode;
   className?: string;
 }) {
+  const layout = {
+    top: "md:justify-start md:pt-9 md:pb-7 tall:pt-16 tall:pb-10",
+    center: "md:justify-center md:py-7 tall:py-10",
+    fill: "md:pt-9 md:pb-10 tall:pt-16 tall:pb-16",
+  }[align];
   return (
     <section
       id={id}
       data-snap
-      className={`relative scroll-mt-13 px-4 py-16 sm:px-8 md:flex md:min-h-[calc(100svh-52px)] md:flex-col md:justify-center md:py-7 tall:py-10 ${className}`}
+      className={`relative scroll-mt-13 px-4 py-10 max-md:border-t max-md:border-white/[0.07] sm:px-8 md:flex md:min-h-[calc(100svh-52px)] md:flex-col ${layout} ${className}`}
     >
-      <div className="mx-auto w-full max-w-[1200px]">{children}</div>
+      <div
+        className={`mx-auto w-full max-w-[1200px] ${align === "fill" ? "md:flex md:flex-1 md:flex-col" : ""}`}
+      >
+        {children}
+      </div>
     </section>
   );
 }

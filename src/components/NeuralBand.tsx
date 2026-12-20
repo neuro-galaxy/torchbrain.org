@@ -79,7 +79,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
         const rate = 3 + 55 * Math.pow(proj, 1.5) + 4 * speed;
         if (hash2(u * 977 + 1, b) < rate * dt) {
           const ts = (b + hash2(u * 13 + 2, b)) * dt;
-          ctx.globalAlpha = 0.5 + 0.5 * hash2(u, 99);
+          ctx.globalAlpha = 0.7 + 0.3 * hash2(u, 99);
           ctx.fillRect(
             Math.round(x(ts)),
             Math.round(y + u * rowH + 0.5),

@@ -43,23 +43,32 @@ function Intro() {
   return (
     <Slide id="why">
       <Eyebrow>Why TorchBrain</Eyebrow>
-      <h2 className="mt-4 text-[34px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-white md:text-[50px] tall:text-[62px]">
-        Neural data is messy.
-        <br className="hidden md:inline" /> Training on it shouldn't be.
-      </h2>
-      <Lead className="mt-6 max-w-[62ch] tall:mt-8">
-        Recordings mix irregular spike times, signals sampled at different
-        rates, behavior and annotated trials. The neurons and channels change
-        from one session to the next. TorchBrain is the data layer between these
-        recordings and PyTorch: it turns all of them into training samples,
-        efficiently.
-      </Lead>
+      <div className="mt-4 grid grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-12 md:items-start">
+        <h2 className="text-[34px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-white md:col-span-8 md:text-[46px] tall:text-[56px]">
+          Neural data is messy.
+          <br className="hidden md:inline" /> Training on it shouldn't be.
+        </h2>
+        <Lead className="md:col-span-4 md:pt-1.5 tall:text-[17px]/7">
+          Recordings mix irregular spike times, signals sampled at different
+          rates, behavior and annotated trials. The neurons and channels change
+          from one session to the next. TorchBrain is the data layer between
+          these recordings and PyTorch: it turns all of them into training
+          samples, efficiently.
+        </Lead>
+      </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-8 md:mt-16 md:grid-cols-3 tall:mt-24">
+      <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-8 md:mt-20 md:grid-cols-3 tall:mt-32">
         {DEMANDS.map((d) => (
-          <div key={d.term} className="border-t border-white/[0.14] pt-5">
-            <div className="text-lg font-semibold text-white">{d.term}</div>
-            <p className="mt-2 text-[15px]/6 text-gray-300">{d.body}</p>
+          <div
+            key={d.term}
+            className="border-t border-white/[0.18] pt-5 tall:pt-6"
+          >
+            <div className="text-xl font-semibold tracking-[-0.01em] text-white tall:text-2xl">
+              {d.term}
+            </div>
+            <p className="mt-2 text-[15px]/6 text-gray-300 tall:mt-3 tall:text-base/7">
+              {d.body}
+            </p>
             <a
               href={d.href}
               className="mt-3 inline-flex items-center gap-1.5 text-sm text-gray-500 transition hover:text-flame"
