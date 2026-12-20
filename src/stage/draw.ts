@@ -383,7 +383,14 @@ function wallLayout(
   let y = region.y + (opts.alignTop ? 0 : Math.max(0, (region.h - total) / 2));
   const inner = labelW ? 0 : Math.min(8, region.w * 0.02);
   const x0 = region.x + (labelW || inner);
-  const w = region.w - (labelW || inner) - inner - (labelW ? 32 : 0);
+  // With a label column, the protagonist's row leaves room on its right for
+  // the "← recording.h5" note.
+  const w = labelW
+    ? Math.min(
+        region.w - labelW - 32,
+        ((region.w - labelW - 128) * MAX_DUR) / DURATION,
+      )
+    : region.w - 2 * inner;
   const rows: Rect[] = new Array(nRows);
   const frames: Rect[] = [];
   const labels: WallLayout["labels"] = [];
@@ -1086,7 +1093,14 @@ export function drawFrame(
   // stages they go above their lanes instead.
   const idW = Math.max(
     ...world.groups.map((g) =>
-      textWidth(c, g.id, { size: m.fs - 0.5, weight: 700 }),
+      Math.max(
+        textWidth(c, g.id, { size: m.fs - 0.5, weight: 700 }),
+        textWidth(
+          c,
+          `${g.modality.toLowerCase()}${g.count ? ` · ${fmt(g.count)} recordings` : ""}`,
+          { size: m.fs - 0.5 },
+        ),
+      ),
     ),
   );
   const labelCol = !compact && regionA.w - (idW + 34) >= 420;
