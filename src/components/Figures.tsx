@@ -32,7 +32,9 @@ const SPIKES = Array.from({ length: 6 }, () => {
 const LFP = Array.from({ length: 81 }, (_, k) => {
   const t = (k / 80) * 4;
   return (
-    Math.sin(t * 6.1) * 0.55 + Math.sin(t * 15.3 + 1) * 0.25 + Math.sin(t * 2.2) * 0.2
+    Math.sin(t * 6.1) * 0.55 +
+    Math.sin(t * 15.3 + 1) * 0.25 +
+    Math.sin(t * 2.2) * 0.2
   );
 });
 const TRIALS = [
@@ -60,12 +62,24 @@ export function SliceFigure() {
 
       {/* track labels */}
       <g className="fig-label">
-        <text x="0" y="74">spikes</text>
-        <text x="0" y="90" className="fig-sub">IrregularTimeSeries</text>
-        <text x="0" y="226">lfp</text>
-        <text x="0" y="242" className="fig-sub">RegularTimeSeries</text>
-        <text x="0" y="296">trials</text>
-        <text x="0" y="312" className="fig-sub">Interval</text>
+        <text x="0" y="74">
+          spikes
+        </text>
+        <text x="0" y="90" className="fig-sub">
+          IrregularTimeSeries
+        </text>
+        <text x="0" y="226">
+          lfp
+        </text>
+        <text x="0" y="242" className="fig-sub">
+          RegularTimeSeries
+        </text>
+        <text x="0" y="296">
+          trials
+        </text>
+        <text x="0" y="312" className="fig-sub">
+          Interval
+        </text>
       </g>
 
       {/* spikes */}
@@ -129,10 +143,19 @@ export function SliceFigure() {
       })}
 
       {/* slice window */}
-      <rect x={sx(1)} y={18} width={sx(3) - sx(1)} height={300} fill="url(#slice-fill)" />
+      <rect
+        x={sx(1)}
+        y={18}
+        width={sx(3) - sx(1)}
+        height={300}
+        fill="url(#slice-fill)"
+      />
       <g stroke="var(--c-cool)" strokeWidth="1.5" fill="none">
         <path d={`M${sx(1) + 8},18 H${sx(1)} V318 H${sx(1) + 8}`} />
-        <path d={`M${sx(3) - 8},18 H${sx(3)} V318 H${sx(3) - 8}`} strokeDasharray="4 4" />
+        <path
+          d={`M${sx(3) - 8},18 H${sx(3)} V318 H${sx(3) - 8}`}
+          strokeDasharray="4 4"
+        />
       </g>
       <text x={sx(2)} y={12} textAnchor="middle" className="fig-code">
         data.slice(1.0, 3.0)
@@ -198,7 +221,11 @@ export function LazyFigure() {
                 height={ch}
                 rx={4}
                 className={lit ? "chunk chunk-lit" : "chunk"}
-                style={lit ? { animationDelay: `${(c - 5) * 0.25 + r * 0.1}s` } : undefined}
+                style={
+                  lit
+                    ? { animationDelay: `${(c - 5) * 0.25 + r * 0.1}s` }
+                    : undefined
+                }
               />
             );
           })}
@@ -209,7 +236,12 @@ export function LazyFigure() {
         stroke="var(--c-cool)"
         strokeDasharray="3 4"
       />
-      <text x={ox + 6.5 * cw - 4} y={8} textAnchor="middle" className="fig-code">
+      <text
+        x={ox + 6.5 * cw - 4}
+        y={8}
+        textAnchor="middle"
+        className="fig-code"
+      >
         [5s, 8s)
       </text>
     </svg>
@@ -247,7 +279,12 @@ function signalPath(kind: string, y: number, x0: number, x1: number) {
 
 const STREAMS = [
   { kind: "spikes", label: "Spiking", color: "var(--c-spikes)", y: 50 },
-  { kind: "calcium", label: "Calcium imaging", color: "var(--c-calcium)", y: 130 },
+  {
+    kind: "calcium",
+    label: "Calcium imaging",
+    color: "var(--c-calcium)",
+    y: 130,
+  },
   { kind: "ieeg", label: "iEEG", color: "var(--c-ieeg)", y: 210 },
   { kind: "eeg", label: "EEG", color: "var(--c-eeg)", y: 290 },
 ];
@@ -293,7 +330,12 @@ export function CrossDatasetFigure() {
               )),
             )
           ) : (
-            <path d={signalPath(s.kind, s.y, 0, 260)} fill="none" stroke={s.color} strokeWidth="1.6" />
+            <path
+              d={signalPath(s.kind, s.y, 0, 260)}
+              fill="none"
+              stroke={s.color}
+              strokeWidth="1.6"
+            />
           )}
           {/* flow into the model */}
           <path
@@ -316,11 +358,28 @@ export function CrossDatasetFigure() {
       ))}
 
       <circle cx={core.x} cy={core.y} r="110" fill="url(#core-glow)" />
-      <circle cx={core.x} cy={core.y} r="40" fill="#120c08" stroke="#ffb35c" strokeWidth="1.5" />
-      <text x={core.x} y={core.y - 2} textAnchor="middle" className="fig-code fig-core">
+      <circle
+        cx={core.x}
+        cy={core.y}
+        r="40"
+        fill="#120c08"
+        stroke="#ffb35c"
+        strokeWidth="1.5"
+      />
+      <text
+        x={core.x}
+        y={core.y - 2}
+        textAnchor="middle"
+        className="fig-code fig-core"
+      >
         one
       </text>
-      <text x={core.x} y={core.y + 14} textAnchor="middle" className="fig-code fig-core">
+      <text
+        x={core.x}
+        y={core.y + 14}
+        textAnchor="middle"
+        className="fig-code fig-core"
+      >
         model
       </text>
       <path
@@ -329,7 +388,7 @@ export function CrossDatasetFigure() {
         strokeWidth="1.5"
       />
       <text x={core.x + 60} y={core.y - 12} className="fig-label fig-on">
-        decode · pretrain · transfer
+        decode · pretrain
       </text>
     </svg>
   );
