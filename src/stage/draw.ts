@@ -566,6 +566,15 @@ function arrowDown(c: Ctx, x: number, y0: number, y1: number, a: number) {
   ctx.stroke();
 }
 
+/** "modality · 111 recordings" (short: "modality · 111"). */
+function wallSubLabel(g: World["groups"][number], short: boolean) {
+  const mod = g.modality.toLowerCase();
+  if (!g.count) return mod;
+  return short
+    ? `${mod} · ${fmt(g.count)}`
+    : `${mod} · ${fmt(g.count)} ${g.countNoun ?? "recordings"}`;
+}
+
 /* -------------------------------------------------------------------------- */
 /* The frame                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -637,8 +646,12 @@ export function drawFrame(
       };
   // Dataset names get a column wide enough for the longest id; on narrow
   // stages they go above their groups instead.
+  // Fit the longest line of any label: the id, or "modality · N noun".
   const idW = Math.max(
-    ...world.groups.map((g) => textWidth(c, g.id, m.fs - 0.5)),
+    ...world.groups.flatMap((g) => [
+      textWidth(c, g.id, m.fs - 0.5),
+      textWidth(c, wallSubLabel(g, false), m.fs - 0.5),
+    ]),
   );
   const labelCol = !compact && regionA.w - (idW + 28) >= 420;
   const wallA = wallLayout(
@@ -710,16 +723,18 @@ export function drawFrame(
 
   // Base pass for the protagonist: pale, tinted as the types resolve, and
   // settling into the wall register as it becomes one row among many.
-  const tint = 0.46;
+  // The hero is a colored figure from the first frame, calmer than the
+  // slice; it settles into the wall's paler register as it joins the wall.
+  const tint = lerp(0.72, 0.46, w);
   const recFade = lerp(1, 0.78, w) * lerp(1, wallDim, w);
   const base: Record<Lane, string> = {
     spikes: rgba(
       mix(RGB_.ink, RGB_.amber, tint),
-      (0.62 - 0.06 * s) * baseAlpha * recFade,
+      (0.74 - 0.1 * s) * baseAlpha * recFade,
     ),
-    lfp: rgba(mix(RGB_.ink, RGB_.blue, tint), 0.5 * baseAlpha * recFade),
-    hand: rgba(mix(RGB_.ink, RGB_.blue, tint), 0.62 * baseAlpha * recFade),
-    trials: rgba(mix(RGB_.ink, RGB_.coral, tint), 0.3 * (1 - s) * baseAlpha),
+    lfp: rgba(mix(RGB_.ink, RGB_.blue, tint), 0.6 * baseAlpha * recFade),
+    hand: rgba(mix(RGB_.ink, RGB_.blue, tint), 0.74 * baseAlpha * recFade),
+    trials: rgba(mix(RGB_.ink, RGB_.coral, tint), 0.5 * (1 - s) * baseAlpha),
   };
 
   // Units table: one row per unit, next to the raster.
@@ -1154,11 +1169,7 @@ export function drawFrame(
         const size = m.fs - 0.5;
         text(c, g.id, x, y, rgba(RGB_.ink, 0.88 * labA), { size });
         const mod = g.modality.toLowerCase();
-        const count = g.count
-          ? p.inline && compact
-            ? ` · ${fmt(g.count)}`
-            : ` · ${fmt(g.count)} recordings`
-          : "";
+        const count = wallSubLabel(g, p.inline && compact).slice(mod.length);
         const mx = p.inline ? x + textWidth(c, g.id, size) + 9 : x;
         const my = p.inline ? y : y + 15;
         text(c, mod, mx, my, rgba(color, 0.9 * labA), { size });
