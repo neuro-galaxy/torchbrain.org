@@ -58,7 +58,7 @@ function Datasets() {
                 <h3 className="text-[15px] font-medium text-ink">{g.name}</h3>
                 <span className="text-[13px] text-ink3">{g.detail}</span>
               </div>
-              <ul className="columns-1 gap-x-10 font-mono text-[12.5px] leading-[1.9] text-ink2 sm:columns-2 xl:columns-3">
+              <ul className="columns-1 gap-x-10 font-mono text-[12.5px] leading-[1.9] text-ink2 sm:columns-2 min-[1400px]:columns-3">
                 {g.brainsets.map((b) => (
                   <li key={b.id} className="break-inside-avoid break-all">
                     {b.id}

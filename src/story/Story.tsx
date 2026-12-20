@@ -92,9 +92,12 @@ sampler = RandomFixedWindowSampler(
         body: (
           <>
             <C>NestedDataset</C> wraps several datasets into one. Recording ids
-            become <C>"&lt;dataset&gt;/&lt;recording_id&gt;"</C>, and the same
-            sampler and <C>DataLoader</C> pick windows across labs and
-            modalities: spikes, calcium imaging, iEEG, EEG.
+            become{" "}
+            <span className="whitespace-nowrap">
+              <C>"&lt;dataset&gt;/&lt;recording_id&gt;"</C>
+            </span>
+            , and the same sampler and <C>DataLoader</C> pick windows across
+            labs and modalities: spikes, calcium imaging, iEEG, EEG.
           </>
         ),
         code: `dataset = NestedDataset([

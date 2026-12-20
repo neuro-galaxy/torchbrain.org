@@ -74,8 +74,10 @@ function Terminal() {
   const simEnd = SIM_AT + schedule.end / SPEED;
   const loopMs = simEnd + 4500;
 
-  const [clock, setClock] = useState(0);
-  const clockRef = useRef(0);
+  // The first run starts with the command already typed, so the panel is
+  // never empty when it scrolls into view; later loops type it out.
+  const [clock, setClock] = useState(SIM_AT - 300);
+  const clockRef = useRef(SIM_AT - 300);
   useInterval(
     () => {
       clockRef.current =
