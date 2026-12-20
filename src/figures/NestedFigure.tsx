@@ -57,7 +57,7 @@ const GROUPS: Group[] = [
       "531342486",
       "541048140",
     ],
-    more: "more",
+    more: "and more",
   },
   {
     name: "kemp",
@@ -76,7 +76,7 @@ const GROUPS: Group[] = [
       "SC4031E0-PSG",
       "SC4032E0-PSG",
     ],
-    more: "more",
+    more: "and more",
   },
 ];
 
@@ -97,7 +97,14 @@ const CYCLE = BATCH * PICK_EVERY + TRAVEL + HOLD + FADE;
 const WIN_FRAC = 0.075; // window width as a fraction of the column (not to scale)
 
 /** Texture of a recording between u0 and u1 (fractions of its length). */
-function texture(kind: Group["kind"], seed: number, u0: number, u1: number, box: Box, len: number): string {
+function texture(
+  kind: Group["kind"],
+  seed: number,
+  u0: number,
+  u1: number,
+  box: Box,
+  len: number,
+): string {
   const n = Math.max(2, Math.round(box.w / 1.5));
   if (kind === "spikes") {
     // Events on a fixed grid of tiny bins, so any crop shows the same spikes.
@@ -128,7 +135,10 @@ function texture(kind: Group["kind"], seed: number, u0: number, u1: number, box:
       v = Math.pow(a, 2.2) * 1.6 + 0.04 * valueNoise(t * 400, seed + 1);
       v = Math.min(1, v);
     } else {
-      v = 0.5 + 0.3 * valueNoise(t * 60, seed) + 0.18 * valueNoise(t * 260, seed + 2);
+      v =
+        0.5 +
+        0.3 * valueNoise(t * 60, seed) +
+        0.18 * valueNoise(t * 260, seed + 2);
     }
     const x = box.x + (k / n) * box.w;
     const y = box.y + box.h - v * box.h;
@@ -154,7 +164,7 @@ interface Geometry {
 
 function geometry(W: number): Geometry {
   const narrow = W < 820;
-  const stripH = 9;
+  const stripH = 11;
   const stripGap = 5;
   if (!narrow) {
     const wallW = Math.round(W * 0.6);
@@ -166,7 +176,7 @@ function geometry(W: number): Geometry {
     return {
       narrow,
       width: W,
-      height: 64 + 12 * (stripH + stripGap) + 30,
+      height: 64 + 12 * (stripH + stripGap) + 26,
       cols,
       stripTop: GROUPS.map(() => 64),
       stripH,
@@ -175,7 +185,7 @@ function geometry(W: number): Geometry {
       batch: { x: batchX, y: 0, w: W - batchX },
       rowH: 20,
       laneW: 58,
-      arrow: { x0: wallW + 14, x1: batchX - 14, y: 120 },
+      arrow: { x0: wallW + 14, x1: batchX - 14, y: 124 },
     };
   }
   const perGroup = [7, 5, 5];
@@ -206,7 +216,9 @@ function geometry(W: number): Geometry {
 
 function NestedFigure() {
   const [sizeRef, width] = useElementWidth<HTMLDivElement>();
-  const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({ threshold: 0.2 });
+  const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({
+    threshold: 0.2,
+  });
   const time = useRef(3.4);
   const [t, setT] = useState(3.4);
   useAnimationFrame((dt) => {
@@ -220,7 +232,13 @@ function NestedFigure() {
   const recs: Rec[][] = useMemo(() => {
     const rng = mulberry32(31);
     return GROUPS.map((gr, g) =>
-      gr.ids.map((id, i) => ({ g, i, id, len: uniform(rng, 0.42, 1), seed: 1000 * (g + 1) + i })),
+      gr.ids.map((id, i) => ({
+        g,
+        i,
+        id,
+        len: uniform(rng, 0.42, 1),
+        seed: 1000 * (g + 1) + i,
+      })),
     );
   }, []);
 
@@ -292,35 +310,84 @@ function NestedFigure() {
             const n = G.perGroup[g];
             return (
               <g key={gr.name}>
-                <text x={col.x} y={col.y + 14} fontFamily={MONO} fontSize={13} fontWeight={700} fill={INK}>
+                <text
+                  x={col.x}
+                  y={col.y + 14}
+                  fontFamily={MONO}
+                  fontSize={13}
+                  fontWeight={700}
+                  fill={INK}
+                >
                   "{gr.name}"
-                  <tspan dx={8} fontFamily={SANS} fontSize={12} fontWeight={400} fill={MUTE}>
+                  <tspan
+                    dx={8}
+                    fontFamily={SANS}
+                    fontSize={12}
+                    fontWeight={400}
+                    fill={MUTE}
+                  >
                     {gr.modality}
                   </tspan>
                 </text>
-                <text x={col.x} y={col.y + 31} fontFamily={MONO} fontSize={11} fill={MUTE}>
+                <text
+                  x={col.x}
+                  y={col.y + 31}
+                  fontFamily={MONO}
+                  fontSize={11}
+                  fill={MUTE}
+                >
                   {gr.cls}
                 </text>
-                <text x={col.x} y={col.y + 46} fontFamily={MONO} fontSize={10.5} fill={colors.ink}>
+                <text
+                  x={col.x}
+                  y={col.y + 46}
+                  fontFamily={MONO}
+                  fontSize={10.5}
+                  fill={colors.ink}
+                >
                   {gr.typeName}
                 </text>
                 {recs[g].slice(0, n).map((r) => {
                   const b = stripBox(r);
                   return (
                     <g key={r.id}>
-                      <rect x={b.x + 0.5} y={b.y + 0.5} width={b.w - 1} height={b.h - 1} rx={2} fill={colors.fill} stroke={INK} strokeWidth={1} />
+                      <rect
+                        x={b.x + 0.5}
+                        y={b.y + 0.5}
+                        width={b.w - 1}
+                        height={b.h - 1}
+                        rx={2}
+                        fill={colors.fill}
+                        stroke={INK}
+                        strokeWidth={1}
+                      />
                       <path
-                        d={texture(gr.kind, r.seed, 0, 1, { x: b.x + 2, y: b.y + 1.5, w: b.w - 4, h: b.h - 3 }, r.len)}
+                        d={texture(
+                          gr.kind,
+                          r.seed,
+                          0,
+                          1,
+                          { x: b.x + 2, y: b.y + 1.5, w: b.w - 4, h: b.h - 3 },
+                          r.len,
+                        )}
                         fill="none"
                         stroke={gr.kind === "spikes" ? INK : "#5b7ea8"}
                         strokeWidth={gr.kind === "spikes" ? 1 : 0.8}
                         strokeOpacity={0.75}
-                        shapeRendering={gr.kind === "spikes" ? "crispEdges" : undefined}
+                        shapeRendering={
+                          gr.kind === "spikes" ? "crispEdges" : undefined
+                        }
                       />
                     </g>
                   );
                 })}
-                <text x={col.x} y={G.stripTop[g] + n * (G.stripH + G.stripGap) + 12} fontFamily={MONO} fontSize={11} fill={MUTE}>
+                <text
+                  x={col.x}
+                  y={G.stripTop[g] + n * (G.stripH + G.stripGap) + 12}
+                  fontFamily={MONO}
+                  fontSize={11}
+                  fill={MUTE}
+                >
                   ⋯ {gr.more}
                 </text>
               </g>
@@ -330,22 +397,53 @@ function NestedFigure() {
           {/* sampler arrow */}
           {G.arrow && (
             <g>
-              <text x={(G.arrow.x0 + G.arrow.x1) / 2} y={G.arrow.y - 12} textAnchor="middle" fontFamily={SANS} fontSize={12.5} fill={MUTE}>
+              <text
+                x={(G.arrow.x0 + G.arrow.x1) / 2}
+                y={G.arrow.y - 12}
+                textAnchor="middle"
+                fontFamily={SANS}
+                fontSize={12.5}
+                fill={MUTE}
+              >
                 one sampler
               </text>
-              <path d={`M${G.arrow.x0} ${crisp(G.arrow.y)}H${G.arrow.x1 - 8}`} stroke={INK} strokeWidth={1.8} />
-              <path d={`M${G.arrow.x1} ${crisp(G.arrow.y)}l-9 -4.5v9z`} fill={INK} />
+              <path
+                d={`M${G.arrow.x0} ${crisp(G.arrow.y)}H${G.arrow.x1 - 8}`}
+                stroke={INK}
+                strokeWidth={1.8}
+              />
+              <path
+                d={`M${G.arrow.x1} ${crisp(G.arrow.y)}l-9 -4.5v9z`}
+                fill={INK}
+              />
             </g>
           )}
 
           {/* the batch */}
-          <text x={G.batch.x} y={G.batch.y + 14} fontFamily={MONO} fontSize={13} fontWeight={700} fill={INK}>
+          <text
+            x={G.batch.x}
+            y={G.batch.y + 14}
+            fontFamily={MONO}
+            fontSize={13}
+            fontWeight={700}
+            fill={INK}
+          >
             batch
-            <tspan dx={8} fontFamily={SANS} fontSize={12} fontWeight={400} fill={MUTE}>
+            <tspan
+              dx={8}
+              fontFamily={SANS}
+              fontSize={12}
+              fontWeight={400}
+              fill={MUTE}
+            >
               one DataLoader, three datasets
             </tspan>
           </text>
-          <path d={`M${G.batch.x} ${crisp(G.batch.y + 24)}H${G.batch.x + G.batch.w}`} stroke="#d5d9de" strokeWidth={1} />
+          <path
+            d={`M${G.batch.x} ${crisp(G.batch.y + 24)}H${G.batch.x + G.batch.w}`}
+            stroke="#d5d9de"
+            strokeWidth={1}
+          />
 
           <g style={{ opacity: fade }}>
             {picks.map((p, j) => {
@@ -353,7 +451,12 @@ function NestedFigure() {
               if (ct < start) return null;
               const gr = GROUPS[p.rec.g];
               const sb = stripBox(p.rec);
-              const wb: Box = { x: sb.x + p.u0 * sb.w, y: sb.y - 2, w: (p.u1 - p.u0) * sb.w, h: sb.h + 4 };
+              const wb: Box = {
+                x: sb.x + p.u0 * sb.w,
+                y: sb.y - 2,
+                w: (p.u1 - p.u0) * sb.w,
+                h: sb.h + 4,
+              };
               const rb = rowBox(j);
               const u = ease((ct - start) / TRAVEL);
               const arrived = ct - start >= TRAVEL;
@@ -381,19 +484,59 @@ function NestedFigure() {
                     style={{ mixBlendMode: "multiply" }}
                   />
                   {!arrived && (
-                    <rect x={glyph.x} y={glyph.y} width={glyph.w} height={glyph.h} rx={1.5} fill={WINDOW_TINT} fillOpacity={0.7} stroke={INK} strokeWidth={1} strokeDasharray="2.5 2" />
+                    <rect
+                      x={glyph.x}
+                      y={glyph.y}
+                      width={glyph.w}
+                      height={glyph.h}
+                      rx={1.5}
+                      fill={WINDOW_TINT}
+                      fillOpacity={0.7}
+                      stroke={INK}
+                      strokeWidth={1}
+                      strokeDasharray="2.5 2"
+                    />
                   )}
                   {arrived && (
                     <g>
-                      <rect x={rb.x + 0.5} y={rb.y + 0.5} width={rb.w - 1} height={rb.h - 1} rx={2} fill={colors.fill} stroke={INK} strokeWidth={1} />
+                      <rect
+                        x={rb.x + 0.5}
+                        y={rb.y + 0.5}
+                        width={rb.w - 1}
+                        height={rb.h - 1}
+                        rx={2}
+                        fill={colors.fill}
+                        stroke={INK}
+                        strokeWidth={1}
+                      />
                       <path
-                        d={texture(gr.kind, p.rec.seed, p.u0, p.u1, { x: rb.x + 2, y: rb.y + 1.5, w: rb.w - 4, h: rb.h - 3 }, p.rec.len)}
+                        d={texture(
+                          gr.kind,
+                          p.rec.seed,
+                          p.u0,
+                          p.u1,
+                          {
+                            x: rb.x + 2,
+                            y: rb.y + 1.5,
+                            w: rb.w - 4,
+                            h: rb.h - 3,
+                          },
+                          p.rec.len,
+                        )}
                         fill="none"
                         stroke={gr.kind === "spikes" ? INK : "#2b4f78"}
                         strokeWidth={1}
-                        shapeRendering={gr.kind === "spikes" ? "crispEdges" : undefined}
+                        shapeRendering={
+                          gr.kind === "spikes" ? "crispEdges" : undefined
+                        }
                       />
-                      <text x={rb.x + rb.w + 10} y={rb.y + 10} fontFamily={MONO} fontSize={G.narrow ? 10.5 : 11.5} fill={INK}>
+                      <text
+                        x={rb.x + rb.w + 10}
+                        y={rb.y + 10}
+                        fontFamily={MONO}
+                        fontSize={G.narrow ? 10.5 : 11.5}
+                        fill={INK}
+                      >
                         <tspan fill={MUTE}>"</tspan>
                         <tspan fontWeight={700}>{gr.name}/</tspan>
                         {p.rec.id}

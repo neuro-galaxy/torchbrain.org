@@ -80,8 +80,18 @@ const FIELDS: Field[] = [
     readAt: 2,
     readAttr: "vel",
   },
-  { key: "trials", type: "interval", typeName: "Interval", attrs: ["start", "end"] },
-  { key: "units", type: "arraydict", typeName: "ArrayDict", attrs: ["id", "region"] },
+  {
+    key: "trials",
+    type: "interval",
+    typeName: "Interval",
+    attrs: ["start", "end"],
+  },
+  {
+    key: "units",
+    type: "arraydict",
+    typeName: "ArrayDict",
+    attrs: ["id", "region"],
+  },
 ];
 
 const NUM_ARRAYS = FIELDS.reduce((n, f) => n + f.attrs.length, 0);
@@ -108,7 +118,16 @@ function fieldData(
   if (f.key === "lfp") {
     return (
       <path
-        d={tracePath(rec.lfp[0], rec.lfpRate, t0, t1, area.x, area.w, area.y + area.h / 2, area.h * 0.34)}
+        d={tracePath(
+          rec.lfp[0],
+          rec.lfpRate,
+          t0,
+          t1,
+          area.x,
+          area.w,
+          area.y + area.h / 2,
+          area.h * 0.34,
+        )}
         fill="none"
         stroke={color}
         strokeWidth={0.8}
@@ -124,7 +143,16 @@ function fieldData(
         {[1, 0].map((c) => (
           <path
             key={c}
-            d={tracePath(rec.handVel[c], rec.handRate, t0, t1, area.x, area.w, mid, amp)}
+            d={tracePath(
+              rec.handVel[c],
+              rec.handRate,
+              t0,
+              t1,
+              area.x,
+              area.w,
+              mid,
+              amp,
+            )}
             stroke={color}
             strokeOpacity={c ? 0.5 : 1}
           />
@@ -183,12 +211,25 @@ function geometry(W: number): Geometry {
   });
   const axis = y + 4;
   const tally = axis + 32;
-  return { width: W, height: tally + (narrow ? 96 : 78), labelW, rows, axis, tally, narrow };
+  return {
+    width: W,
+    height: tally + (narrow ? 96 : 78),
+    labelW,
+    rows,
+    axis,
+    tally,
+    narrow,
+  };
 }
 
 function LazyFigure() {
-  const [nearRef, near] = useInView<HTMLDivElement>({ once: true, rootMargin: "800px" });
-  const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({ threshold: 0.25 });
+  const [nearRef, near] = useInView<HTMLDivElement>({
+    once: true,
+    rootMargin: "800px",
+  });
+  const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({
+    threshold: 0.25,
+  });
   const [sizeRef, width] = useElementWidth<HTMLDivElement>();
   const rec = useMemo(
     () => (near ? makeReachRecording(22, DURATION, 4, 1, 1000) : null),
@@ -210,7 +251,9 @@ function LazyFigure() {
 
   const G = width > 0 ? geometry(width) : null;
   const nSpikes = rec ? countEvents(rec.spikeTimes, T0, T1) : 0;
-  const nCursor = rec ? countSamples(rec.handRate, rec.handVel[0].length, T0, T1) : 0;
+  const nCursor = rec
+    ? countSamples(rec.handRate, rec.handVel[0].length, T0, T1)
+    : 0;
 
   const effects = [
     "opens the file, reads no signals",
@@ -219,12 +262,25 @@ function LazyFigure() {
     `reads ${nSpikes} spike times in [10, 11)`,
   ];
   const reads = [
-    { at: 2, name: "cursor.vel", shape: `(${nCursor}, 2)`, type: "regular" as const },
-    { at: 3, name: "spikes.timestamps", shape: `(${nSpikes},)`, type: "irregular" as const },
+    {
+      at: 2,
+      name: "cursor.vel",
+      shape: `(${nCursor}, 2)`,
+      type: "regular" as const,
+    },
+    {
+      at: 3,
+      name: "spikes.timestamps",
+      shape: `(${nSpikes},)`,
+      type: "irregular" as const,
+    },
   ].filter((r) => step >= r.at);
 
   return (
-    <div ref={nearRef} className="grid gap-6 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-10">
+    <div
+      ref={nearRef}
+      className="grid gap-6 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-10"
+    >
       {/* the four lines, run in turn */}
       <div ref={viewRef} className="flex flex-col lg:pt-[52px]">
         <ol className="flex flex-col gap-1 font-mono text-[12.5px] leading-[1.6]">
@@ -267,16 +323,39 @@ function LazyFigure() {
             role="img"
             aria-label="recording.h5 on disk, with fields spikes, lfp, cursor, trials and units drawn in gray. After window.cursor.vel and window.spikes.timestamps run, only those two fields are drawn in color, and only inside the window from 10 to 11 seconds."
           >
-            <rect x={1} y={1} width={G.width - 2} height={G.height - 2} rx={14} fill={BOX} stroke={INK} strokeWidth={2} />
-            <text x={G.narrow ? 14 : 20} y={34} fontFamily={MONO} fontSize={G.narrow ? 17 : 20} fontWeight={700} fill={INK}>
+            <rect
+              x={1}
+              y={1}
+              width={G.width - 2}
+              height={G.height - 2}
+              rx={14}
+              fill={BOX}
+              stroke={INK}
+              strokeWidth={2}
+            />
+            <text
+              x={G.narrow ? 14 : 20}
+              y={34}
+              fontFamily={MONO}
+              fontSize={G.narrow ? 17 : 20}
+              fontWeight={700}
+              fill={INK}
+            >
               recording.h5
-              <tspan dx={12} fontFamily={SANS} fontSize={13} fontWeight={400} fill={MUTE}>
+              <tspan
+                dx={12}
+                fontFamily={SANS}
+                fontSize={13}
+                fontWeight={400}
+                fill={MUTE}
+              >
                 {step < 0 || fading ? "on disk" : "opened lazily"}
               </tspan>
             </text>
 
             {G.rows.map(({ field, lane, data }) => {
-              const lit = field.readAt !== undefined && step >= field.readAt && !fading;
+              const lit =
+                field.readAt !== undefined && step >= field.readAt && !fading;
               const colors = TYPES[field.type];
               const sx = data.w / DURATION;
               const wx = data.x + T0 * sx;
@@ -284,19 +363,55 @@ function LazyFigure() {
               const clipId = `lazy-clip-${field.key}`;
               return (
                 <g key={field.key}>
-                  <rect x={lane.x + 0.75} y={lane.y + 0.75} width={lane.w - 1.5} height={lane.h - 1.5} rx={6} fill={GHOST_FILL} stroke={lit ? INK : GHOST} strokeWidth={1.5} style={{ transition: "stroke 400ms" }} />
+                  <rect
+                    x={lane.x + 0.75}
+                    y={lane.y + 0.75}
+                    width={lane.w - 1.5}
+                    height={lane.h - 1.5}
+                    rx={6}
+                    fill={GHOST_FILL}
+                    stroke={lit ? INK : GHOST}
+                    strokeWidth={1.5}
+                    style={{ transition: "stroke 400ms" }}
+                  />
                   {fieldData(field, rec, 0, DURATION, data, GHOST, "#e4e6e9")}
                   {field.key === "units" && (
-                    <text x={data.x} y={data.y + data.h / 2 + 4} fontFamily={MONO} fontSize={11} fill={GHOST}>
+                    <text
+                      x={data.x}
+                      y={data.y + data.h / 2 + 4}
+                      fontFamily={MONO}
+                      fontSize={11}
+                      fill={GHOST}
+                    >
                       no time axis: id, region
                     </text>
                   )}
                   <clipPath id={clipId}>
                     <rect x={wx} y={lane.y} width={ww} height={lane.h} />
                   </clipPath>
-                  <g clipPath={`url(#${clipId})`} style={{ opacity: lit ? 1 : 0, transition: "opacity 450ms" }}>
-                    <rect x={wx} y={lane.y + 1.5} width={ww} height={lane.h - 3} fill={colors.fill} />
-                    {fieldData(field, rec, 0, DURATION, data, field.key === "spikes" ? INK : TRACE, TRIAL_FILL)}
+                  <g
+                    clipPath={`url(#${clipId})`}
+                    style={{
+                      opacity: lit ? 1 : 0,
+                      transition: "opacity 450ms",
+                    }}
+                  >
+                    <rect
+                      x={wx}
+                      y={lane.y + 1.5}
+                      width={ww}
+                      height={lane.h - 3}
+                      fill={colors.fill}
+                    />
+                    {fieldData(
+                      field,
+                      rec,
+                      0,
+                      DURATION,
+                      data,
+                      field.key === "spikes" ? INK : TRACE,
+                      TRIAL_FILL,
+                    )}
                   </g>
                 </g>
               );
@@ -317,23 +432,46 @@ function LazyFigure() {
                     opacity: shown ? 1 : 0,
                     transform: `scaleX(${shown ? 1 : 0.1})`,
                     transformOrigin: `${cx}px 0px`,
-                    transition: "opacity 350ms, transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+                    transition:
+                      "opacity 350ms, transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1)",
                   }}
                 >
-                  <rect x={cx - w / 2} y={top} width={w} height={bottom - top} fill={WINDOW_TINT} fillOpacity={WINDOW_TINT_ALPHA * 0.7} style={{ mixBlendMode: "multiply" }} />
-                  <rect x={cx - w / 2} y={top} width={w} height={bottom - top} fill="none" stroke={INK} strokeWidth={1.5} strokeDasharray="4 3" />
+                  <rect
+                    x={cx - w / 2}
+                    y={top}
+                    width={w}
+                    height={bottom - top}
+                    fill={WINDOW_TINT}
+                    fillOpacity={WINDOW_TINT_ALPHA * 0.7}
+                    style={{ mixBlendMode: "multiply" }}
+                  />
+                  <rect
+                    x={cx - w / 2}
+                    y={top}
+                    width={w}
+                    height={bottom - top}
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={1.5}
+                    strokeDasharray="4 3"
+                  />
                 </g>
               );
             })()}
 
             {G.rows.map(({ field, lane }) => {
-              const lit = field.readAt !== undefined && step >= field.readAt && !fading;
+              const lit =
+                field.readAt !== undefined && step >= field.readAt && !fading;
               const colors = TYPES[field.type];
               return (
                 <g key={field.key}>
                   <text
                     x={lane.x + (G.narrow ? 10 : 14)}
-                    y={G.narrow || field.key === "units" ? lane.y + (G.narrow ? 16 : lane.h / 2 + 4) : lane.y + 17}
+                    y={
+                      G.narrow || field.key === "units"
+                        ? lane.y + (G.narrow ? 16 : lane.h / 2 + 4)
+                        : lane.y + 17
+                    }
                     fontFamily={MONO}
                     fontSize={12.5}
                     fill={lit ? INK : MUTE}
@@ -371,16 +509,39 @@ function LazyFigure() {
               const sx = d0.w / DURATION;
               const ax = G.axis;
               return (
-                <g fontFamily={MONO} fontSize={10.5} fill={MUTE} className="tnum">
-                  <path d={`M${d0.x} ${crisp(ax)}H${d0.x + d0.w}`} stroke={MUTE} strokeWidth={1} />
+                <g
+                  fontFamily={MONO}
+                  fontSize={10.5}
+                  fill={MUTE}
+                  className="tnum"
+                >
                   <path
-                    d={Array.from({ length: DURATION / 5 + 1 }, (_, k) => `M${crisp(d0.x + 5 * k * sx)} ${ax}v4`).join("")}
+                    d={`M${d0.x} ${crisp(ax)}H${d0.x + d0.w}`}
+                    stroke={MUTE}
+                    strokeWidth={1}
+                  />
+                  <path
+                    d={Array.from(
+                      { length: DURATION / 5 + 1 },
+                      (_, k) => `M${crisp(d0.x + 5 * k * sx)} ${ax}v4`,
+                    ).join("")}
                     stroke={MUTE}
                     strokeWidth={1}
                     shapeRendering="crispEdges"
                   />
                   {Array.from({ length: DURATION / 5 + 1 }, (_, k) => (
-                    <text key={k} x={d0.x + 5 * k * sx} y={ax + 16} textAnchor={k === 0 ? "start" : k === DURATION / 5 ? "end" : "middle"}>
+                    <text
+                      key={k}
+                      x={d0.x + 5 * k * sx}
+                      y={ax + 16}
+                      textAnchor={
+                        k === 0
+                          ? "start"
+                          : k === DURATION / 5
+                            ? "end"
+                            : "middle"
+                      }
+                    >
                       {k === DURATION / 5 ? `${5 * k} s` : 5 * k}
                     </text>
                   ))}
@@ -390,20 +551,44 @@ function LazyFigure() {
 
             {/* what has been read */}
             <g>
-              <path d={`M14 ${crisp(G.tally - 8)}H${G.width - 14}`} stroke={RULE} strokeWidth={1} />
-              <text x={G.narrow ? 14 : 20} y={G.tally + 12} fontFamily={SANS} fontSize={13} fill={MUTE}>
+              <path
+                d={`M14 ${crisp(G.tally - 8)}H${G.width - 14}`}
+                stroke={RULE}
+                strokeWidth={1}
+              />
+              <text
+                x={G.narrow ? 14 : 20}
+                y={G.tally + 12}
+                fontFamily={SANS}
+                fontSize={13}
+                fill={MUTE}
+              >
                 Read from disk:{" "}
                 <tspan fill={INK} fontWeight={600} className="tnum">
-                  {reads.length} of {NUM_ARRAYS} arrays, {reads.length ? "1 s" : "0 s"} of {DURATION} s
+                  {reads.length} of {NUM_ARRAYS} arrays,{" "}
+                  {reads.length ? "1 s" : "0 s"} of {DURATION} s
                 </tspan>
               </text>
               {reads.length === 0 ? (
-                <text x={G.narrow ? 14 : 20} y={G.tally + 34} fontFamily={MONO} fontSize={12} fill={GHOST}>
+                <text
+                  x={G.narrow ? 14 : 20}
+                  y={G.tally + 34}
+                  fontFamily={MONO}
+                  fontSize={12}
+                  fill={GHOST}
+                >
                   nothing yet
                 </text>
               ) : (
                 reads.map((r, i) => (
-                  <text key={r.name} x={G.narrow ? 14 : 20} y={G.tally + 34 + i * 18} fontFamily={MONO} fontSize={12} fill={TYPES[r.type].ink}>
+                  <text
+                    key={r.name}
+                    x={G.narrow ? 14 : 20}
+                    y={G.tally + 34 + i * 18}
+                    fontFamily={MONO}
+                    fontSize={12}
+                    fill={TYPES[r.type].ink}
+                  >
                     {r.name}
                     <tspan fill={MUTE} dx={8} className="tnum">
                       {r.shape}

@@ -1,5 +1,11 @@
 import Listing from "../components/Listing";
-import { C, CaptionLabel, Figure, Section, SectionHead } from "../components/Prose";
+import {
+  C,
+  CaptionLabel,
+  Figure,
+  Section,
+  SectionHead,
+} from "../components/Prose";
 import NestedFigure from "../figures/NestedFigure";
 
 const NESTED_PY = `from torch_brain.datasets import (
@@ -43,28 +49,18 @@ function Nested() {
         className="mt-12 sm:mt-14"
         caption={
           <>
-            One sampler over a <C>NestedDataset</C> of three public datasets
-            (a few of their recordings shown, with their real ids). Each window
-            it picks joins the same batch under its nested id. Lengths and
-            window sizes are not to scale.
+            One sampler over a <C>NestedDataset</C> of three public datasets (a
+            few of their recordings shown, with their real ids). Each window it
+            picks joins the same batch under its nested id. Lengths and window
+            sizes are not to scale.
           </>
         }
       >
         <NestedFigure />
       </Figure>
 
-      <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
-        <Listing
-          code={NESTED_PY}
-          file="nested.py"
-          caption={
-            <>
-              <CaptionLabel>Listing 3.</CaptionLabel> Spiking, calcium imaging
-              and EEG recordings behind one <C>Dataset</C> and one sampler.
-            </>
-          }
-        />
-        <div className="max-w-[440px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:pt-12">
+      <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-14">
+        <div className="order-2 max-w-[420px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:order-1 lg:pt-12">
           <p>
             The transform receives each slice with its own fields, so it can
             turn spikes, fluorescence traces and EEG channels into whatever
@@ -75,6 +71,17 @@ function Nested() {
             prefixes compose the same way.
           </p>
         </div>
+        <Listing
+          className="order-1 lg:order-2"
+          code={NESTED_PY}
+          file="nested.py"
+          caption={
+            <>
+              <CaptionLabel>Listing 3.</CaptionLabel> Spiking, calcium imaging
+              and EEG recordings behind one <C>Dataset</C> and one sampler.
+            </>
+          }
+        />
       </div>
     </Section>
   );

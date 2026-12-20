@@ -1,5 +1,12 @@
 import Listing from "../components/Listing";
-import { A, C, CaptionLabel, Figure, Section, SectionHead } from "../components/Prose";
+import {
+  A,
+  C,
+  CaptionLabel,
+  Figure,
+  Section,
+  SectionHead,
+} from "../components/Prose";
 import LazyFigure from "../figures/LazyFigure";
 import { LINKS } from "../lib/content";
 
@@ -34,14 +41,14 @@ function Lazy() {
           <p>
             Each field of a <C>Data</C> object carries its own timing, so one{" "}
             <C>slice(start, end)</C> crops spikes, signals at any sampling rate
-            and trials consistently. Timestamps in the slice are relative to
-            its start.
+            and trials consistently. Timestamps in the slice are relative to its
+            start.
           </p>
           <p>
             Each recording is stored whole, as one HDF5 file. Opening it reads
             no signals: the object holds references to the data. Slicing only
-            records the window. A field is read when you access it, and only
-            for that window.
+            records the window. A field is read when you access it, and only for
+            that window.
           </p>
           <p className="text-[15px]">
             <A href={LINKS.dataGuide}>Read the data format guide</A>

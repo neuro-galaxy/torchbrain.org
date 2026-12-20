@@ -10,10 +10,9 @@ function Research() {
           title="Developed alongside the POYO models, and used in ten further papers."
         >
           <p className="text-[15.5px]">
-            The work spans self-supervised and behavioral pretraining,
-            real-time decoding, multimodal modeling and benchmarks. Two of
-            these papers, iMINDBench and NTT, come from groups outside the
-            TorchBrain team.
+            The work spans self-supervised and behavioral pretraining, real-time
+            decoding, multimodal modeling and benchmarks. Two of these papers,
+            iMINDBench and NTT, come from groups outside the TorchBrain team.
           </p>
         </SectionHead>
         <ol className="border-t border-ink lg:mt-1">

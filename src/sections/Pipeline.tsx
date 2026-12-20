@@ -1,5 +1,11 @@
 import Listing from "../components/Listing";
-import { C, CaptionLabel, Figure, Section, SectionHead } from "../components/Prose";
+import {
+  C,
+  CaptionLabel,
+  Figure,
+  Section,
+  SectionHead,
+} from "../components/Prose";
 import PipelineFigure from "../figures/PipelineFigure";
 
 // The paper's listing (snippets/loader.py).
@@ -64,8 +70,8 @@ function Pipeline() {
           caption={
             <>
               <CaptionLabel>Listing 2.</CaptionLabel> Example data loading
-              pipeline. Each batch is composed of random one-second windows
-              from 111 motor cortex recordings.
+              pipeline. Each batch is composed of random one-second windows from
+              111 motor cortex recordings.
             </>
           }
         />

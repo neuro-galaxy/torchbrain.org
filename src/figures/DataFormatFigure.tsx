@@ -105,7 +105,12 @@ function computeLayout(W: number): Layout {
       const lane = { x: pad, y, w: leftW - 2 * pad, h };
       lanesL.push({
         lane,
-        data: { x: pad + labelCol, y: y + 8, w: lane.w - labelCol - 16, h: h - 16 },
+        data: {
+          x: pad + labelCol,
+          y: y + 8,
+          w: lane.w - labelCol - 16,
+          h: h - 16,
+        },
       });
       const laneR = { x: W - rightW + pad, y, w: rightW - 2 * pad, h };
       lanesR.push({
@@ -118,7 +123,12 @@ function computeLayout(W: number): Layout {
     const uy = axis + 42;
     const uh = 70;
     const unitsLane = { x: pad, y: uy, w: leftW - 2 * pad, h: uh };
-    const unitsLaneR = { x: W - rightW + pad, y: uy, w: rightW - 2 * pad, h: uh };
+    const unitsLaneR = {
+      x: W - rightW + pad,
+      y: uy,
+      w: rightW - 2 * pad,
+      h: uh,
+    };
     const height = uy + uh + pad + 2;
     return {
       wide,
@@ -133,11 +143,21 @@ function computeLayout(W: number): Layout {
       axisR: axis,
       unitsL: {
         lane: unitsLane,
-        data: { x: pad + labelCol, y: uy + 9, w: unitsLane.w - labelCol - 16, h: uh - 18 },
+        data: {
+          x: pad + labelCol,
+          y: uy + 9,
+          w: unitsLane.w - labelCol - 16,
+          h: uh - 18,
+        },
       },
       unitsR: {
         lane: unitsLaneR,
-        data: { x: unitsLaneR.x + 14, y: uy + 9, w: unitsLaneR.w - 28, h: uh - 18 },
+        data: {
+          x: unitsLaneR.x + 14,
+          y: uy + 9,
+          w: unitsLaneR.w - 28,
+          h: uh - 18,
+        },
       },
       mid: { x: leftW, y: 0, w: W - leftW - rightW, h: height },
     };
@@ -174,7 +194,12 @@ function computeLayout(W: number): Layout {
   const axisR = y + 8;
   const uyR = axisR + 42;
   const height = uyR + uh + pad + 2;
-  const unitsData = (uy: number) => ({ x: pad + 96, y: uy + 10, w: W - 2 * pad - 106, h: uh - 20 });
+  const unitsData = (uy: number) => ({
+    x: pad + 96,
+    y: uy + 10,
+    w: W - 2 * pad - 106,
+    h: uh - 20,
+  });
   return {
     wide,
     width: W,
@@ -186,7 +211,10 @@ function computeLayout(W: number): Layout {
     lanesR,
     axisL,
     axisR,
-    unitsL: { lane: { x: pad, y: uyL, w: W - 2 * pad, h: uh }, data: unitsData(uyL) },
+    unitsL: {
+      lane: { x: pad, y: uyL, w: W - 2 * pad, h: uh },
+      data: unitsData(uyL),
+    },
     unitsR: {
       lane: { x: pad, y: uyR, w: W - 2 * pad, h: uh },
       data: { x: pad + 14, y: uyR + 10, w: W - 2 * pad - 28, h: uh - 20 },
@@ -233,7 +261,8 @@ function makeTargets(rec: ReachRecording): Win[] {
   const nice = { s: trial.start - 0.3, len: trial.end - trial.start + 0.6 };
   let best = 0;
   for (let i = 0; i < fwd.length; i++) {
-    if (Math.abs(cycle[i].s - nice.s) < Math.abs(cycle[best].s - nice.s)) best = i;
+    if (Math.abs(cycle[i].s - nice.s) < Math.abs(cycle[best].s - nice.s))
+      best = i;
   }
   cycle[best] = nice;
   return [...cycle.slice(best), ...cycle.slice(0, best)];
@@ -310,11 +339,29 @@ function laneContent(
     return (
       <g fill="none" strokeWidth={1.4} strokeLinejoin="round">
         <path
-          d={tracePath(rec.handVel[1], rec.handRate, t0, t1, data.x, data.w, mid, amp)}
+          d={tracePath(
+            rec.handVel[1],
+            rec.handRate,
+            t0,
+            t1,
+            data.x,
+            data.w,
+            mid,
+            amp,
+          )}
           stroke={TRACE_2}
         />
         <path
-          d={tracePath(rec.handVel[0], rec.handRate, t0, t1, data.x, data.w, mid, amp)}
+          d={tracePath(
+            rec.handVel[0],
+            rec.handRate,
+            t0,
+            t1,
+            data.x,
+            data.w,
+            mid,
+            amp,
+          )}
           stroke={TRACE}
         />
       </g>
@@ -348,13 +395,23 @@ function laneContent(
     const r = 3;
     const d = [
       cutL ? `M${xa} ${y}` : `M${xa + r} ${y}`,
-      cutR ? `L${xb} ${y}` : `L${xb - r} ${y}Q${xb} ${y} ${xb} ${y + r}L${xb} ${y + h - r}Q${xb} ${y + h} ${xb - r} ${y + h}`,
+      cutR
+        ? `L${xb} ${y}`
+        : `L${xb - r} ${y}Q${xb} ${y} ${xb} ${y + r}L${xb} ${y + h - r}Q${xb} ${y + h} ${xb - r} ${y + h}`,
       cutR ? `M${xb} ${y + h}` : "",
-      cutL ? `L${xa} ${y + h}` : `L${xa + r} ${y + h}Q${xa} ${y + h} ${xa} ${y + h - r}L${xa} ${y + r}Q${xa} ${y} ${xa + r} ${y}`,
+      cutL
+        ? `L${xa} ${y + h}`
+        : `L${xa + r} ${y + h}Q${xa} ${y + h} ${xa} ${y + h - r}L${xa} ${y + r}Q${xa} ${y} ${xa + r} ${y}`,
     ].join("");
     return (
       <g key={i}>
-        <rect x={xa} y={y} width={Math.max(0, xb - xa)} height={h} fill={TRIAL_FILL} />
+        <rect
+          x={xa}
+          y={y}
+          width={Math.max(0, xb - xa)}
+          height={h}
+          fill={TRIAL_FILL}
+        />
         <path d={d} fill="none" stroke={TRIAL_LINE} strokeWidth={1.2} />
       </g>
     );
@@ -445,7 +502,15 @@ function LaneLabel({
   );
 }
 
-function UnitsTable({ units, labels, wide }: { units: Lane; labels: boolean; wide: boolean }) {
+function UnitsTable({
+  units,
+  labels,
+  wide,
+}: {
+  units: Lane;
+  labels: boolean;
+  wide: boolean;
+}) {
   const { lane, data } = units;
   const cols = [0, 0.36, 0.68].map((f) => data.x + f * data.w);
   const fs = wide ? 11.5 : 11;
@@ -454,13 +519,32 @@ function UnitsTable({ units, labels, wide }: { units: Lane; labels: boolean; wid
       <LaneFrame lane={lane} type="arraydict" />
       {labels && (
         <g>
-          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 23} fontFamily={MONO} fontSize={wide ? 15 : 12.5} fontWeight={700} fill={INK}>
+          <text
+            x={lane.x + (wide ? 14 : 10)}
+            y={lane.y + 23}
+            fontFamily={MONO}
+            fontSize={wide ? 15 : 12.5}
+            fontWeight={700}
+            fill={INK}
+          >
             units
           </text>
-          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 39} fontFamily={MONO} fontSize={11} fill={TYPES.arraydict.ink}>
+          <text
+            x={lane.x + (wide ? 14 : 10)}
+            y={lane.y + 39}
+            fontFamily={MONO}
+            fontSize={11}
+            fill={TYPES.arraydict.ink}
+          >
             ArrayDict
           </text>
-          <text x={lane.x + (wide ? 14 : 10)} y={lane.y + 55} fontFamily={SANS} fontSize={11} fill={MUTE}>
+          <text
+            x={lane.x + (wide ? 14 : 10)}
+            y={lane.y + 55}
+            fontFamily={SANS}
+            fontSize={11}
+            fill={MUTE}
+          >
             (no time axis)
           </text>
         </g>
@@ -471,7 +555,12 @@ function UnitsTable({ units, labels, wide }: { units: Lane; labels: boolean; wid
             {h}
           </text>
         ))}
-        <path d={`M${data.x} ${crisp(data.y + 18)}H${data.x + data.w}`} stroke={TYPES.arraydict.ink} strokeOpacity={0.5} strokeWidth={1} />
+        <path
+          d={`M${data.x} ${crisp(data.y + 18)}H${data.x + data.w}`}
+          stroke={TYPES.arraydict.ink}
+          strokeOpacity={0.5}
+          strokeWidth={1}
+        />
         {UNITS_ROWS.map((row, r) =>
           row.map((v, i) => (
             <text key={`${r}-${i}`} x={cols[i]} y={data.y + 31 + r * 14}>
@@ -487,11 +576,16 @@ function UnitsTable({ units, labels, wide }: { units: Lane; labels: boolean; wid
   );
 }
 
-function Arrowhead({ x, y, dir }: { x: number; y: number; dir: "right" | "down" }) {
-  const d =
-    dir === "right"
-      ? `M${x} ${y}l-9 -4.5v9z`
-      : `M${x} ${y}l-4.5 -9h9z`;
+function Arrowhead({
+  x,
+  y,
+  dir,
+}: {
+  x: number;
+  y: number;
+  dir: "right" | "down";
+}) {
+  const d = dir === "right" ? `M${x} ${y}l-9 -4.5v9z` : `M${x} ${y}l-4.5 -9h9z`;
   return <path d={d} fill={INK} />;
 }
 
@@ -508,10 +602,32 @@ const RecordingSide = memo(function RecordingSide({
   const ax = L.axisL;
   return (
     <g>
-      <rect x={L.left.x} y={L.left.y} width={L.left.w} height={L.left.h} rx={14} fill={BOX} stroke={INK} strokeWidth={2} />
-      <text x={L.pad + (L.wide ? 6 : 4)} y={L.wide ? 36 : 31} fontFamily={MONO} fontSize={L.wide ? 26 : 21} fontWeight={700} fill={INK}>
+      <rect
+        x={L.left.x}
+        y={L.left.y}
+        width={L.left.w}
+        height={L.left.h}
+        rx={14}
+        fill={BOX}
+        stroke={INK}
+        strokeWidth={2}
+      />
+      <text
+        x={L.pad + (L.wide ? 6 : 4)}
+        y={L.wide ? 36 : 31}
+        fontFamily={MONO}
+        fontSize={L.wide ? 26 : 21}
+        fontWeight={700}
+        fill={INK}
+      >
         Data
-        <tspan dx={14} fontFamily={SANS} fontSize={L.wide ? 14 : 12.5} fontWeight={400} fill={MUTE}>
+        <tspan
+          dx={14}
+          fontFamily={SANS}
+          fontSize={L.wide ? 14 : 12.5}
+          fontWeight={400}
+          fill={MUTE}
+        >
           one recording, stored once (HDF5)
         </tspan>
       </text>
@@ -533,16 +649,28 @@ const RecordingSide = memo(function RecordingSide({
             time
           </text>
         )}
-        <path d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 10}`} stroke={INK} strokeWidth={1.2} />
+        <path
+          d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 10}`}
+          stroke={INK}
+          strokeWidth={1.2}
+        />
         <Arrowhead x={data0.x + data0.w + 16} y={crisp(ax)} dir="right" />
         <path
-          d={Array.from({ length: DURATION + 1 }, (_, s) => `M${crisp(data0.x + s * sx)} ${ax}v4`).join("")}
+          d={Array.from(
+            { length: DURATION + 1 },
+            (_, s) => `M${crisp(data0.x + s * sx)} ${ax}v4`,
+          ).join("")}
           stroke={INK}
           strokeWidth={1}
           shapeRendering="crispEdges"
         />
         {Array.from({ length: DURATION / 2 + 1 }, (_, k) => (
-          <text key={k} x={data0.x + 2 * k * sx} y={ax + 16} textAnchor="middle">
+          <text
+            key={k}
+            x={data0.x + 2 * k * sx}
+            y={ax + 16}
+            textAnchor="middle"
+          >
             {k === DURATION / 2 ? "12 s" : 2 * k}
           </text>
         ))}
@@ -565,15 +693,45 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
     const uy = L.unitsL.lane.y + L.unitsL.lane.h / 2 + 4;
     return (
       <g>
-        <text x={cx} y={ay - 12} textAnchor="middle" fontFamily={MONO} fontSize={12.5} fontWeight={700} fill={INK}>
+        <text
+          x={cx}
+          y={ay - 12}
+          textAnchor="middle"
+          fontFamily={MONO}
+          fontSize={12.5}
+          fontWeight={700}
+          fill={INK}
+        >
           data.slice(t_start, t_end)
         </text>
-        <path d={`M${x0} ${crisp(ay)}H${x1 - 8}`} stroke={INK} strokeWidth={2} />
+        <path
+          d={`M${x0} ${crisp(ay)}H${x1 - 8}`}
+          stroke={INK}
+          strokeWidth={2}
+        />
         <Arrowhead x={x1} y={crisp(ay)} dir="right" />
-        <text x={cx} y={ay + 22} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={MUTE} className="tnum" style={{ whiteSpace: "pre" }}>
+        <text
+          x={cx}
+          y={ay + 22}
+          textAnchor="middle"
+          fontFamily={MONO}
+          fontSize={11.5}
+          fill={MUTE}
+          className="tnum"
+          style={{ whiteSpace: "pre" }}
+        >
           {`t_start = ${t0.padStart(5)} s`}
         </text>
-        <text x={cx} y={ay + 37} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={MUTE} className="tnum" style={{ whiteSpace: "pre" }}>
+        <text
+          x={cx}
+          y={ay + 37}
+          textAnchor="middle"
+          fontFamily={MONO}
+          fontSize={11.5}
+          fill={MUTE}
+          className="tnum"
+          style={{ whiteSpace: "pre" }}
+        >
           {`t_end   = ${t1.padStart(5)} s`}
         </text>
         <g fontFamily={SANS} textAnchor="middle">
@@ -596,7 +754,12 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
             Static data carries over unchanged
           </text>
         </g>
-        <path d={`M${x0} ${crisp(uy)}H${x1 - 8}`} stroke={MUTE} strokeWidth={1.5} strokeDasharray="5 4" />
+        <path
+          d={`M${x0} ${crisp(uy)}H${x1 - 8}`}
+          stroke={MUTE}
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
+        />
         <path d={`M${x1} ${crisp(uy)}l-9 -4.5v9z`} fill={MUTE} />
       </g>
     );
@@ -605,18 +768,42 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
   const ax = 30;
   return (
     <g>
-      <path d={`M${crisp(ax)} ${y + 8}V${y + h - 16}`} stroke={INK} strokeWidth={2} />
+      <path
+        d={`M${crisp(ax)} ${y + 8}V${y + h - 16}`}
+        stroke={INK}
+        strokeWidth={2}
+      />
       <Arrowhead x={crisp(ax)} y={y + h - 7} dir="down" />
-      <text x={ax + 22} y={y + 28} fontFamily={MONO} fontSize={12.5} fontWeight={700} fill={INK}>
+      <text
+        x={ax + 22}
+        y={y + 28}
+        fontFamily={MONO}
+        fontSize={12.5}
+        fontWeight={700}
+        fill={INK}
+      >
         data.slice(t_start, t_end)
       </text>
-      <text x={ax + 22} y={y + 47} fontFamily={MONO} fontSize={11} fill={MUTE} className="tnum">
+      <text
+        x={ax + 22}
+        y={y + 47}
+        fontFamily={MONO}
+        fontSize={11}
+        fill={MUTE}
+        className="tnum"
+      >
         t_start = {t0} s, t_end = {t1} s
       </text>
       <text x={ax + 22} y={y + 72} fontFamily={SANS} fontSize={13} fill={INK}>
         All fields cropped to the same window.
       </text>
-      <text x={ax + 22} y={y + 90} fontFamily={SANS} fontSize={12.5} fill={MUTE}>
+      <text
+        x={ax + 22}
+        y={y + 90}
+        fontFamily={SANS}
+        fontSize={12.5}
+        fill={MUTE}
+      >
         Read lazily, only for the fields you access.
       </text>
     </g>
@@ -624,7 +811,15 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
 }
 
 /** The sliced view: recomputed from the recording for the current window. */
-function SlicedSide({ L, rec, win }: { L: Layout; rec: ReachRecording; win: Win }) {
+function SlicedSide({
+  L,
+  rec,
+  win,
+}: {
+  L: Layout;
+  rec: ReachRecording;
+  win: Win;
+}) {
   const t0 = win.s;
   const t1 = win.s + win.len;
   const len = win.len;
@@ -634,7 +829,16 @@ function SlicedSide({ L, rec, win }: { L: Layout; rec: ReachRecording; win: Win 
   const ticks = Math.floor(len / 0.5 + 1e-6);
   return (
     <g>
-      <rect x={L.right.x} y={L.right.y} width={L.right.w} height={L.right.h} rx={14} fill={BOX} stroke={INK} strokeWidth={2} />
+      <rect
+        x={L.right.x}
+        y={L.right.y}
+        width={L.right.w}
+        height={L.right.h}
+        rx={14}
+        fill={BOX}
+        stroke={INK}
+        strokeWidth={2}
+      />
       <text
         x={L.right.x + L.pad + (L.wide ? 5 : 3)}
         y={L.right.y + (L.wide ? 35 : 30)}
@@ -644,7 +848,13 @@ function SlicedSide({ L, rec, win }: { L: Layout; rec: ReachRecording; win: Win 
         fill={INK}
       >
         Data
-        <tspan dx={14} fontFamily={SANS} fontSize={L.wide ? 14 : 12.5} fontWeight={400} fill={MUTE}>
+        <tspan
+          dx={14}
+          fontFamily={SANS}
+          fontSize={L.wide ? 14 : 12.5}
+          fontWeight={400}
+          fill={MUTE}
+        >
           sliced view
         </tspan>
       </text>
@@ -663,10 +873,19 @@ function SlicedSide({ L, rec, win }: { L: Layout; rec: ReachRecording; win: Win 
         );
       })}
       <g fontFamily={MONO} fontSize={10.5} fill={MUTE} className="tnum">
-        <path d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 8}`} stroke={INK} strokeWidth={1.2} />
+        <path
+          d={`M${data0.x} ${crisp(ax)}H${data0.x + data0.w + 8}`}
+          stroke={INK}
+          strokeWidth={1.2}
+        />
         <Arrowhead x={data0.x + data0.w + 14} y={crisp(ax)} dir="right" />
         <path
-          d={Array.from({ length: ticks + 1 }, (_, k) => `M${crisp(data0.x + k * 0.5 * sx)} ${ax}v4`).join("") + `M${crisp(data0.x)} ${ax - 5}v9`}
+          d={
+            Array.from(
+              { length: ticks + 1 },
+              (_, k) => `M${crisp(data0.x + k * 0.5 * sx)} ${ax}v4`,
+            ).join("") + `M${crisp(data0.x)} ${ax - 5}v9`
+          }
           stroke={INK}
           strokeWidth={1}
           shapeRendering="crispEdges"
@@ -704,7 +923,16 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
         fillOpacity={WINDOW_TINT_ALPHA}
         style={{ mixBlendMode: "multiply" }}
       />
-      <rect x={x0} y={top} width={x1 - x0} height={bottom - top} fill="none" stroke={INK} strokeWidth={1.5} strokeDasharray="5 4" />
+      <rect
+        x={x0}
+        y={top}
+        width={x1 - x0}
+        height={bottom - top}
+        fill="none"
+        stroke={INK}
+        strokeWidth={1.5}
+        strokeDasharray="5 4"
+      />
       <g fontFamily={MONO} fontSize={11.5} fill={INK}>
         <text x={lx0} y={L.axisL + 32} textAnchor="middle">
           t_start
@@ -721,7 +949,9 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
 
 function DataFormatFigure() {
   const [sizeRef, width] = useElementWidth<HTMLDivElement>();
-  const [viewRef, animate] = useShouldAnimate<HTMLDivElement>({ threshold: 0.05 });
+  const [viewRef, animate] = useShouldAnimate<HTMLDivElement>({
+    threshold: 0.05,
+  });
   const rec = useMemo(
     () => makeReachRecording(4, DURATION, NUM_UNITS, 2, LFP_RATE),
     [],

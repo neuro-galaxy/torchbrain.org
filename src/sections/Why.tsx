@@ -17,8 +17,8 @@ const DEMANDS = [
     title: "Flexible",
     body: (
       <>
-        Changing the window length, the input representation or the model
-        should not mean reprocessing the data or rewriting the training code.
+        Changing the window length, the input representation or the model should
+        not mean reprocessing the data or rewriting the training code.
       </>
     ),
   },
@@ -27,9 +27,9 @@ const DEMANDS = [
     title: "PyTorch-native",
     body: (
       <>
-        Datasets and samplers follow PyTorch's interfaces, so they plug into
-        the standard <C>DataLoader</C>, with its worker processes, prefetching
-        and pinned memory.
+        Datasets and samplers follow PyTorch's interfaces, so they plug into the
+        standard <C>DataLoader</C>, with its worker processes, prefetching and
+        pinned memory.
       </>
     ),
   },

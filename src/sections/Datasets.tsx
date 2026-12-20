@@ -32,10 +32,10 @@ function Datasets() {
         <p>
           Each pipeline builds a manifest of the raw files, downloads them and
           converts them to the TorchBrain format. The <C>brainsets</C> command
-          runs it in an isolated, temporary environment built with{" "}
-          <C>uv</C> from dependencies pinned in the pipeline file, so
-          dataset-specific requirements stay out of your environment. Each
-          brainset comes with a ready <C>Dataset</C> class.
+          runs it in an isolated, temporary environment built with <C>uv</C>{" "}
+          from dependencies pinned in the pipeline file, so dataset-specific
+          requirements stay out of your environment. Each brainset comes with a
+          ready <C>Dataset</C> class.
         </p>
       </SectionHead>
 
@@ -61,7 +61,8 @@ function Datasets() {
         </thead>
         <tbody>
           {BRAINSETS.map((b, i) => {
-            const groupStart = i > 0 && BRAINSETS[i - 1].modality !== b.modality;
+            const groupStart =
+              i > 0 && BRAINSETS[i - 1].modality !== b.modality;
             return (
               <tr
                 key={b.id}
@@ -74,10 +75,15 @@ function Datasets() {
                     {b.modality}
                   </span>
                 </td>
-                <td className="py-2 pr-4 font-mono text-[12.5px] text-mute">{b.cls}</td>
+                <td className="py-2 pr-4 font-mono text-[12.5px] text-mute">
+                  {b.cls}
+                </td>
                 <td className="py-2 pr-4">{b.benchmark ?? ""}</td>
                 <td className="py-2 whitespace-nowrap">
-                  <a className="prose-link text-mute hover:text-ink" href={b.source.href}>
+                  <a
+                    className="prose-link text-mute hover:text-ink"
+                    href={b.source.href}
+                  >
                     {b.source.label}
                   </a>
                 </td>
@@ -103,7 +109,9 @@ function Datasets() {
                 </a>
               </span>
             </div>
-            <div className="mt-0.5 font-mono text-[12px] text-mute">{b.cls}</div>
+            <div className="mt-0.5 font-mono text-[12px] text-mute">
+              {b.cls}
+            </div>
           </li>
         ))}
       </ul>
