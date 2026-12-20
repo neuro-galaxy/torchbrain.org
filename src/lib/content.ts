@@ -191,6 +191,66 @@ export const PERICH_SESSIONS = [
   "t_20130910_random_target_reaching",
 ];
 
+// Session ids of odoherty_sabes_nonhuman_2017: the stems of the 47 .mat files
+// in Zenodo record 3854034, which its pipeline uses as session ids.
+export const ODOHERTY_SESSIONS = [
+  "indy_20160407_02",
+  "indy_20160411_01",
+  "indy_20160411_02",
+  "indy_20160418_01",
+  "indy_20160419_01",
+  "indy_20160420_01",
+  "indy_20160426_01",
+  "indy_20160622_01",
+  "indy_20160624_03",
+  "indy_20160627_01",
+  "indy_20160630_01",
+  "indy_20160915_01",
+  "indy_20160916_01",
+  "indy_20160921_01",
+  "indy_20160927_04",
+  "indy_20160927_06",
+  "indy_20160930_02",
+  "indy_20160930_05",
+  "indy_20161005_06",
+  "indy_20161006_02",
+  "indy_20161007_02",
+  "indy_20161011_03",
+  "indy_20161013_03",
+  "indy_20161014_04",
+  "indy_20161017_02",
+  "indy_20161024_03",
+  "indy_20161025_04",
+  "indy_20161026_03",
+  "indy_20161027_03",
+  "indy_20161206_02",
+  "indy_20161207_02",
+  "indy_20161212_02",
+  "indy_20161220_02",
+  "indy_20170123_02",
+  "indy_20170124_01",
+  "indy_20170127_03",
+  "indy_20170131_02",
+  "loco_20170210_03",
+  "loco_20170213_02",
+  "loco_20170214_02",
+  "loco_20170215_02",
+  "loco_20170216_02",
+  "loco_20170217_02",
+  "loco_20170227_04",
+  "loco_20170228_02",
+  "loco_20170301_05",
+  "loco_20170302_02",
+];
+
+// Churchland session ids that appear in torch_brain (the pipeline names each
+// session "<subject>_<date>_maze"; jenkins_20090912 is used in its CI).
+export const CHURCHLAND_SESSIONS = [
+  "jenkins_20090912_maze",
+  "nitschke_20090910_maze",
+  "nitschke_20090920_maze",
+];
+
 /* -------------------------------------------------------------------------- */
 /* Research built with torch_brain                                            */
 /* -------------------------------------------------------------------------- */

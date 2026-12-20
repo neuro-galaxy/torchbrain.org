@@ -18,7 +18,7 @@ export const FIELDS: FieldInfo[] = [
     key: "spikes",
     name: "spikes",
     type: "IrregularTimeSeries",
-    detail: "36 units",
+    detail: "24 units",
     color: INK.irregular,
   },
   {
@@ -74,22 +74,13 @@ export function drawField(
   t0: number,
   t1: number,
   alpha = 1,
+  tickW = 1,
 ) {
   const sx = (t: number) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
   const { y, h } = lane;
 
   if (lane.key === "spikes") {
-    const pitch = h / rec.numUnits;
-    const tick = Math.max(1, pitch - 0.6);
-    ctx.fillStyle = rgba(INK.irregular, 0.95 * alpha);
-    const d = Math.min(2, window.devicePixelRatio || 1);
-    const tw = Math.max(1 / d, Math.min(1, (x1 - x0) / (t1 - t0) / 400));
-    const i0 = lowerBound(rec.spikeTimes, t0);
-    const i1 = lowerBound(rec.spikeTimes, t1);
-    for (let i = i0; i < i1; i++) {
-      const x = snap(sx(rec.spikeTimes[i]));
-      ctx.fillRect(x, y + rec.spikeUnits[i] * pitch, tw, tick);
-    }
+    drawRaster(ctx, rec, lane, sx, t0, t1, alpha, tickW);
     return;
   }
 
@@ -131,6 +122,35 @@ export function drawField(
   }
 }
 
+/**
+ * A spike raster: one row per unit on an integer pixel pitch, one crisp
+ * vertical tick per spike, snapped to the device pixel grid.
+ */
+export function drawRaster(
+  ctx: CanvasRenderingContext2D,
+  rec: ReachRecording,
+  lane: LaneBox,
+  sx: (t: number) => number,
+  t0: number,
+  t1: number,
+  alpha = 1,
+  tickW = 1,
+  color = INK.irregular,
+) {
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  const pitch = Math.max(1, Math.floor(lane.h / rec.numUnits));
+  const tickH = pitch >= 3 ? pitch - 1 : pitch;
+  const y0 = Math.round(lane.y);
+  const w = Math.max(1, Math.round(tickW * d)) / d;
+  ctx.fillStyle = rgba(color, alpha);
+  const i0 = lowerBound(rec.spikeTimes, t0);
+  const i1 = lowerBound(rec.spikeTimes, t1);
+  for (let i = i0; i < i1; i++) {
+    const x = Math.round(sx(rec.spikeTimes[i]) * d) / d;
+    ctx.fillRect(x, y0 + rec.spikeUnits[i] * pitch, w, tickH);
+  }
+}
+
 /** Field labels in a left column: name, then its type in the type's color. */
 export function drawFieldLabel(
   ctx: CanvasRenderingContext2D,
@@ -143,11 +163,11 @@ export function drawFieldLabel(
     text(ctx, info.name, x, lane.y + lane.h / 2 + 4, INK.text, 11);
     return;
   }
-  const top = lane.y + Math.min(14, lane.h / 2 + 4);
-  text(ctx, info.name, x, top, INK.text, 12.5);
+  // name, type and detail on a 14px baseline grid from the lane's top
+  const top = Math.round(lane.y) + 10;
+  text(ctx, info.name, x, top, INK.text, 12.5, "left", 500);
   text(ctx, info.type, x, top + 15, info.color, 10.5);
-  if (info.detail && lane.h >= 34)
-    text(ctx, info.detail, x, top + 29, INK.muted, 10.5);
+  if (info.detail) text(ctx, info.detail, x, top + 29, INK.muted, 10.5);
 }
 
 /** A dashed vertical edge. */

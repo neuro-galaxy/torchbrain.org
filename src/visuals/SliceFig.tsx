@@ -42,8 +42,8 @@ export function SliceFig() {
       const top = layoutLanes(
         26,
         compact
-          ? { spikes: 44, lfp: 22, cursor: 18, trials: 8 }
-          : { spikes: 54, lfp: 28, cursor: 22, trials: 9 },
+          ? { spikes: 48, lfp: 20, cursor: 18, trials: 8 }
+          : { spikes: 72, lfp: 24, cursor: 20, trials: 8 },
         compact ? 6 : 8,
       );
       top.forEach((lane, i) => {
@@ -91,21 +91,31 @@ export function SliceFig() {
       const lanes = layoutLanes(
         sliceTop,
         compact
-          ? { spikes: 60, lfp: 18, cursor: 18, trials: 16 }
-          : { spikes: 72, lfp: 22, cursor: 22, trials: 18 },
-        compact ? 8 : 10,
+          ? { spikes: 96, lfp: 16, cursor: 16, trials: 16 }
+          : { spikes: 120, lfp: 20, cursor: 20, trials: 18 },
+        compact ? 7 : 9,
       );
       const recSlice = (lane: LaneBox) => {
         ctx.save();
         ctx.beginPath();
         ctx.rect(x0, lane.y - 1, x1 - x0, lane.h + 2);
         ctx.clip();
-        drawField(ctx, rec, lane, x0, x1, a, b);
+        drawField(ctx, rec, lane, x0, x1, a, b, 1, 1.5);
         ctx.restore();
       };
       lanes.forEach((lane, i) => {
         const info = FIELDS[i];
         if (lane.key === "spikes") {
+          // faint unit rows under the ticks
+          const pitch = Math.floor(lane.h / rec.numUnits);
+          for (let u = 0; u < rec.numUnits; u++)
+            hline(
+              ctx,
+              x0,
+              x1,
+              lane.y + u * pitch + pitch - 1,
+              rgba(INK.text, 0.05),
+            );
           recSlice(lane);
           text(ctx, info.name, 0, lane.y + 13, INK.text, 11.5);
           text(ctx, "read", 0, lane.y + 28, info.color, 10.5);
@@ -123,7 +133,10 @@ export function SliceFig() {
         }
       });
       const sliceEnd = lanes[3].y + lanes[3].h;
-      timeAxis(ctx, x0, x1, sliceEnd + 8, 0, 1, 0.2, { decimals: 1 });
+      timeAxis(ctx, x0, x1, sliceEnd + 8, 0, 1, 0.2, {
+        decimals: 1,
+        minor: 0.05,
+      });
 
       // What was read, by index range.
       const i0 = lowerBound(rec.spikeTimes, a);
@@ -152,7 +165,7 @@ export function SliceFig() {
 
   return (
     <Plot
-      height={compact ? 408 : 474}
+      height={compact ? 436 : 524}
       draw={draw}
       staticTime={0}
       label="A one-second window slides over a recording. data.slice crops every field to it; only the spike timestamps and unit indices inside the window are read from disk, the other fields are not read."

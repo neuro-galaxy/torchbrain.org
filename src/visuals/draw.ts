@@ -4,6 +4,7 @@
 export const INK = {
   bg: "#12110f",
   text: "#ebe6dc",
+  text2: "#c4bdb1",
   muted: "#9d968a",
   faint: "#6a645b",
   hair: "rgba(235, 230, 220, 0.16)",
@@ -117,10 +118,17 @@ export function timeAxis(
   t0: number,
   t1: number,
   step: number,
-  opts: { decimals?: number } = {},
+  opts: { decimals?: number; minor?: number } = {},
 ) {
-  const { decimals = 0 } = opts;
+  const { decimals = 0, minor } = opts;
   hline(ctx, x0, x1, y, INK.hairStrong);
+  if (minor) {
+    const m0 = Math.ceil(t0 / minor - 1e-9) * minor;
+    for (let t = m0; t <= t1 + 1e-9; t += minor) {
+      const x = x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
+      vline(ctx, x, y, y + 2.5, INK.hair);
+    }
+  }
   ctx.font = font(10.5);
   const labels: { x: number; w: number; s: string }[] = [];
   const first = Math.ceil(t0 / step - 1e-9) * step;

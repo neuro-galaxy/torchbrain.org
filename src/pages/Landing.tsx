@@ -5,6 +5,7 @@ import { isLit, rangesLabel, type StationLines } from "../script/script";
 import { useScriptSync, type Lighting } from "../script/useScriptSync";
 import { useStationSnap } from "../script/useStationSnap";
 import { BatchFig } from "../visuals/BatchFig";
+import { HeroStrip } from "../visuals/HeroStrip";
 import { LoopFig } from "../visuals/LoopFig";
 import { PrepareFig } from "../visuals/PrepareFig";
 import { RecordingFig } from "../visuals/RecordingFig";
@@ -139,38 +140,12 @@ const STATIONS: Station[] = [
       <>
         The loader is a standard <C>torch.utils.data.DataLoader</C>, so workers,
         prefetching and pinned memory work as usual, and <C>model</C> is any{" "}
-        <C>nn.Module</C>. If you want a head start, TorchBrain also ships layers
-        and models built for this kind of input.
+        <C>nn.Module</C>: your own, or one built from TorchBrain's layers.
       </>
     ),
-    figure: (
-      <>
-        <LoopFig />
-        <ModelSide />
-      </>
-    ),
+    figure: <LoopFig />,
   },
 ];
-
-function ModelSide() {
-  return (
-    <dl className="api">
-      <div>
-        <dt>torch_brain.nn</dt>
-        <dd>
-          <C>RotaryCrossAttention</C>, <C>RotarySelfAttention</C>,{" "}
-          <C>InfiniteVocabEmbedding</C>, <C>RotaryTimeEmbedding</C>
-        </dd>
-      </div>
-      <div>
-        <dt>torch_brain.models</dt>
-        <dd>
-          <C>POYO</C>
-        </dd>
-      </div>
-    </dl>
-  );
-}
 
 function Research() {
   return (
@@ -266,6 +241,9 @@ function Hero() {
         </a>
         <a href={LINKS.github}>GitHub</a>
         {PAPER_URL && <a href={PAPER_URL}>Paper</a>}
+      </div>
+      <div className="hero-strip">
+        <HeroStrip />
       </div>
     </div>
   );

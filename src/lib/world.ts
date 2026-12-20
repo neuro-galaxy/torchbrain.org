@@ -2,7 +2,11 @@
 // session from "perich", plus the recordings of the three datasets that
 // train.py nests together. Synthetic data, for illustration only.
 
-import { PERICH_SESSIONS } from "./content";
+import {
+  CHURCHLAND_SESSIONS,
+  ODOHERTY_SESSIONS,
+  PERICH_SESSIONS,
+} from "./content";
 import { mulberry32, uniform } from "./random";
 import {
   makeReachRecording,
@@ -18,7 +22,7 @@ function once<T>(f: () => T): () => T {
 
 /** The recording shown in stations 2 and 3 (and the first sampler lane). */
 export const recording = once<ReachRecording>(() =>
-  makeReachRecording(20131003, 60, 36, 2),
+  makeReachRecording(20131003, 60, 24, 2),
 );
 
 export const RECORDING_ID = "perich/c_20131003_center_out_reaching";
@@ -27,47 +31,61 @@ export const RECORDING_ID = "perich/c_20131003_center_out_reaching";
 /* The three datasets of train.py, as NestedDataset sees them                 */
 /* -------------------------------------------------------------------------- */
 
+export interface WallRecording {
+  length: number; // fraction of the column width (illustrative)
+  ticks: Float32Array; // spike positions along the band, in [0, 1)
+}
+
 export interface WallGroup {
   name: string; // key in the `datasets` dict
   cls: string;
   count: number; // sessions in the dataset (from its docstring)
-  lengths: number[]; // relative recording lengths, synthetic
-  // a few real recording ids, at (made-up) positions in the group
+  recordings: WallRecording[];
+  // real recording ids, at their position in the group where known
   known: { index: number; id: string }[];
 }
 
+function wallRecordings(n: number, seed: number, lo: number, hi: number) {
+  const rng = mulberry32(seed);
+  return Array.from({ length: n }, () => {
+    const length = uniform(rng, lo, hi);
+    const density = uniform(rng, 0.12, 0.4); // ticks per px at full width
+    const k = Math.round(density * 240 * length);
+    const ticks = Float32Array.from({ length: k }, () => rng()).sort();
+    return { length, ticks };
+  });
+}
+
 export const WALL = once<WallGroup[]>(() => {
-  const rng = mulberry32(168);
-  const lengths = (n: number, lo: number, hi: number) =>
-    Array.from({ length: n }, () => uniform(rng, lo, hi));
   // `dataset.recording_ids` is sorted, so the groups come out in this order.
   return [
     {
       name: "churchland",
       cls: "ChurchlandShenoyNeural2012",
       count: 10,
-      lengths: lengths(10, 0.55, 1),
+      recordings: wallRecordings(10, 1, 0.6, 1),
+      // positions of these three among the ten are not known; any will do
       known: [
-        { index: 1, id: "jenkins_20090912_maze" },
-        { index: 5, id: "nitschke_20090910_maze" },
-        { index: 7, id: "nitschke_20090920_maze" },
+        { index: 0, id: CHURCHLAND_SESSIONS[0] },
+        { index: 5, id: CHURCHLAND_SESSIONS[1] },
+        { index: 6, id: CHURCHLAND_SESSIONS[2] },
       ],
     },
     {
       name: "odoherty",
       cls: "OdohertySabesNonhuman2017",
-      count: 47,
-      lengths: lengths(47, 0.2, 0.7),
-      known: [
-        { index: 0, id: "indy_20160407_02" },
-        { index: 36, id: "loco_20170210_03" },
-      ],
+      count: ODOHERTY_SESSIONS.length,
+      recordings: wallRecordings(ODOHERTY_SESSIONS.length, 2, 0.3, 0.75),
+      known: [0, 14, 29, 37, 44].map((index) => ({
+        index,
+        id: ODOHERTY_SESSIONS[index],
+      })),
     },
     {
       name: "perich",
       cls: "PerichMillerPopulation2018",
-      count: 111,
-      lengths: lengths(111, 0.25, 0.85),
+      count: PERICH_SESSIONS.length,
+      recordings: wallRecordings(PERICH_SESSIONS.length, 3, 0.3, 0.9),
       known: [0, 23, 41, 77, 96].map((index) => ({
         index,
         id: PERICH_SESSIONS[index],

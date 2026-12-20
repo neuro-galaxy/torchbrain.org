@@ -10,24 +10,21 @@ const RATE = 4; // windows per second
 const PAUSE = 2.5; // seconds between epochs
 const T_MAX = 72;
 
+/** A calm raster: 8 unit rows on a 3px pitch, crisp 1px ticks. */
 function drawSpikeStrip(
   ctx: CanvasRenderingContext2D,
   lane: Lane,
-  x0: number,
   sx: (t: number) => number,
   y: number,
-  h: number,
 ) {
-  const rows = Math.min(lane.rows, 10);
-  const pitch = h / rows;
-  ctx.fillStyle = rgba(INK.irregular, 0.3);
-  for (let r = 0; r < rows; r++) {
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  ctx.fillStyle = rgba(INK.irregular, 0.24);
+  for (let r = 0; r < 8; r++) {
     const s = lane.spikes[r];
     const n = lowerBound(s, lane.duration);
     for (let i = 0; i < n; i++)
-      ctx.fillRect(snap(sx(s[i])), y + r * pitch, 1, Math.max(1, pitch - 0.8));
+      ctx.fillRect(Math.round(sx(s[i]) * d) / d, y + r * 3, 1 / d, 2);
   }
-  void x0;
 }
 
 /** Station 5: the sampler emits DatasetIndex windows from train intervals. */
@@ -87,10 +84,11 @@ export function SamplerFig() {
       const y0 = 40;
       lanes.forEach((lane, i) => {
         const y = y0 + i * LANE_H;
-        text(ctx, lane.id, 0, y, INK.text, 11.5);
-        const sy = y + 8;
+        const current = windows[n - 1]?.lane === i;
+        text(ctx, lane.id, 0, y, current ? INK.text : INK.muted, 11.5);
+        const sy = Math.round(y + 8);
         const sh = 24;
-        drawSpikeStrip(ctx, lane, x0, sx, sy, sh);
+        drawSpikeStrip(ctx, lane, sx, sy);
         const by = sy + sh + 4;
         const bh = 8;
         for (const iv of lane.train) {
@@ -129,13 +127,9 @@ export function SamplerFig() {
           const b = sx(win.end);
           const top = sy - 3;
           const hh = by + bh + 3 - top;
-          ctx.fillStyle = rgba(INK.bg, 0.55);
+          ctx.fillStyle = newest ? rgba(INK.text, 0.45) : rgba(INK.text, 0.1);
           ctx.fillRect(snap(a), top, snap(b) - snap(a), hh);
-          strokeBox(ctx, a, top, b - a, hh, rgba(INK.text, newest ? 1 : 0.5));
-          if (newest) {
-            ctx.fillStyle = rgba(INK.text, 0.28);
-            ctx.fillRect(snap(a), top, snap(b) - snap(a), hh);
-          }
+          strokeBox(ctx, a, top, b - a, hh, rgba(INK.text, newest ? 1 : 0.55));
         }
       });
       const axisY = y0 + 3 * LANE_H - 18;
@@ -159,12 +153,23 @@ export function SamplerFig() {
         const win = windows[k];
         const id = lanes[win.lane].id;
         const s = `${narrow ? "" : "DatasetIndex"}("${id}", ${win.start.toFixed(2)}, ${win.end.toFixed(2)})`;
+        const yy = ly + 22 + r * 18;
+        if (r === 0) {
+          // the newest window, marked as it is drawn on its lane
+          ctx.fillStyle = rgba(INK.text, 0.08);
+          ctx.fillRect(0, yy - 13, x1, 18);
+          ctx.fillStyle = rgba(INK.text, 0.45);
+          ctx.fillRect(4, yy - 9, 8, 10);
+          strokeBox(ctx, 4, yy - 9, 8, 10, INK.text);
+        } else {
+          strokeBox(ctx, 4, yy - 9, 8, 10, rgba(INK.text, 0.35));
+        }
         text(
           ctx,
           s,
-          0,
-          ly + 22 + r * 18,
-          rgba(INK.text, r === 0 ? 1 : 0.62 - r * 0.1),
+          20,
+          yy,
+          rgba(INK.text, r === 0 ? 1 : 0.6 - r * 0.1),
           narrow ? 10 : 11.5,
         );
       }

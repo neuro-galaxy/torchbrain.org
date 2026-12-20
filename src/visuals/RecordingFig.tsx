@@ -5,64 +5,78 @@ import { drawField, drawFieldLabel, FIELDS, layoutLanes } from "./lanes";
 import { Plot } from "./Plot";
 import { useCompact } from "./useCompact";
 
-const VIEW = 10; // seconds on screen
-const SPAN = 48; // the view plays through [0, SPAN + VIEW], then restarts
+const VIEW = 6; // seconds on screen
+const SPEED = 0.5; // playback speed
+const SPAN = 50; // the view plays through [0, SPAN + VIEW], then restarts
 
-/** Station 2: one recording as a `Data` object, played back in real time. */
+/** Lane heights; the raster is 24 units on an integer pitch. */
+function heights(compact: boolean, narrow: boolean) {
+  if (narrow) return { spikes: 24 * 4, lfp: 48, cursor: 40, trials: 14 };
+  if (compact) return { spikes: 24 * 4, lfp: 50, cursor: 42, trials: 14 };
+  return { spikes: 24 * 5, lfp: 64, cursor: 52, trials: 16 };
+}
+
+/** Station 2: one recording as a `Data` object, played back. */
 export function RecordingFig() {
   const compact = useCompact();
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, w: number, _h: number, t: number) => {
       const rec = recording();
       const narrow = w < 480;
-      const labelW = narrow ? 112 : 158;
+      const labelW = narrow ? 132 : 172;
       const x0 = labelW;
       const x1 = w - 1;
-      const t0 = t % SPAN;
+      const t0 = (t * SPEED) % SPAN;
       const t1 = t0 + VIEW;
-      const lanes = layoutLanes(
-        6,
-        compact
-          ? { spikes: 80, lfp: 42, cursor: 40, trials: 12 }
-          : { spikes: 100, lfp: 54, cursor: 44, trials: 14 },
-        compact ? 14 : 18,
-      );
+      const gap = compact || narrow ? 18 : 24;
+      const lanes = layoutLanes(4, heights(compact, narrow), gap);
       lanes.forEach((lane, i) => {
         drawField(ctx, rec, lane, x0, x1, t0, t1);
         drawFieldLabel(ctx, FIELDS[i], lane, 0, false);
       });
       const last = lanes[lanes.length - 1];
-      const axisY = last.y + last.h + 12;
-      timeAxis(ctx, x0, x1, axisY, t0, t1, narrow ? 2 : 1);
+      const axisY = last.y + last.h + 14;
+      timeAxis(ctx, x0, x1, axisY, t0, t1, narrow ? 2 : 1, {
+        minor: narrow ? 0.5 : 0.25,
+      });
 
       // units: an ArrayDict, with no time axis
-      const uy = axisY + (compact ? 40 : 44);
-      text(ctx, "units", 0, uy, INK.text, 12.5);
-      text(ctx, "ArrayDict", 0, uy + 15, INK.arraydict, 10.5);
-      text(ctx, "no time axis", 0, uy + 29, INK.muted, 10.5);
-      const cols = [x0, x0 + (narrow ? 70 : 110)];
-      text(ctx, "id", cols[0], uy, INK.muted, 10.5);
-      text(ctx, "region", cols[1], uy, INK.muted, 10.5);
-      hline(ctx, x0, Math.min(x1, x0 + 260), uy + 5, INK.hair);
+      const uy = axisY + (compact ? 50 : 58);
+      hline(ctx, 0, x1, uy - 20, INK.hair);
+      drawFieldLabel(
+        ctx,
+        {
+          key: "trials",
+          name: "units",
+          type: "ArrayDict",
+          detail: "no time axis",
+          color: INK.arraydict,
+        },
+        { key: "trials", y: uy - 10, h: 40 },
+        0,
+      );
+      const cols = [x0, x0 + (narrow ? 64 : 96)];
+      const head = ["id", "region"];
+      head.forEach((s, k) => text(ctx, s, cols[k], uy, INK.muted, 10.5));
       const rows = [
         ["u0", "M1"],
         ["u1", "PMd"],
       ];
-      rows.forEach(([id, region], k) => {
-        text(ctx, id, cols[0], uy + 20 + k * 14, INK.text, 11);
-        text(ctx, region, cols[1], uy + 20 + k * 14, INK.text, 11);
+      rows.forEach((r, k) => {
+        text(ctx, r[0], cols[0], uy + 15 + k * 14, INK.text, 11);
+        text(ctx, r[1], cols[1], uy + 15 + k * 14, INK.text, 11);
       });
-      text(ctx, "⋮", cols[0], uy + 20 + 2 * 14 - 2, INK.muted, 11);
+      text(ctx, "⋮", cols[0], uy + 15 + 2 * 14 - 2, INK.muted, 11);
     },
     [compact],
   );
 
   return (
     <Plot
-      height={compact ? 336 : 392}
+      height={(w) => (w < 480 ? 384 : compact ? 380 : 452)}
       draw={draw}
-      staticTime={3}
-      label="A recording as a Data object: a spike raster, two LFP channels, cursor velocity and trial intervals on one time axis, plus a units table."
+      staticTime={6}
+      label="A recording as a Data object: a raster of 24 units, two LFP channels, cursor velocity and trial intervals on one time axis, plus a units table."
     />
   );
 }

@@ -69,8 +69,10 @@ function Terminal() {
   const schedule = useMemo(makeSchedule, []);
   const simEnd = SIM_AT + schedule.end / SPEED;
   const loopMs = simEnd + 5000;
-  const [clock, setClock] = useState(0);
-  const clockRef = useRef(0);
+  // The first run starts with the command typed and the header printed, so
+  // the terminal is never empty when it scrolls into view; later loops type.
+  const [clock, setClock] = useState(SIM_AT);
+  const clockRef = useRef(SIM_AT);
   useInterval(
     () => {
       clockRef.current =
