@@ -85,8 +85,10 @@ export function Figure({
   caption,
   children,
   className = "",
+  wide = false,
 }: {
   n: number;
+  wide?: boolean;
   caption: ReactNode;
   children: ReactNode;
   className?: string;
@@ -94,7 +96,9 @@ export function Figure({
   return (
     <figure id={`figure-${n}`} className={`scroll-mt-20 ${className}`}>
       {children}
-      <figcaption className="mt-4 max-w-[96ch] text-[14px] leading-[1.55] text-mute">
+      <figcaption
+        className={`mt-4 text-[14px] leading-[1.55] text-mute ${wide ? "" : "max-w-[96ch]"}`}
+      >
         <CaptionLabel>Figure {n}.</CaptionLabel> {caption}
       </figcaption>
     </figure>

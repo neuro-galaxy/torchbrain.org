@@ -21,7 +21,7 @@ import {
   useElementWidth,
   useShouldAnimate,
 } from "../lib/hooks";
-import { mulberry32, uniform } from "../lib/random";
+import { mulberry32, uniform, valueNoise } from "../lib/random";
 import { makeReachRecording, type ReachRecording } from "../lib/synth";
 import {
   MONO,
@@ -169,14 +169,15 @@ function computeLayout(W: number): Layout {
   const pad = 10;
   const lanesL: Lane[] = [];
   const lanesR: Lane[] = [];
-  let y = 46;
-  for (const h of [66, 60, 56, 50]) {
-    const lane = { x: pad, y, w: W - 2 * pad, h };
+  // Labels sit on their own line above each lane, clear of the window.
+  let y = 44;
+  for (const h of [46, 40, 38, 32]) {
+    const lane = { x: pad, y: y + 18, w: W - 2 * pad, h };
     lanesL.push({
       lane,
-      data: { x: pad + 10, y: y + 27, w: lane.w - 20, h: h - 33 },
+      data: { x: pad + 10, y: lane.y + 6, w: lane.w - 20, h: h - 12 },
     });
-    y += h + 7;
+    y += 18 + h + 6;
   }
   const axisL = y + 8;
   const uyL = axisL + 42;
@@ -306,20 +307,13 @@ function laneContent(
     );
   }
   if (key === "lfp") {
-    // Over the whole recording, 1 kHz is denser than the pixels: it is drawn
-    // as an envelope, in a lighter tone so it does not read as a solid bar.
-    const dense = (t1 - t0) * rec.lfpRate > data.w * 1.25 * 4;
-    const amp = data.h / (dense ? 5 : 4.2);
+    const amp = data.h / 4.4;
     return (
-      <g
-        fill="none"
-        stroke={dense ? "#5b7ea8" : TRACE}
-        strokeWidth={dense ? 0.8 : 1}
-        strokeLinejoin="round"
-      >
+      <g fill="none" strokeLinejoin="round" strokeWidth={1.1}>
         {[0, 1].map((ch) => (
           <path
             key={ch}
+            stroke={ch ? TRACE_2 : TRACE}
             d={tracePath(
               rec.lfp[ch],
               rec.lfpRate,
@@ -327,7 +321,7 @@ function laneContent(
               t1,
               data.x,
               data.w,
-              data.y + data.h * (ch ? 0.75 : 0.25),
+              data.y + data.h * (ch ? 0.73 : 0.27),
               amp,
             )}
           />
@@ -476,20 +470,15 @@ function LaneLabel({
       </g>
     );
   }
-  // Narrow: the label sits above the data, so the window crosses it. Give it
-  // a halo in the lane's own fill to keep it legible.
+  // Narrow: the label sits on its own line above the lane.
   return (
     <text
-      x={lane.x + 10}
-      y={lane.y + 18}
+      x={lane.x + 2}
+      y={lane.y - 6}
       fontFamily={MONO}
       fontSize={12.5}
       fontWeight={700}
       fill={INK}
-      stroke={TYPES[spec.type].fill}
-      strokeWidth={5}
-      strokeLinejoin="round"
-      style={{ paintOrder: "stroke" }}
     >
       {spec.key}
       <tspan dx={8} fontSize={10.5} fontWeight={400} fill={color}>
@@ -638,7 +627,7 @@ const RecordingSide = memo(function RecordingSide({
         return (
           <g key={spec.key}>
             <LaneFrame lane={lane} type={spec.type} />
-            {L.wide && <LaneLabel lane={lane} spec={spec} wide />}
+            <LaneLabel lane={lane} spec={spec} wide={L.wide} />
             {laneContent(spec.key, rec, 0, DURATION, data)}
           </g>
         );
@@ -914,6 +903,52 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
   const bottom = L.axisL + 4;
   const lx0 = Math.min(x0, (x0 + x1) / 2 - 27);
   const lx1 = Math.max(x1, (x0 + x1) / 2 + 20);
+  const labels = (
+    <g fontFamily={MONO} fontSize={11.5} fill={INK}>
+      <text x={lx0} y={L.axisL + 32} textAnchor="middle">
+        t_start
+      </text>
+      <text x={lx1} y={L.axisL + 32} textAnchor="middle">
+        t_end
+      </text>
+    </g>
+  );
+  if (!L.wide) {
+    // On phones, the window is drawn over each lane, leaving the label lines
+    // between lanes clear.
+    const spans = L.lanesL.map(({ lane }, i) => [
+      lane.y - 3,
+      i === L.lanesL.length - 1 ? L.axisL + 4 : lane.y + lane.h + 3,
+    ]);
+    return (
+      <g>
+        {spans.map(([a, b], i) => (
+          <g key={i}>
+            <rect
+              x={x0}
+              y={a}
+              width={x1 - x0}
+              height={b - a}
+              fill={WINDOW_TINT}
+              fillOpacity={WINDOW_TINT_ALPHA}
+              style={{ mixBlendMode: "multiply" }}
+            />
+            <rect
+              x={x0}
+              y={a}
+              width={x1 - x0}
+              height={b - a}
+              fill="none"
+              stroke={INK}
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+            />
+          </g>
+        ))}
+        {labels}
+      </g>
+    );
+  }
   return (
     <g>
       <rect
@@ -949,6 +984,38 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
   );
 }
 
+/**
+ * A synthetic LFP channel dominated by slow (1 to 4 Hz) waves, with a small
+ * beta ripple. Sampled at 1 kHz like the paper's listing, but slow enough to
+ * read as a trace over the whole 12 s recording, as in the paper's figure.
+ */
+function slowLfp(seed: number, rate: number): Float32Array {
+  const rng = mulberry32(seed);
+  const n = Math.round(DURATION * rate);
+  const x = new Float32Array(n);
+  const f1 = uniform(rng, 1.4, 1.9);
+  const f2 = uniform(rng, 2.8, 3.6);
+  const p1 = rng() * 2 * Math.PI;
+  const p2 = rng() * 2 * Math.PI;
+  let max = 1e-6;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    x[i] =
+      0.55 *
+        Math.sin(2 * Math.PI * f1 * t + p1) *
+        (0.75 + 0.25 * valueNoise(t * 0.7, seed)) +
+      0.3 * Math.sin(2 * Math.PI * f2 * t + p2) +
+      0.25 * valueNoise(t * 4, seed + 1) +
+      0.07 *
+        Math.sin(2 * Math.PI * 18 * t) *
+        (0.5 + 0.5 * valueNoise(t, seed + 2)) +
+      0.02 * valueNoise(t * 60, seed + 3);
+    max = Math.max(max, Math.abs(x[i]));
+  }
+  for (let i = 0; i < n; i++) x[i] /= max;
+  return x;
+}
+
 /* -------------------------------------------------------------------------- */
 
 function DataFormatFigure() {
@@ -956,10 +1023,10 @@ function DataFormatFigure() {
   const [viewRef, animate] = useShouldAnimate<HTMLDivElement>({
     threshold: 0.05,
   });
-  const rec = useMemo(
-    () => makeReachRecording(4, DURATION, NUM_UNITS, 2, LFP_RATE),
-    [],
-  );
+  const rec = useMemo(() => {
+    const r = makeReachRecording(4, DURATION, NUM_UNITS, 2, LFP_RATE);
+    return { ...r, lfp: [slowLfp(41, LFP_RATE), slowLfp(42, LFP_RATE)] };
+  }, []);
   const targets = useMemo(() => makeTargets(rec), [rec]);
   const tau = useRef(0);
   const [win, setWin] = useState<Win>(() => targets[0]);
@@ -1054,15 +1121,6 @@ function DataFormatFigure() {
           >
             <RecordingSide L={L} rec={rec} />
             <WindowOverlay L={L} win={win} />
-            {!L.wide &&
-              LANES.map((spec, i) => (
-                <LaneLabel
-                  key={spec.key}
-                  lane={L.lanesL[i].lane}
-                  spec={spec}
-                  wide={false}
-                />
-              ))}
             <Middle L={L} win={win} />
             <SlicedSide L={L} rec={rec} win={win} />
           </svg>
