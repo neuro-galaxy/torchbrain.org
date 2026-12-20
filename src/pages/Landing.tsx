@@ -15,12 +15,12 @@ import Why from "../sections/Why";
 
 function Hero() {
   return (
-    <div className="pt-9 pb-14 sm:pt-11 sm:pb-16">
+    <div className="pt-9 pb-14 sm:pt-9 sm:pb-16">
       <Container>
         {PAPER_URL && (
           <a
             href={PAPER_URL}
-            className="group mb-5 inline-flex max-w-full items-baseline gap-2 text-[14px] text-mute transition-colors hover:text-ink"
+            className="group mb-3 inline-flex max-w-full items-baseline gap-2 text-[14px] text-mute transition-colors hover:text-ink"
           >
             <span className="font-medium text-ink">Paper</span>
             <span className="truncate">

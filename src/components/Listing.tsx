@@ -47,13 +47,13 @@ function Listing({
           </div>
         )}
         <pre
-          className={`code-scroll overflow-x-auto py-3 font-mono text-[11.5px] leading-[1.65] sm:text-[12.5px] sm:leading-[1.7] ${preClassName}`}
+          className={`code-scroll overflow-x-auto py-3 font-mono text-[11px] leading-[1.65] sm:text-[12.5px] sm:leading-[1.7] ${preClassName}`}
         >
           <code className="block sm:min-w-max">
             {lines.map((tokens, i) => (
               <div
                 key={i}
-                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:anywhere] sm:pr-5 sm:pl-[14px] sm:indent-0 sm:whitespace-pre ${
+                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:break-word] sm:pr-5 sm:pl-[14px] sm:indent-0 sm:whitespace-pre ${
                   i === activeLine
                     ? "border-ink bg-[#fbeebf]"
                     : "border-transparent"

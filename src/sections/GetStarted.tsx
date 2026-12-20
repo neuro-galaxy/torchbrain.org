@@ -37,9 +37,15 @@ const AUTHORS = [
 ];
 
 function bibtex(url: string) {
+  // Three authors per line, aligned under the first.
+  const lines: string[] = [];
+  for (let i = 0; i < AUTHORS.length; i += 3) {
+    lines.push(AUTHORS.slice(i, i + 3).join(" and "));
+  }
   return `@misc{arora2026torchbrain,
-  title  = {TorchBrain: Deep learning on heterogeneous neural datasets with PyTorch},
-  author = {${AUTHORS.join(" and ")}},
+  title  = {TorchBrain: Deep learning on heterogeneous neural datasets
+            with PyTorch},
+  author = {${lines.join(" and\n            ")}},
   year   = {2026},
   url    = {${url}},
 }`;
@@ -82,7 +88,7 @@ function Cite({ url }: { url: string }) {
         </a>
         .
       </p>
-      <pre className="code-scroll mt-3 overflow-x-auto rounded-md border border-rule bg-wash px-4 py-3 font-mono text-[11.5px] leading-[1.65] whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-[12px]">
+      <pre className="code-scroll mt-3 overflow-x-auto rounded-md border border-rule bg-wash px-4 py-3 font-mono text-[11px] leading-[1.65] whitespace-pre-wrap [overflow-wrap:break-word] sm:text-[12px] sm:whitespace-pre">
         {entry}
       </pre>
     </div>
