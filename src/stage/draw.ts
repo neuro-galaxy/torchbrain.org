@@ -1437,7 +1437,10 @@ export function drawFrame(
       // Lighter while reading lazily, so read and unread fields stand apart.
       (0.42 * P.dim + 0.12 * (1 - P.dim)) * (1 - 0.65 * lazy),
     );
-    text(c, "data.slice(4.0, 6.0)", xa, FL.box.y + m.titleY, rgba(INK, a), {
+    // The call stays where the window ends up, so it never slides into the
+    // title row's other labels.
+    const xCall = tx(L.spikes, SLICE.start);
+    text(c, "data.slice(4.0, 6.0)", xCall, FL.box.y + m.titleY, rgba(INK, a), {
       weight: 700,
       size: compact ? 11 : 12.5,
     });
