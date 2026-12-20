@@ -4,7 +4,12 @@ import { Container } from "./Prose";
 const ITEMS = [
   { label: "Docs", href: LINKS.docs },
   { label: "GitHub", href: LINKS.github },
-  { label: "Discord", href: LINKS.discord },
+  // On phones, make room for "Paper" once it exists.
+  {
+    label: "Discord",
+    href: LINKS.discord,
+    className: PAPER_URL ? "hidden sm:inline" : "",
+  },
   ...(PAPER_URL ? [{ label: "Paper", href: PAPER_URL }] : []),
 ];
 
@@ -37,7 +42,7 @@ function Nav() {
             <a
               key={item.label}
               href={item.href}
-              className="transition-colors hover:text-ink"
+              className={`transition-colors hover:text-ink ${"className" in item ? item.className : ""}`}
             >
               {item.label}
             </a>
