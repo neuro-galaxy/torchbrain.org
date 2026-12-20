@@ -61,9 +61,10 @@ function statusAt(item: Schedule, t: number): string | null {
 }
 
 function statusClass(status: string) {
-  if (status === "DONE") return "text-arraydict";
-  if (status === "DOWNLOADING") return "text-regular";
-  return "text-irregular";
+  // Neutral tones only: the page's colors mean data types.
+  if (status === "DONE") return "text-flame";
+  if (status === "DOWNLOADING") return "text-ink3";
+  return "text-ink";
 }
 
 function Terminal() {
@@ -114,7 +115,7 @@ function Terminal() {
       className="overflow-hidden rounded-md border border-hair bg-[#08090c]"
     >
       <pre
-        className="h-[318px] overflow-hidden px-4 py-3.5 font-mono text-[10.5px] leading-[18px] text-ink2 sm:h-[360px] sm:text-[12px] sm:leading-[20px]"
+        className="h-[400px] overflow-hidden px-4 py-3.5 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap text-ink2 [overflow-wrap:anywhere] sm:h-[360px] sm:text-[12px] sm:leading-[20px] sm:whitespace-pre max-sm:[&>div]:pl-[2ch] max-sm:[&>div]:-indent-[2ch]"
         aria-label={`Terminal running: ${PREPARE_COMMAND}`}
       >
         <div className="text-ink">

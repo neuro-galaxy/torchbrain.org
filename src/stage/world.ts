@@ -60,6 +60,8 @@ export interface WallGroup {
   modality: string;
   kind: Kind;
   rows: number[]; // indices into `rows`
+  /** Recordings in the full dataset, where its docstring documents it. */
+  count?: number;
 }
 
 export interface WindowPick {
@@ -175,14 +177,38 @@ function regularTrace(
 }
 
 // Datasets on the wall, by brainset id, with how many recordings to show.
-const WALL: { id: string; n: number; dur: [number, number]; tex?: number }[] = [
-  { id: "perich_miller_population_2018", n: 8, dur: [34, 58] },
-  { id: "churchland_shenoy_neural_2012", n: 4, dur: [40, 60], tex: 0.45 },
-  { id: "odoherty_sabes_nonhuman_2017", n: 6, dur: [24, 60], tex: 1.6 },
-  { id: "vollan_moser_alternating_2025", n: 3, dur: [44, 60], tex: 0.25 },
-  { id: "allen_visual_coding_ophys_2016", n: 6, dur: [36, 60] },
+const WALL: {
+  id: string;
+  n: number;
+  dur: [number, number];
+  tex?: number;
+  count?: number;
+}[] = [
+  { id: "perich_miller_population_2018", n: 8, dur: [34, 58], count: 111 },
+  {
+    id: "churchland_shenoy_neural_2012",
+    n: 4,
+    dur: [40, 60],
+    tex: 0.45,
+    count: 10,
+  },
+  {
+    id: "odoherty_sabes_nonhuman_2017",
+    n: 6,
+    dur: [24, 60],
+    tex: 1.6,
+    count: 47,
+  },
+  {
+    id: "vollan_moser_alternating_2025",
+    n: 3,
+    dur: [44, 60],
+    tex: 0.25,
+    count: 51,
+  },
+  { id: "allen_visual_coding_ophys_2016", n: 6, dur: [36, 60], count: 1334 },
   { id: "kochi_visualnaming_ds006914", n: 4, dur: [28, 56] },
-  { id: "kemp_sleep_edf_2013", n: 3, dur: [50, 60] },
+  { id: "kemp_sleep_edf_2013", n: 3, dur: [50, 60], count: 197 },
 ];
 
 function modalityOf(id: string) {
@@ -223,7 +249,13 @@ export function getWorld(): World {
     const modality = modalityOf(spec.id);
     const kind: Kind = modality === "Spiking" ? "irregular" : "regular";
     const calcium = modality === "Calcium imaging";
-    const group: WallGroup = { id: spec.id, modality, kind, rows: [] };
+    const group: WallGroup = {
+      id: spec.id,
+      modality,
+      kind,
+      rows: [],
+      count: spec.count,
+    };
     for (let r = 0; r < spec.n; r++) {
       const hero = gi === 0 && r === 0;
       const duration = hero ? DURATION : Math.round(uniform(rng, ...spec.dur));
@@ -276,16 +308,17 @@ export function getWorld(): World {
     }
   }
 
-  // The batch: eight windows from different datasets.
+  // The batch shown is the first 8 of 32, all from the spiking datasets
+  // (groups 0-3), since the transform shown builds "spike_times".
   const picks: [number, number, number][] = [
     [0, 2, 0.18],
-    [4, 1, 0.31],
-    [1, 3, 0.62],
-    [5, 0, 0.12],
-    [2, 4, 0.86],
-    [4, 5, 0.66],
-    [3, 1, 0.24],
-    [0, 6, 0.9],
+    [1, 1, 0.31],
+    [2, 3, 0.62],
+    [3, 0, 0.42],
+    [0, 5, 0.86],
+    [1, 3, 0.66],
+    [2, 1, 0.24],
+    [3, 2, 0.9],
   ];
   const L = WINDOW_LENGTH;
   const batch: BatchSample[] = picks.map(([g, r, f]) => {

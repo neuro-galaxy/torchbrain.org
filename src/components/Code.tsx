@@ -31,11 +31,12 @@ function Code({
 
   return (
     <pre
-      className={`overflow-x-auto border-l border-hair pl-4 font-mono ${text} ${className}`}
+      className={`overflow-x-auto border-l border-hair pl-4 font-mono max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:break-word] ${text} ${className}`}
     >
       <code>
         {lines.map((tokens, i) => (
-          <div key={i}>
+          // On phones, long lines wrap with a hanging indent.
+          <div key={i} className="max-sm:pl-[4ch] max-sm:-indent-[4ch]">
             {tokens.length === 0
               ? " "
               : tokens.map((t, j) => (
@@ -49,6 +50,8 @@ function Code({
                     }
                   >
                     {t.text}
+                    {/* Wrap points (phones only wrap): after , ( . = */}
+                    {t.kind === "punct" && /^[,(.=]$/.test(t.text) && <wbr />}
                   </span>
                 ))}
           </div>

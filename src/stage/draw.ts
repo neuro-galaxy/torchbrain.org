@@ -67,6 +67,10 @@ const kindRGB = (k: Kind) => (k === "irregular" ? RGB_.amber : RGB_.blue);
 const MONO = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 const fmt = (n: number) => n.toLocaleString("en-US");
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** Fades out over the first part of x in [0, 1]... */
+const outFirst = (x: number) => 1 - clamp01(x / 0.42);
+/** ...and fades in over the last part, so two labels never overlap. */
+const inLast = (x: number) => clamp01((x - 0.58) / 0.42);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const glerp = (a: number, b: number, t: number) =>
   Math.exp(lerp(Math.log(a), Math.log(b), t));
@@ -107,7 +111,7 @@ function metrics(W: number, H: number): Metrics {
     W,
     H,
     compact,
-    fs: compact ? 9.5 : 11,
+    fs: compact ? 11 : 11.5,
     padL: compact ? 24 : 52,
     padR: compact ? 14 : 48,
     top: compact ? 40 : 76,
@@ -625,24 +629,35 @@ export function drawFrame(
   };
   const regionB: Rect = compact
     ? { x: m.padL, y: m.top - 6, w: W - m.padL - m.padR, h: H * 0.13 }
-    : { x: m.padL, y: m.top, w: W * 0.36 - m.padL, h: H - m.top - m.bottom };
+    : {
+        x: m.padL,
+        y: m.top,
+        w: W * 0.36 - m.padL,
+        h: H - m.top - m.bottom + 30,
+      };
+  // Dataset names get a column wide enough for the longest id; on narrow
+  // stages they go above their groups instead.
+  const idW = Math.max(
+    ...world.groups.map((g) => textWidth(c, g.id, m.fs - 0.5)),
+  );
+  const labelCol = !compact && regionA.w - (idW + 28) >= 420;
   const wallA = wallLayout(
     world,
     regionA,
-    compact
-      ? { labelW: 0, headerH: 13, groupGap: 0, maxPitch: 9 }
+    labelCol
+      ? { labelW: idW + 28, headerH: 0, groupGap: 12, maxPitch: 19 }
       : {
-          labelW: Math.min(206, regionA.w * 0.26),
-          headerH: 0,
-          groupGap: 12,
-          maxPitch: 19,
+          labelW: 0,
+          headerH: compact ? 14 : 18,
+          groupGap: compact ? 0 : 4,
+          maxPitch: compact ? 9 : 14,
         },
   );
   const wallB = wallLayout(world, regionB, {
     labelW: 0,
     headerH: 0,
     groupGap: compact ? 1.5 : 8,
-    maxPitch: compact ? 12 : 16,
+    maxPitch: compact ? 12 : 22,
     alignTop: true,
   });
   const wallRows = wallA.rows.map((r, i) => lerpRect(r, wallB.rows[i], toB));
@@ -685,17 +700,17 @@ export function drawFrame(
 
   const headerA = 1 - clamp01(s * 1.7);
   const lazy = P.lazy;
-  const baseAlpha = 1 - 0.86 * lazy;
+  const baseAlpha = 1 - 0.8 * lazy;
 
   // Wall registers: pale marks, the hero's register, tinted by data type.
-  const wallA_ = easeInOut(clamp01(w * 1.15));
+  const wallA_ = clamp01(w * 3);
   const wallDim = 1 - 0.55 * toB - 0.1 * P.pad;
   const paleSpikes = mix(RGB_.ink, RGB_.amber, 0.42);
   const paleTrace = mix(RGB_.ink, RGB_.blue, 0.42);
 
   // Base pass for the protagonist: pale, tinted as the types resolve, and
   // settling into the wall register as it becomes one row among many.
-  const tint = 0.38 * P.types + 0.04 * s + 0.38 * w;
+  const tint = 0.46;
   const recFade = lerp(1, 0.78, w) * lerp(1, wallDim, w);
   const base: Record<Lane, string> = {
     spikes: rgba(
@@ -886,19 +901,19 @@ export function drawFrame(
         text(c, typeText, nx, y, rgba(LANE_RGB[lane], tA));
       }
       const xr = r.x + r.w;
-      const roA = P.readout * headerA * (1 - lazy);
+      const roA = inLast(P.readout) * headerA * outFirst(lazy);
       if (roA > 0.01)
         text(c, readouts[lane], xr, y, rgba(RGB_.ink, roA), { align: "right" });
-      const lzA = lazy * headerA;
+      const lzA = inLast(lazy) * headerA;
       if (lzA > 0.01) {
         const [msg, read] = lazyRead[lane];
         const show = read ? clamp01(P.loaded * 1.5) : 1;
-        text(c, msg, xr, y, rgba(read ? RGB_.ink : RGB_.ink3, lzA * show), {
+        text(c, msg, xr, y, rgba(read ? RGB_.ink : RGB_.ink2, lzA * show), {
           align: "right",
         });
       }
     }
-    const uA = P.types * headerA * (1 - P.readout) * (1 - lazy);
+    const uA = P.types * headerA * outFirst(P.slice);
     if (uA > 0.01 && !compact) {
       const r = L.spikes;
       const y = r.y - 7;
@@ -927,7 +942,7 @@ export function drawFrame(
       const name = "recording.h5";
       text(c, name, m.padL, y, rgba(RGB_.ink2, showName));
       const nameW = textWidth(c, name);
-      const dA = P.types * (1 - lazy) * showName;
+      const dA = P.types * outFirst(lazy) * showName;
       if (dA > 0.01)
         text(
           c,
@@ -942,7 +957,7 @@ export function drawFrame(
           "on disk",
           m.padL + nameW + 10,
           y,
-          rgba(RGB_.ink3, lazy * showName),
+          rgba(RGB_.ink2, inLast(lazy) * showName),
         );
         const msg = compact
           ? "2 of 5 fields · 2 s of 60 s"
@@ -952,7 +967,7 @@ export function drawFrame(
           msg,
           W - m.padR,
           y,
-          rgba(RGB_.ink, lazy * clamp01(P.loaded) * showName),
+          rgba(RGB_.ink, inLast(lazy) * clamp01(P.loaded) * showName),
           {
             align: "right",
           },
@@ -983,21 +998,21 @@ export function drawFrame(
       const nw = textWidth(c, "NestedDataset", m.fs, 500);
       text(
         c,
-        `${world.groups.length} datasets, one sampler`,
+        "one sampler over every recording",
         m.padL + nw + 10,
         y,
         rgba(RGB_.ink2, a),
       );
     }
     // Honesty note: the data on the stage is generated.
-    const noteA = compact ? 1 - Math.max(lazy, s4) : 1;
+    const noteA = compact ? outFirst(Math.max(lazy, s4 * 1.0, w)) : 1;
     if (noteA > 0.01) {
       text(
         c,
         "synthetic data",
         W - m.padR,
         compact ? y : H - 18,
-        rgba(RGB_.ink3, 0.9 * noteA),
+        rgba(RGB_.ink2, 0.85 * noteA),
         { align: "right", size: m.fs - 0.5 },
       );
     }
@@ -1113,7 +1128,7 @@ export function drawFrame(
         : RECORDING_ID;
       const y = L.spikes.y - (compact ? 7 : 11);
       text(c, label, L.spikes.x, y, rgba(RGB_.ink2, a));
-      text(c, "60 s", L.spikes.x + L.spikes.w, y, rgba(RGB_.ink3, a), {
+      text(c, "60 s", L.spikes.x + L.spikes.w, y, rgba(RGB_.ink2, a), {
         align: "right",
       });
     }
@@ -1128,7 +1143,7 @@ export function drawFrame(
   /* ------------------------------ scene 5: the wall ----------------------- */
 
   if (w > 0.01) {
-    const a = easeInOut(clamp01((w - 0.4) / 0.6));
+    const a = easeInOut(clamp01((w - 0.72) / 0.28));
     const labA = a * (1 - toB) * wallDim;
     if (labA > 0.01) {
       world.groups.forEach((g, gi) => {
@@ -1139,12 +1154,25 @@ export function drawFrame(
         const size = m.fs - 0.5;
         text(c, g.id, x, y, rgba(RGB_.ink, 0.88 * labA), { size });
         const mod = g.modality.toLowerCase();
-        if (p.inline) {
-          const idW = textWidth(c, g.id, size);
-          text(c, mod, x + idW + 9, y, rgba(color, 0.9 * labA), { size });
-        } else {
-          text(c, mod, x, y + 14, rgba(color, 0.9 * labA), { size });
-        }
+        const count = g.count
+          ? p.inline && compact
+            ? ` · ${fmt(g.count)}`
+            : ` · ${fmt(g.count)} recordings`
+          : "";
+        const mx = p.inline ? x + textWidth(c, g.id, size) + 9 : x;
+        const my = p.inline ? y : y + 15;
+        text(c, mod, mx, my, rgba(color, 0.9 * labA), { size });
+        if (count)
+          text(
+            c,
+            count,
+            mx + textWidth(c, mod, size),
+            my,
+            rgba(RGB_.ink2, 0.9 * labA),
+            {
+              size,
+            },
+          );
       });
     }
     // Mark the recording we followed.
@@ -1292,7 +1320,14 @@ function drawRecSampler(
     w: frame.w,
     h: m.H - (idxY + (compact ? 6 : 12)) - (compact ? 6 : 40),
   };
-  if (panel.h < 60) return;
+  // Only once there is room for it (the strip is still compressing early in
+  // the transition): fade in with the available height.
+  const S0 = stripRect(m);
+  const finalTop =
+    S0.y + S0.h + B.gap + B.band + B.axis + B.axisLabels + (compact ? 28 : 56);
+  const minH = 0.82 * (m.H - finalTop - (compact ? 6 : 40));
+  if (panel.h < minH) return;
+  a *= clamp01((panel.h - minH) / (0.18 * minH));
   const lanes = headedLanes(panel, m, compact ? 12 : 22, compact ? 3 : 10, {
     spikes: 0.66,
     lfp: 0.14,
@@ -1430,21 +1465,31 @@ function drawBatch(
 
   // Header.
   const hA = clamp01((P.batch - 0.6) / 0.4);
-  text(c, `${N} samples`, x0, headY, rgba(RGB_.ink, hA * (1 - P.pad)), {
-    weight: 500,
-  });
+  text(
+    c,
+    `first ${N} of 32 samples`,
+    x0,
+    headY,
+    rgba(RGB_.ink, hA * outFirst(P.pad)),
+    {
+      weight: 500,
+    },
+  );
   if (P.pad > 0.01) {
-    text(c, "pad", x0, headY, rgba(RGB_.ink, P.pad), { weight: 500 });
+    const pA = inLast(P.pad);
+    text(c, "pad", x0, headY, rgba(RGB_.ink, pA), { weight: 500 });
     const pw = textWidth(c, "pad ", m.fs, 500);
     text(
       c,
-      `→ one tensor [${N}, ${maxLen}], plus a mask`,
+      compact
+        ? "→ [32, longest] + mask"
+        : "→ one tensor [32, longest], plus a mask",
       x0 + pw,
       headY,
-      rgba(RGB_.ink2, P.pad),
+      rgba(RGB_.ink2, pA),
     );
   }
-  text(c, "tokens", xr, headY, rgba(RGB_.ink3, hA), {
+  text(c, "spikes", xr, headY, rgba(RGB_.ink2, hA), {
     align: "right",
     size: m.fs - 0.5,
   });
@@ -1533,7 +1578,7 @@ function drawBatch(
     const la = clamp01((t - 0.8) / 0.2);
     if (la > 0.01) {
       const yb = dst.y + ch / 2 + m.fs * 0.35;
-      text(c, `${i}`, x0 - (compact ? 6 : 10), yb, rgba(RGB_.ink3, la), {
+      text(c, `${i}`, x0 - (compact ? 6 : 10), yb, rgba(RGB_.ink2, la), {
         align: "right",
         size: m.fs - 0.5,
       });
@@ -1565,7 +1610,7 @@ function drawBatch(
     const cw2 = textWidth(c, "chain ", m.fs, 500);
     text(
       c,
-      `→ one sequence [${total}], plus a batch index`,
+      "→ one sequence, plus a batch index",
       x0 + cw2,
       chainHead,
       rgba(RGB_.ink2, a),
@@ -1594,8 +1639,8 @@ function drawBatch(
         }
       }
       if (!compact) {
-        text(c, `${i}`, xs + 1, chainY + g.chainH + 13, rgba(RGB_.ink3, a), {
-          size: m.fs - 1.5,
+        text(c, `${i}`, xs + 1, chainY + g.chainH + 13, rgba(RGB_.ink2, a), {
+          size: m.fs - 0.5,
         });
       }
       k += smp.length;
@@ -1630,7 +1675,7 @@ function drawBatch(
         "any torch.nn.Module",
         bx + bw + 14,
         by + bh / 2 + 4,
-        rgba(RGB_.ink3, ba),
+        rgba(RGB_.ink2, ba),
       );
   }
 }

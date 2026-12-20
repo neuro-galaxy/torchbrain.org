@@ -77,7 +77,9 @@ window.hand.vel           # reads ${n.hand} samples`,
             Recordings are stored whole. A dataset is indexed by{" "}
             <C>DatasetIndex(recording_id, start, end)</C>, and a sampler draws
             those from the train intervals while training runs. A new window
-            length is an argument, not a new preprocessing run.
+            length is an argument, not a new preprocessing run, and{" "}
+            <C>SequentialFixedWindowSampler</C> or <C>TrialSampler</C> is a
+            one-line swap.
           </>
         ),
         code: `train = dataset.get_sampling_intervals("train")
@@ -104,6 +106,7 @@ sampler = RandomFixedWindowSampler(
     PerichMillerPopulation2018(),
     AllenVisualCodingOphys2016(),
     KempSleepEDF2013(),
+    # ...and any other Dataset
 ])`,
       },
       {

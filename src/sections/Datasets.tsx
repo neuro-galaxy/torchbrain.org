@@ -27,8 +27,8 @@ function Datasets() {
               downloads a dataset from archives such as DANDI and OpenNeuro and
               converts every session to the TorchBrain format. It runs in a
               temporary environment built with uv from dependencies pinned in
-              the pipeline, so results are the same on any machine. Each one
-              comes with a ready{" "}
+              the pipeline, so the environment is the same on every machine.
+              Each one comes with a ready{" "}
               <code className="font-mono text-[0.92em] text-ink">Dataset</code>{" "}
               class.
             </p>
@@ -50,9 +50,9 @@ function Datasets() {
               key={g.name}
               className="grid gap-3 border-b border-hair py-5 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8"
             >
-              <div className="flex items-baseline gap-2.5">
+              <div className="flex items-center gap-2.5">
                 <span
-                  className={`h-3 w-[3px] self-center ${KIND[g.name] ?? "bg-ink3"}`}
+                  className={`h-3 w-[3px] shrink-0 ${KIND[g.name] ?? "bg-ink3"}`}
                   aria-hidden
                 />
                 <h3 className="text-[15px] font-medium text-ink">{g.name}</h3>
