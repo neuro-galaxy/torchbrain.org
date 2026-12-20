@@ -3,9 +3,9 @@ import { INK, easeInOut, rgba, snap, strokeBox, text } from "./draw";
 import { Plot } from "./Plot";
 import { BATCH_SIZE as B, counts, drawTokens, hatch, tokens } from "./shared";
 
-const ARRIVE = 0.085; // seconds per sample
+const ARRIVE = 0.06; // seconds per sample
 const PAD = 0.8;
-const HOLD = 3.2;
+const HOLD = 4.5;
 const FADE = 0.5;
 const CYCLE = B * ARRIVE + PAD + HOLD + FADE;
 
