@@ -12,7 +12,7 @@ const SPAN = 50; // the view plays through [0, SPAN + VIEW], then restarts
 /** Lane heights; the raster is 24 units on an integer pitch. */
 function heights(compact: boolean, narrow: boolean) {
   if (narrow) return { spikes: 24 * 4, lfp: 48, cursor: 40, trials: 14 };
-  if (compact) return { spikes: 24 * 4, lfp: 44, cursor: 38, trials: 14 };
+  if (compact) return { spikes: 24 * 3, lfp: 44, cursor: 38, trials: 14 };
   return { spikes: 24 * 5, lfp: 56, cursor: 46, trials: 16 };
 }
 
@@ -74,7 +74,7 @@ export function RecordingFig() {
 
   return (
     <Plot
-      height={(w) => (w < 480 ? 400 : compact ? 386 : 442)}
+      height={(w) => (w < 480 ? 400 : compact ? 362 : 442)}
       draw={draw}
       staticTime={6}
       label="A recording as a Data object: a raster of 24 units, two LFP channels, cursor velocity and trial intervals on one time axis, plus a units table."

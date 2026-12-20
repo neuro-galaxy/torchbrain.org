@@ -31,8 +31,13 @@ export function HeroFig() {
         drawField(ctx, rec, lane, x0, x1, t0, t1);
         const info = FIELDS[i];
         const mid = lane.y + lane.h / 2;
-        text(ctx, info.name, 0, mid - 2, INK.text, 11.5, "left", 500);
-        text(ctx, info.type, 0, mid + 11, info.color, 10);
+        if (compact) {
+          // one line per lane: the name, in its type's color
+          text(ctx, info.name, 0, mid + 4, info.color, 11, "left", 500);
+        } else {
+          text(ctx, info.name, 0, mid - 2, INK.text, 11.5, "left", 500);
+          text(ctx, info.type, 0, mid + 11, info.color, 10);
+        }
       });
       const last = lanes[lanes.length - 1];
       timeAxis(ctx, x0, x1, last.y + last.h + 10, t0, t1, narrow ? 2 : 1);

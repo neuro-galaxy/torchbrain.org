@@ -397,6 +397,9 @@ body {
   .lede-small {
     display: none;
   }
+  .hero-inner h1 {
+    font-size: 40px;
+  }
   .lede {
     margin-top: 18px;
   }
