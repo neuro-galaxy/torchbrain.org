@@ -130,13 +130,13 @@ function computeGeometry(w: number, h: number): Geometry {
 
   // The batch: a 4 x 8 grid of cells shaped like a window, a bit larger.
   const gap = compact ? 3 : 4;
-  const gridTarget = w * (compact ? 0.3 : 0.3);
+  const gridTarget = w * (compact ? 0.38 : 0.43);
   const cellW = Math.floor((gridTarget - (COLS - 1) * gap) / COLS);
   const cellH = Math.round((cellW * bandH) / winW);
   const gridW = COLS * cellW + (COLS - 1) * gap;
   const gridH = ROWS * cellH + (ROWS - 1) * gap;
   const gridX = w - gridW;
-  const wallW = Math.round(w - gridW - w * (compact ? 0.07 : 0.085));
+  const wallW = Math.round(w - gridW - w * (compact ? 0.05 : 0.06));
 
   const rng = mulberry32(7);
   const strips: Strip[] = [];
@@ -507,6 +507,13 @@ function drawFrame(
     drawCrop(ctx, g, s, x, y, g.cellW, g.cellH, alpha);
   }
 
+  // As a batch leaves, the whole grid pulses once, then settles dim.
+  if (sim.sentAt !== null) {
+    const pulse = Math.sin(Math.PI * clamp01(sendP * 1.6));
+    ctx.strokeStyle = `rgba(255,255,255,${0.7 * pulse})`;
+    ctx.strokeRect(g.gridX - 4.5, g.gridY - 4.5, g.gridW + 9, g.gridH + 9);
+  }
+
   // Batch -> model.
   const glow = sim.sentAt === null ? 0 : Math.sin(Math.PI * sendP);
   const cx = Math.round(g.gridX + g.gridW / 2) + 0.5;
@@ -558,11 +565,18 @@ function drawFrame(
       u * u * u * x1;
     const y =
       v * v * v * y0 + 3 * v * v * u * y0 + 3 * v * u * u * y1 + u * u * u * y1;
-    const w = g.winW + (g.cellW - g.winW) * p;
-    const h = g.bandH + (g.cellH - g.bandH) * p;
+    // grow early, so the crop is recognizable for most of its trip
+    const grow = 1 - Math.pow(1 - clamp01(age / (FLY_S * 0.55)), 3);
+    const w = g.winW + (g.cellW - g.winW) * grow;
+    const h = g.bandH + (g.cellH - g.bandH) * grow;
     drawCrop(ctx, g, s, x, y, w, h, 1);
-    ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - p)})`;
-    ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - p)})`;
+    ctx.strokeRect(
+      Math.round(x) - 0.5,
+      Math.round(y) - 0.5,
+      Math.round(w) + 1,
+      Math.round(h) + 1,
+    );
   }
 }
 

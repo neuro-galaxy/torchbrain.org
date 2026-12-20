@@ -13,7 +13,7 @@ import { hash2, valueNoise } from "../lib/random";
 
 const PX_PER_S = 110; // scroll speed and time scale
 const PERIOD = 2.3; // seconds between trial starts
-const NUM_UNITS = 22;
+const NUM_UNITS = 12;
 
 /** Hand velocity: a reach and a return movement per trial. */
 function velocity(t: number): [number, number] {
@@ -76,15 +76,15 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
       for (let u = 0; u < NUM_UNITS; u++) {
         const pref = (2 * Math.PI * u) / NUM_UNITS;
         const proj = Math.max(0, vx * Math.cos(pref) + vy * Math.sin(pref));
-        const rate = 3 + 55 * Math.pow(proj, 1.5) + 4 * speed;
+        const rate = 5 + 60 * Math.pow(proj, 1.5) + 4 * speed;
         if (hash2(u * 977 + 1, b) < rate * dt) {
           const ts = (b + hash2(u * 13 + 2, b)) * dt;
-          ctx.globalAlpha = 0.7 + 0.3 * hash2(u, 99);
+          ctx.globalAlpha = 0.85 + 0.15 * hash2(u, 99);
           ctx.fillRect(
             Math.round(x(ts)),
-            Math.round(y + u * rowH + 0.5),
+            Math.round(y + u * rowH + 1),
             1,
-            Math.max(1, Math.round(rowH - 1)),
+            Math.max(2, Math.round(rowH - 2)),
           );
         }
       }

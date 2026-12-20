@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { C, Eyebrow, Lead, More, Slide, Title } from "../components/Section";
 import { COLORS } from "../lib/colors";
 import {
@@ -116,16 +116,24 @@ function Terminal() {
   }
   const finished = running && t >= simEnd;
 
+  // Like a real terminal: keep the latest lines in view.
+  const preRef = useRef<HTMLPreElement | null>(null);
+  useLayoutEffect(() => {
+    const el = preRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  });
+
   return (
     <div
       ref={viewRef}
-      className="overflow-hidden rounded-lg border border-white/[0.08] bg-panel"
+      className="flex h-full flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-panel"
     >
       <div className="border-b border-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-gray-500">
         terminal
       </div>
       <pre
-        className="h-[340px] overflow-hidden px-4 whitespace-pre-wrap py-3 font-mono text-[11px] leading-5 text-gray-300 tall:h-[388px] tall:text-[12px] tall:leading-[21px]"
+        ref={preRef}
+        className="h-[340px] overflow-hidden px-4 whitespace-pre-wrap py-3 lg:h-0 lg:min-h-0 lg:flex-1 font-mono text-[11px] leading-5 text-gray-300 tall:text-[12px] tall:leading-[21px]"
         aria-label={`Terminal running: ${COMMAND}`}
       >
         <div>
@@ -198,7 +206,7 @@ function Brainsets() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 items-start gap-x-12 gap-y-10 tall:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="mt-8 grid grid-cols-1 items-stretch gap-x-12 gap-y-10 tall:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Terminal />
 
         <div>

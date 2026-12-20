@@ -322,7 +322,9 @@ vel = window.hand.vel`;
             </div>
             <div className="mt-2 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-6 gap-y-1">
               {memory.map((m) => {
-                const has = step >= m.at;
+                const has =
+                  step >= m.at &&
+                  (reduced || elapsed - STEP_AT[m.at] >= READ_MS);
                 return (
                   <div key={m.key} className="contents">
                     <span style={{ color: has ? m.color : "#6b7280" }}>

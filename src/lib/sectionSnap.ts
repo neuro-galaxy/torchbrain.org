@@ -35,14 +35,35 @@ export function useSectionSnap() {
       window.scrollTo({ top, behavior: "smooth" });
     };
 
+    // A wheel gesture is often several notches, each with its own scrollend.
+    // Decide only once the gesture has gone quiet.
+    let pending = 0;
+    let lastWheel = 0;
+    const onWheel = () => {
+      lastWheel = performance.now();
+      // Push a pending decision back (a notch may not scroll at all, e.g. at
+      // the bottom of the page, so it must not be dropped).
+      if (pending) {
+        window.clearTimeout(pending);
+        pending = window.setTimeout(decide, 180);
+      }
+    };
     const onScrollEnd = () => {
+      window.clearTimeout(pending);
+      if (ours) {
+        ours = false;
+        restY = window.scrollY;
+        return;
+      }
+      const wait = Math.max(0, 180 - (performance.now() - lastWheel));
+      pending = window.setTimeout(decide, wait);
+    };
+
+    const decide = () => {
+      pending = 0;
       const y = window.scrollY;
       const dy = y - restY;
       restY = y;
-      if (ours) {
-        ours = false;
-        return;
-      }
       if (!enabled.matches || Math.abs(dy) < 2) return;
 
       const vh = window.innerHeight;
@@ -66,6 +87,18 @@ export function useSectionSnap() {
           glide(y + tops[i] - margins[i]);
         }
       } else {
+        // Scrolling up: go to the top of the section we were in, or to the
+        // one before if we were already at its top. (From the footer, that is
+        // the last section.)
+        const prevY = y - dy;
+        const snapAt = tops.map((top, k) => y + top - margins[k]);
+        let k = -1;
+        for (let j = 0; j < els.length; j++) if (snapAt[j] < prevY - 2) k = j;
+        const fits = (j: number) => els[j].offsetHeight <= vh - margins[j] + 1;
+        if (k >= 0 && fits(k) && snapAt[k] - y < vh * 0.5) {
+          glide(snapAt[k]);
+          return;
+        }
         const i = visible[visible.length - 1];
         const prevFits = tops[i] - tops[i - 1] <= vh + 1;
         if (prevFits) {
@@ -82,10 +115,13 @@ export function useSectionSnap() {
       window.clearTimeout(timer);
       timer = window.setTimeout(onScrollEnd, 150);
     };
+    window.addEventListener("wheel", onWheel, { passive: true });
     if (hasScrollEnd) window.addEventListener("scrollend", onScrollEnd);
     else window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scrollend", onScrollEnd);
+      window.clearTimeout(pending);
       window.removeEventListener("scroll", onScroll);
       window.clearTimeout(timer);
     };
