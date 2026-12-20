@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { INK, rgba, snap, strokeBox, text, easeInOut } from "./draw";
-import { counts, hatch } from "./shared";
+import { counts, drawTokens, hatch, tokens } from "./shared";
 import { Plot } from "./Plot";
 
 const STEP = 2.4; // seconds per iteration
@@ -34,6 +34,7 @@ export function LoopFig() {
       const k = Math.floor(t / STEP);
       const local = (t - k * STEP) / STEP;
       const c = all[k % all.length];
+      const tk = tokens()[k % all.length];
       const max = Math.max(...c);
       const narrow = w < 480;
 
@@ -47,8 +48,7 @@ export function LoopFig() {
       const pitch = 3;
       for (let i = 0; i < c.length; i++) {
         const len = (c[i] / max) * bw;
-        ctx.fillStyle = rgba(INK.irregular, 0.85);
-        ctx.fillRect(bx, by + i * pitch, snap(len), 2);
+        drawTokens(ctx, tk[i], bx, by + i * pitch, bw / max, 2);
         hatch(ctx, bx + len, by + i * pitch, bw - len, 2);
       }
       strokeBox(

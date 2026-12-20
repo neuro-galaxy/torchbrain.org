@@ -31,6 +31,32 @@ export function epochCached(e: number) {
   return cache.get(e)!;
 }
 
+/**
+ * The `spike_units` of each sample in the batches of epoch 1 (the windows
+ * of the sampler figure): unit index of every spike, in time order, as a
+ * fraction of the recording's number of units.
+ */
+export const tokens = (() => {
+  let cached: Float32Array[][] | null = null;
+  return () => {
+    if (cached) return cached;
+    const lanes = LANES();
+    const wins = epochWindows(0);
+    cached = Array.from({ length: BATCHES }, (_, b) =>
+      wins.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE).map((w) => {
+        const lane = lanes[w.lane];
+        const ev: [number, number][] = [];
+        lane.spikes.forEach((s, u) => {
+          for (const t of s) if (t >= w.start && t < w.end) ev.push([t, u]);
+        });
+        ev.sort((p, q) => p[0] - q[0]);
+        return Float32Array.from(ev, ([, u]) => u / Math.max(1, lane.rows - 1));
+      }),
+    );
+    return cached;
+  };
+})();
+
 /** Spike counts of the batches of epoch 1, from the sampler figure. */
 export const counts = (() => {
   let cached: number[][] | null = null;
@@ -51,6 +77,23 @@ export const counts = (() => {
     return cached;
   };
 })();
+
+/** One sample's tokens as a row of ticks, shaded by unit index. */
+export function drawTokens(
+  ctx: CanvasRenderingContext2D,
+  units: Float32Array,
+  x: number,
+  y: number,
+  pxPerToken: number,
+  h: number,
+) {
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1 / d, Math.min(pxPerToken * 0.7, 2));
+  for (let j = 0; j < units.length; j++) {
+    ctx.fillStyle = rgba(INK.irregular, 0.35 + 0.65 * units[j]);
+    ctx.fillRect(Math.round((x + j * pxPerToken) * d) / d, y, w, h);
+  }
+}
 
 export function hatch(
   ctx: CanvasRenderingContext2D,

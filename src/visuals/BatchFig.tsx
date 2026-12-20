@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { INK, easeInOut, rgba, snap, strokeBox, text } from "./draw";
 import { Plot } from "./Plot";
-import { BATCH_SIZE as B, counts, hatch } from "./shared";
+import { BATCH_SIZE as B, counts, drawTokens, hatch, tokens } from "./shared";
 
 const ARRIVE = 0.085; // seconds per sample
 const PAD = 0.8;
@@ -17,6 +17,7 @@ export function BatchFig() {
       const cycle = Math.floor(t / CYCLE);
       const local = t - cycle * CYCLE;
       const c = all[cycle % all.length];
+      const tk = tokens()[cycle % all.length];
       const max = Math.max(...c);
       const total = c.reduce((a, b) => a + b, 0);
       const arrived = Math.min(B, Math.floor(local / ARRIVE) + 1);
@@ -51,8 +52,7 @@ export function BatchFig() {
           text(ctx, String(i), gx - 10, y + 5, INK.faint, 10, "right");
         if (i >= arrived) continue;
         const len = (c[i] / max) * W;
-        ctx.fillStyle = rgba(INK.irregular, 0.85);
-        ctx.fillRect(x0, y, snap(len), ROW);
+        drawTokens(ctx, tk[i], x0, y, W / max, ROW);
         const padW = (W - len) * padP;
         hatch(ctx, x0 + len, y, padW, ROW);
       }
@@ -101,11 +101,13 @@ export function BatchFig() {
       );
       // legend for the padding
       const ly = cy + 54;
-      ctx.fillStyle = rgba(INK.irregular, 0.85);
-      ctx.fillRect(x0, ly - 8, 14, 6);
-      text(ctx, "spikes in the window", x0 + 20, ly - 2, INK.muted, 11);
-      hatch(ctx, x0 + 190, ly - 8, 14, 6);
-      text(ctx, "padding", x0 + 210, ly - 2, INK.muted, 11);
+      for (let j = 0; j < 7; j++) {
+        ctx.fillStyle = rgba(INK.irregular, 0.35 + j * 0.1);
+        ctx.fillRect(x0 + j * 2, ly - 8, 1, 6);
+      }
+      text(ctx, "one spike, shaded by unit", x0 + 20, ly - 2, INK.muted, 11);
+      hatch(ctx, x0 + 228, ly - 8, 14, 6);
+      text(ctx, "padding", x0 + 248, ly - 2, INK.muted, 11);
     },
     [],
   );

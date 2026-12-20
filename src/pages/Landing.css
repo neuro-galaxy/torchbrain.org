@@ -40,11 +40,6 @@ html {
   scroll-behavior: auto;
   scroll-padding-top: var(--nav-h);
 }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-snap-type: y proximity;
-  }
-}
 
 body {
   background: var(--bg);
@@ -285,15 +280,10 @@ body {
   .station {
     min-height: calc(100svh - var(--nav-h));
     padding: 64px 0;
-    scroll-snap-align: center;
   }
   .station-hero {
     min-height: 100svh;
     padding-top: calc(var(--nav-h) + 32px);
-    scroll-snap-align: start;
-  }
-  .station-research {
-    scroll-snap-align: start;
   }
 }
 
@@ -322,6 +312,9 @@ body {
   font-size: 16.5px;
   line-height: 1.6;
   color: var(--text-2);
+}
+.station-inner {
+  container-type: inline-size;
 }
 .figure {
   margin-top: 36px;
@@ -389,6 +382,8 @@ body {
 
 .copy {
   display: inline-flex;
+  max-width: 100%;
+  text-align: left;
   align-items: baseline;
   gap: 10px;
   font-family: var(--mono);
@@ -440,7 +435,7 @@ body {
 .api dd code {
   white-space: normal;
 }
-@media (max-width: 640px) {
+@container (max-width: 560px) {
   .api > div {
     grid-template-columns: 1fr;
     gap: 4px;
@@ -448,7 +443,7 @@ body {
 }
 
 .research {
-  max-width: 100%;
+  container-type: inline-size;
 }
 .research h3 {
   font-size: 20px;
@@ -484,7 +479,7 @@ body {
   text-align: right;
   padding-top: 1px;
 }
-@media (max-width: 640px) {
+@container (max-width: 560px) {
   .papers li a {
     grid-template-columns: 1fr auto;
     gap: 2px 12px;
@@ -570,9 +565,24 @@ body {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 0 32px;
 }
-@media (max-width: 640px) {
+@container (max-width: 560px) {
   .bs-grid {
     grid-template-columns: 1fr;
+  }
+  .bs-group + .bs-group,
+  .bs-grid > div + div {
+    margin-top: 14px;
+  }
+  .bs-group ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .bs-group li {
+    display: inline;
+  }
+  .bs-bench {
+    margin-left: 6px;
   }
 }
 .bs-group + .bs-group {

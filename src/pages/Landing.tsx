@@ -3,6 +3,7 @@ import { LINKS, PAPERS, PAPER_URL } from "../lib/content";
 import { FullScript, ScriptExcerpt } from "../script/CodeLines";
 import { isLit, rangesLabel, type StationLines } from "../script/script";
 import { useScriptSync, type Lighting } from "../script/useScriptSync";
+import { useStationSnap } from "../script/useStationSnap";
 import { BatchFig } from "../visuals/BatchFig";
 import { LoopFig } from "../visuals/LoopFig";
 import { PrepareFig } from "../visuals/PrepareFig";
@@ -57,8 +58,8 @@ const STATIONS: Station[] = [
     figure: <RecordingFig />,
     after: (
       <p className="caption">
-        A synthetic recording, played back in real time. The same recording is
-        used in every figure below.
+        A synthetic recording, played back in real time when motion is on. The
+        same recording is used in every figure below.
       </p>
     ),
   },
@@ -329,6 +330,7 @@ function Landing() {
     lightings,
     NAV_H,
   );
+  useStationSnap(NAV_H);
 
   return (
     <div id="top" className="page">
