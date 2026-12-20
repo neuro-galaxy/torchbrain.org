@@ -249,7 +249,38 @@ function LazyFigure() {
   const step = reduced ? 3 : STEP_AT.filter((t) => elapsed >= t).length - 1;
   const fading = !reduced && elapsed > LOOP_MS - 600;
 
-  const G = width > 0 ? geometry(width) : null;
+  const G = useMemo(() => (width > 0 ? geometry(width) : null), [width]);
+  // The gray, unread data does not change: draw it once.
+  const ghosts = useMemo(
+    () =>
+      G && rec
+        ? G.rows.map(({ field, data }) =>
+            fieldData(field, rec, 0, DURATION, data, GHOST, "#e4e6e9"),
+          )
+        : null,
+    [G, rec],
+  );
+  const litData = useMemo(
+    () =>
+      G && rec
+        ? G.rows.map(({ field, data }) =>
+            fieldData(
+              field,
+              rec,
+              T0 - 0.5,
+              T1 + 0.5,
+              {
+                ...data,
+                x: data.x + (T0 - 0.5) * (data.w / DURATION),
+                w: (data.w / DURATION) * 2,
+              },
+              field.key === "spikes" ? INK : TRACE,
+              TRIAL_FILL,
+            ),
+          )
+        : null,
+    [G, rec],
+  );
   const nSpikes = rec ? countEvents(rec.spikeTimes, T0, T1) : 0;
   const nCursor = rec
     ? countSamples(rec.handRate, rec.handVel[0].length, T0, T1)
@@ -374,7 +405,7 @@ function LazyFigure() {
                     strokeWidth={1.5}
                     style={{ transition: "stroke 400ms" }}
                   />
-                  {fieldData(field, rec, 0, DURATION, data, GHOST, "#e4e6e9")}
+                  {ghosts?.[G.rows.findIndex((r) => r.field === field)]}
                   {field.key === "units" && (
                     <text
                       x={data.x}
@@ -403,15 +434,7 @@ function LazyFigure() {
                       height={lane.h - 3}
                       fill={colors.fill}
                     />
-                    {fieldData(
-                      field,
-                      rec,
-                      0,
-                      DURATION,
-                      data,
-                      field.key === "spikes" ? INK : TRACE,
-                      TRIAL_FILL,
-                    )}
+                    {litData?.[G.rows.findIndex((r) => r.field === field)]}
                   </g>
                 </g>
               );

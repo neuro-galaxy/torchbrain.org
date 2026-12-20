@@ -2,7 +2,7 @@
 // row emits windows the way that sampler does (see src/lib/samplers.ts),
 // one `DatasetIndex` at a time, through an epoch.
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import {
   FAINT,
   INK,
@@ -200,7 +200,7 @@ function geometry(W: number): Geometry {
   };
 }
 
-function RecordingRows({
+const RecordingRows = memo(function RecordingRows({
   G,
   rec,
   splits,
@@ -376,7 +376,7 @@ function RecordingRows({
       </g>
     </g>
   );
-}
+});
 
 function SamplersFigure() {
   const [nearRef, near] = useInView<HTMLDivElement>({
@@ -432,7 +432,7 @@ function SamplersFigure() {
     animate && rec ? TICK_MS : null,
   );
 
-  const G = width > 0 ? geometry(width) : null;
+  const G = useMemo(() => (width > 0 ? geometry(width) : null), [width]);
 
   return (
     <div ref={nearRef}>

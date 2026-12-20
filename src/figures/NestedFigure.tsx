@@ -3,7 +3,7 @@
 // picks windows across all of them, and each window joins the same batch
 // under its nested id, "<dataset_name>/<recording_id>".
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { INK, MUTE, TYPES, WINDOW_TINT, type TypeKey } from "../lib/colors";
 import { PERICH_SESSIONS } from "../lib/content";
 import {
@@ -214,6 +214,115 @@ function geometry(W: number): Geometry {
   };
 }
 
+/** The recordings, drawn once per layout. */
+const Wall = memo(function Wall({ G, recs }: { G: Geometry; recs: Rec[][] }) {
+  const stripBox = (r: Rec): Box => stripBoxOf(G, r);
+  return (
+    <g>
+      {/* the wall of recordings */}
+      {GROUPS.map((gr, g) => {
+        const col = G.cols[g];
+        const colors = TYPES[gr.type];
+        const n = G.perGroup[g];
+        return (
+          <g key={gr.name}>
+            <text
+              x={col.x}
+              y={col.y + 14}
+              fontFamily={MONO}
+              fontSize={13}
+              fontWeight={700}
+              fill={INK}
+            >
+              "{gr.name}"
+              <tspan
+                dx={8}
+                fontFamily={SANS}
+                fontSize={12}
+                fontWeight={400}
+                fill={MUTE}
+              >
+                {gr.modality}
+              </tspan>
+            </text>
+            <text
+              x={col.x}
+              y={col.y + 31}
+              fontFamily={MONO}
+              fontSize={11}
+              fill={MUTE}
+            >
+              {gr.cls}
+            </text>
+            <text
+              x={col.x}
+              y={col.y + 46}
+              fontFamily={MONO}
+              fontSize={10.5}
+              fill={colors.ink}
+            >
+              {gr.typeName}
+            </text>
+            {recs[g].slice(0, n).map((r) => {
+              const b = stripBox(r);
+              return (
+                <g key={r.id}>
+                  <rect
+                    x={b.x + 0.5}
+                    y={b.y + 0.5}
+                    width={b.w - 1}
+                    height={b.h - 1}
+                    rx={2}
+                    fill={colors.fill}
+                    stroke={INK}
+                    strokeWidth={1}
+                  />
+                  <path
+                    d={texture(
+                      gr.kind,
+                      r.seed,
+                      0,
+                      1,
+                      { x: b.x + 2, y: b.y + 1.5, w: b.w - 4, h: b.h - 3 },
+                      r.len,
+                    )}
+                    fill="none"
+                    stroke={gr.kind === "spikes" ? INK : "#5b7ea8"}
+                    strokeWidth={gr.kind === "spikes" ? 1 : 0.8}
+                    strokeOpacity={0.75}
+                    shapeRendering={
+                      gr.kind === "spikes" ? "crispEdges" : undefined
+                    }
+                  />
+                </g>
+              );
+            })}
+            <text
+              x={col.x}
+              y={G.stripTop[g] + n * (G.stripH + G.stripGap) + 12}
+              fontFamily={MONO}
+              fontSize={11}
+              fill={MUTE}
+            >
+              ⋯ {gr.more}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
+function stripBoxOf(G: Geometry, r: Rec): Box {
+  const col = G.cols[r.g];
+  return {
+    x: col.x,
+    y: G.stripTop[r.g] + r.i * (G.stripH + G.stripGap),
+    w: col.w * r.len,
+    h: G.stripH,
+  };
+}
+
 function NestedFigure() {
   const [sizeRef, width] = useElementWidth<HTMLDivElement>();
   const [viewRef, animate, reduced] = useShouldAnimate<HTMLDivElement>({
@@ -226,7 +335,7 @@ function NestedFigure() {
     setT(time.current);
   }, animate);
 
-  const G = width > 0 ? geometry(width) : null;
+  const G = useMemo(() => (width > 0 ? geometry(width) : null), [width]);
 
   // Recordings: ragged lengths, fixed for the page.
   const recs: Rec[][] = useMemo(() => {
@@ -303,96 +412,7 @@ function NestedFigure() {
           role="img"
           aria-label="Recordings from three datasets, perich (spiking), allen (calcium imaging) and kemp (EEG), drawn as strips of different lengths. One sampler picks windows across all of them; each window joins one batch, listed by its nested recording id such as perich/c_20131003_center_out_reaching."
         >
-          {/* the wall of recordings */}
-          {GROUPS.map((gr, g) => {
-            const col = G.cols[g];
-            const colors = TYPES[gr.type];
-            const n = G.perGroup[g];
-            return (
-              <g key={gr.name}>
-                <text
-                  x={col.x}
-                  y={col.y + 14}
-                  fontFamily={MONO}
-                  fontSize={13}
-                  fontWeight={700}
-                  fill={INK}
-                >
-                  "{gr.name}"
-                  <tspan
-                    dx={8}
-                    fontFamily={SANS}
-                    fontSize={12}
-                    fontWeight={400}
-                    fill={MUTE}
-                  >
-                    {gr.modality}
-                  </tspan>
-                </text>
-                <text
-                  x={col.x}
-                  y={col.y + 31}
-                  fontFamily={MONO}
-                  fontSize={11}
-                  fill={MUTE}
-                >
-                  {gr.cls}
-                </text>
-                <text
-                  x={col.x}
-                  y={col.y + 46}
-                  fontFamily={MONO}
-                  fontSize={10.5}
-                  fill={colors.ink}
-                >
-                  {gr.typeName}
-                </text>
-                {recs[g].slice(0, n).map((r) => {
-                  const b = stripBox(r);
-                  return (
-                    <g key={r.id}>
-                      <rect
-                        x={b.x + 0.5}
-                        y={b.y + 0.5}
-                        width={b.w - 1}
-                        height={b.h - 1}
-                        rx={2}
-                        fill={colors.fill}
-                        stroke={INK}
-                        strokeWidth={1}
-                      />
-                      <path
-                        d={texture(
-                          gr.kind,
-                          r.seed,
-                          0,
-                          1,
-                          { x: b.x + 2, y: b.y + 1.5, w: b.w - 4, h: b.h - 3 },
-                          r.len,
-                        )}
-                        fill="none"
-                        stroke={gr.kind === "spikes" ? INK : "#5b7ea8"}
-                        strokeWidth={gr.kind === "spikes" ? 1 : 0.8}
-                        strokeOpacity={0.75}
-                        shapeRendering={
-                          gr.kind === "spikes" ? "crispEdges" : undefined
-                        }
-                      />
-                    </g>
-                  );
-                })}
-                <text
-                  x={col.x}
-                  y={G.stripTop[g] + n * (G.stripH + G.stripGap) + 12}
-                  fontFamily={MONO}
-                  fontSize={11}
-                  fill={MUTE}
-                >
-                  ⋯ {gr.more}
-                </text>
-              </g>
-            );
-          })}
+          <Wall G={G} recs={recs} />
 
           {/* sampler arrow */}
           {G.arrow && (
