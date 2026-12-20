@@ -291,9 +291,8 @@ export function SamplerFigure() {
   const r = rng(3);
   const random: number[][] = [];
   domain.forEach(([a, b]) => {
-    for (let k = 0; k < 3; k++) {
-      const s = a + r() * (b - a - 1);
-      random.push([s, s + 1]);
+    for (let start = a + r() * ((b - a) % 1); start + 1 <= b; start += 1) {
+      random.push([start, start + 1]);
     }
   });
   const seq: number[][] = [];
@@ -304,7 +303,12 @@ export function SamplerFigure() {
   const rows: [string, string, number[][], string][] = [
     ["sampling intervals", "dataset.get_sampling_intervals()", domain, MUTED],
     ["RandomFixedWindowSampler", "random 1 s windows, reshuffled", random, RED],
-    ["SequentialFixedWindowSampler", "tiled windows, for evaluation", seq, BLUE],
+    [
+      "SequentialFixedWindowSampler",
+      "tiled windows, for evaluation",
+      seq,
+      BLUE,
+    ],
     ["TrialSampler", "one sample per trial", trials, INK],
   ];
 
@@ -313,7 +317,7 @@ export function SamplerFigure() {
       w={560}
       h={250}
       title="Three samplers over the same recording"
-      desc="Sampling intervals with gaps are shown on top. Below, a random fixed window sampler places overlapping one second windows at random; a sequential sampler tiles them; a trial sampler uses each trial as one sample."
+      desc="Sampling intervals with gaps are shown on top. Below, a random fixed window sampler tiles one-second windows with a random offset; a sequential sampler tiles them; a trial sampler uses each trial as one sample."
     >
       {rows.map(([name, note, ivs, color], ri) => {
         const y = 22 + ri * 56;
@@ -327,13 +331,12 @@ export function SamplerFigure() {
             </Label>
             <line x1={x(0)} x2={x(10)} y1={y + 12} y2={y + 12} stroke={RULE} />
             {ivs.map(([a, b], k) => {
-              const stagger = ri === 1 ? (k % 3) * 7 - 7 : 0;
               return (
                 <rect
                   key={k}
                   x={x(a)}
-                  y={y + 6 + stagger}
-                  width={(b - a) * S - (ri === 2 ? 2 : 0)}
+                  y={y + 6}
+                  width={(b - a) * S - (ri === 2 || ri === 1 ? 2 : 0)}
                   height={ri === 0 ? 12 : 10}
                   fill={ri === 0 ? "var(--paper-2)" : color}
                   fillOpacity={ri === 1 ? 0.55 : ri === 0 ? 1 : 0.85}
@@ -360,9 +363,24 @@ export function SamplerFigure() {
 
 export function MultiRecordingFigure() {
   const sessions = [
-    { name: "perich_miller_population_2018", units: 14, kind: "Utah array, M1", color: "var(--color-spikes)" },
-    { name: "allen_visual_coding_ophys_2016", units: 8, kind: "2-photon, V1", color: "var(--color-calcium)" },
-    { name: "pei_pandarinath_nlb_2021", units: 18, kind: "Utah array, PMd", color: "var(--color-spikes)" },
+    {
+      name: "perich_miller_population_2018",
+      units: 14,
+      kind: "Utah array, M1",
+      color: "var(--color-spikes)",
+    },
+    {
+      name: "allen_visual_coding_ophys_2016",
+      units: 8,
+      kind: "2-photon, V1",
+      color: "var(--color-calcium)",
+    },
+    {
+      name: "pei_pandarinath_nlb_2021",
+      units: 18,
+      kind: "Utah array, PMd",
+      color: "var(--color-spikes)",
+    },
   ];
   let y = 18;
   const blocks = sessions.map((s, k) => {
@@ -387,19 +405,45 @@ export function MultiRecordingFigure() {
           <text x={0} y={b.y - 4} className="fig-code" fill={INK}>
             {b.name}
           </text>
-          <rect x={0} y={b.y} width={200} height={b.h} fill="var(--paper-2)" stroke={RULE} />
+          <rect
+            x={0}
+            y={b.y}
+            width={200}
+            height={b.h}
+            fill="var(--paper-2)"
+            stroke={RULE}
+          />
           {Array.from({ length: b.units }, (_, u) =>
-            spikeTrain(b.r, 2 + b.r() * 8, 1).map((t, k) => (
-              <line
-                key={`${u}-${k}`}
-                x1={6 + t * 188}
-                x2={6 + t * 188}
-                y1={b.y + 4 + u * 5}
-                y2={b.y + 7.5 + u * 5}
+            b.color === "var(--color-calcium)" ? (
+              <path
+                key={u}
                 stroke={b.color}
-                strokeWidth={1.2}
+                strokeWidth="1"
+                fill="none"
+                d={Array.from({ length: 189 }, (_, x) => {
+                  const dt = (x + 21 * u) % (45 + u * 7);
+                  const amp = 4 * (1 - Math.exp(-dt / 2)) * Math.exp(-dt / 15);
+                  return (
+                    (x ? "L" : "M") +
+                    (6 + x) +
+                    " " +
+                    (b.y + 7 + 5 * u - amp).toFixed(2)
+                  );
+                }).join("")}
               />
-            )),
+            ) : (
+              spikeTrain(b.r, 2 + b.r() * 8, 1).map((t, k) => (
+                <line
+                  key={`${u}-${k}`}
+                  x1={6 + t * 188}
+                  x2={6 + t * 188}
+                  y1={b.y + 4 + u * 5}
+                  y2={b.y + 7.5 + u * 5}
+                  stroke={b.color}
+                  strokeWidth={1.2}
+                />
+              ))
+            ),
           )}
           <Label x={206} y={b.y + 10}>
             {b.units} units
@@ -415,16 +459,36 @@ export function MultiRecordingFigure() {
           />
         </g>
       ))}
-      <rect x={384} y={mid - 46} width={170} height={92} fill="none" stroke={INK} strokeWidth={1.5} />
-      <text x={469} y={mid - 16} textAnchor="middle" className="fig-code" fill={INK}>
+      <rect
+        x={384}
+        y={mid - 46}
+        width={170}
+        height={92}
+        fill="none"
+        stroke={INK}
+        strokeWidth={1.5}
+      />
+      <text
+        x={469}
+        y={mid - 16}
+        textAnchor="middle"
+        className="fig-code"
+        fill={INK}
+      >
         InfiniteVocabEmbedding
       </text>
       <line x1={398} x2={540} y1={mid - 4} y2={mid - 4} stroke={RULE} />
-      <text x={469} y={mid + 18} textAnchor="middle" className="fig-serif" fill={INK}>
+      <text
+        x={469}
+        y={mid + 18}
+        textAnchor="middle"
+        className="fig-serif"
+        fill={INK}
+      >
         one model
       </text>
       <Label x={469} y={mid + 34} anchor="middle">
-        e.g. POYO
+        shared weights
       </Label>
     </Svg>
   );
@@ -561,10 +625,22 @@ export function TransformsFigure() {
         const ox = k * (W + 26);
         return (
           <g key={p.name} transform={`translate(${ox},0)`}>
-            <text x={0} y={12} className="fig-code" fill={k === 0 ? MUTED : INK}>
+            <text
+              x={0}
+              y={12}
+              className="fig-code"
+              fill={k === 0 ? MUTED : INK}
+            >
               {p.name}
             </text>
-            <rect x={0} y={22} width={W} height={H} fill="var(--paper-2)" stroke={RULE} />
+            <rect
+              x={0}
+              y={22}
+              width={W}
+              height={H}
+              fill="var(--paper-2)"
+              stroke={RULE}
+            />
             {base.map(({ t, u }, i) => {
               const d = p.draw(t, u);
               if (!d.ok || d.x > W - 2) return null;
@@ -601,7 +677,8 @@ export function TransformsFigure() {
         );
       })}
       <Label x={0} y={112}>
-        applied on the fly inside __getitem__, composable with Compose / RandomChoice
+        applied on the fly inside __getitem__, composable with Compose /
+        RandomChoice
       </Label>
     </Svg>
   );
@@ -623,7 +700,15 @@ export function ModalityGlyph({ kind }: { kind: string }) {
   let body: React.ReactNode;
   if (kind === "Spiking") {
     body = [6, 14, 17, 29, 41, 44, 52, 63, 70].map((x) => (
-      <line key={x} x1={x} x2={x} y1={6} y2={18} stroke={color} strokeWidth={1.6} />
+      <line
+        key={x}
+        x1={x}
+        x2={x}
+        y1={6}
+        y2={18}
+        stroke={color}
+        strokeWidth={1.6}
+      />
     ));
   } else if (kind === "Calcium imaging") {
     body = (
@@ -639,7 +724,14 @@ export function ModalityGlyph({ kind }: { kind: string }) {
     body = (
       <path
         transform="scale(0.1 1)"
-        d={trace(0, 760, 12, kind === "EEG" ? 5 : 7, kind === "EEG" ? 5 : 9, 90)}
+        d={trace(
+          0,
+          760,
+          12,
+          kind === "EEG" ? 5 : 7,
+          kind === "EEG" ? 5 : 9,
+          90,
+        )}
         fill="none"
         stroke={color}
         strokeWidth={1.4}

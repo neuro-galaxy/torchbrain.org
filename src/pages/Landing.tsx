@@ -8,7 +8,13 @@ import {
   SamplerFigure,
   TransformsFigure,
 } from "../figures/Figures";
-import { BRAINSET_GROUPS, LINKS, NUM_BRAINSETS, PAPERS } from "../lib/content";
+import {
+  BRAINSET_GROUPS,
+  LINKS,
+  NUM_BRAINSETS,
+  PAPER_URL,
+  PAPERS,
+} from "../lib/content";
 
 const INSTALL = "pip install torch torch_brain";
 
@@ -65,7 +71,11 @@ function Plate({
   wide?: boolean;
 }) {
   return (
-    <section className={`plate ${wide ? "plate-wide" : ""}`} id={id} aria-labelledby={`${id}-h`}>
+    <section
+      className={`plate ${wide ? "plate-wide" : ""}`}
+      id={id}
+      aria-labelledby={`${id}-h`}
+    >
       <div className="plate-text">
         <p className="plate-no">
           <span>Plate {n}</span>
@@ -99,6 +109,7 @@ export default function Landing() {
             <a href="#plates">Features</a>
             <a href="#brainsets">Datasets</a>
             <a href="#research">Research</a>
+            {PAPER_URL && <a href={PAPER_URL}>Paper ↗</a>}
             <a href={LINKS.docs}>Docs</a>
             <a href={LINKS.github} className="nav-gh">
               GitHub ↗
@@ -123,20 +134,19 @@ export default function Landing() {
           <div className="hero-grid">
             <div className="hero-copy">
               <p className="lede">
-                <strong>torch_brain</strong> is an end-to-end framework for
-                building deep learning models and training pipelines for
-                neuroscience. It pairs a lightweight, time-based data format
-                with PyTorch building blocks: datasets, samplers, collators,
-                <code>nn.Module</code>s and models.
+                <strong>torch_brain</strong> is a Python library for deep
+                learning on neural recordings. Slice spikes and behavior
+                together, load just the signals you need and train across
+                sessions with PyTorch.
               </p>
               <CopyInstall />
               <p className="small">
-                Only need the data format and pipelines? Skip <code>torch</code>:{" "}
+                Only need the data format and pipelines? Run{" "}
                 <code>pip install torch_brain</code>.
               </p>
               <div className="ctas">
                 <a className="btn btn-ink" href={LINKS.docs}>
-                  Read the documentation
+                  Read the docs
                 </a>
                 <a className="btn" href={LINKS.github}>
                   View on GitHub
@@ -146,10 +156,9 @@ export default function Landing() {
             <figure className="hero-fig">
               <RecordingFigure />
               <figcaption>
-                <b>Fig. 1.</b> One recording, many clocks. Spikes arrive as
-                irregular events, LFP and behavior at their own sampling rates,
-                trials as intervals. <code>data.slice(1.0, 3.0)</code> cuts{" "}
-                <em>all</em> of them consistently, in seconds, not samples.
+                <b>Fig. 1.</b> One call to <code>data.slice(1.0, 3.0)</code>{" "}
+                selects the same two seconds of spikes, field potentials, hand
+                velocity and trial annotations.
               </figcaption>
             </figure>
           </div>
@@ -157,14 +166,46 @@ export default function Landing() {
 
         <section className="index wrap" aria-label="Contents">
           <ol>
-            <li><a href="#data"><span>I</span>The Data object</a></li>
-            <li><a href="#lazy"><span>II</span>Lazy loading</a></li>
-            <li><a href="#samplers"><span>III</span>Samplers</a></li>
-            <li><a href="#multi"><span>IV</span>Many recordings</a></li>
-            <li><a href="#collate"><span>V</span>Collation</a></li>
-            <li><a href="#transforms"><span>VI</span>Augmentations</a></li>
-            <li><a href="#brainsets"><span>VII</span>Brainsets</a></li>
-            <li><a href="#research"><span>VIII</span>Research</a></li>
+            <li>
+              <a href="#data">
+                <span>I</span>The Data object
+              </a>
+            </li>
+            <li>
+              <a href="#lazy">
+                <span>II</span>Lazy loading
+              </a>
+            </li>
+            <li>
+              <a href="#samplers">
+                <span>III</span>Samplers
+              </a>
+            </li>
+            <li>
+              <a href="#multi">
+                <span>IV</span>Many recordings
+              </a>
+            </li>
+            <li>
+              <a href="#collate">
+                <span>V</span>Collation
+              </a>
+            </li>
+            <li>
+              <a href="#transforms">
+                <span>VI</span>Augmentations
+              </a>
+            </li>
+            <li>
+              <a href="#brainsets">
+                <span>VII</span>Brainsets
+              </a>
+            </li>
+            <li>
+              <a href="#research">
+                <span>VIII</span>Research
+              </a>
+            </li>
           </ol>
         </section>
 
@@ -179,7 +220,8 @@ export default function Landing() {
               </>
             }
             figure={
-              <Code>{`from torch_brain.data import (
+              <Code>{`import numpy as np
+from torch_brain.data import (
     Data, IrregularTimeSeries, RegularTimeSeries, Interval,
 )
 
@@ -207,15 +249,15 @@ window = data.slice(1.0, 3.0)
             }
           >
             <p>
-              A recording is a <code>Data</code> object holding heterogeneous,
-              time-aware modalities: regularly sampled signals (LFP, EEG,
-              calcium traces), irregular event streams (spikes), interval
-              annotations (trials, sleep stages) and plain arrays (unit and
-              channel metadata).
+              A <code>Data</code> object holds the signals from a recording.
+              Spikes keep their exact timestamps. EEG and calcium traces keep
+              their sampling rates. Trials and sleep stages have start and end
+              times.
             </p>
             <p>
               Because everything is indexed in seconds, you never juggle sample
-              indices across sampling rates. Fig. 1 above is this object, drawn.
+              indices across sampling rates. The same time window works across
+              signals.
             </p>
             <a className="more" href={LINKS.dataGuide}>
               Data guide →
@@ -228,15 +270,14 @@ window = data.slice(1.0, 3.0)
             kicker="HDF5, on demand"
             title={
               <>
-                Read the window, <em>not</em> the file.
+                Load only the <em>window you need</em>.
               </>
             }
             figure={<LazyFigure />}
             caption={
               <>
-                <b>Fig. 3.</b> Red cells are the only bytes read from disk:
-                chunks inside the slice, for the attributes your{" "}
-                <code>__getitem__</code> actually touches.
+                <b>Fig. 3.</b> Red cells show the time chunks that overlap your
+                slice for each attribute you access.
               </>
             }
           >
@@ -246,8 +287,8 @@ window = data.slice(1.0, 3.0)
               access are materialized into memory.
             </p>
             <p>
-              Hours-long sessions with hundreds of channels stay cheap to
-              sample from, so data loading keeps pace with the GPU.
+              You can work with a few seconds of an hours-long recording without
+              loading the whole file into memory.
             </p>
             <a className="more" href={LINKS.ioGuide}>
               I/O guide →
@@ -260,23 +301,23 @@ window = data.slice(1.0, 3.0)
             kicker="torch_brain.samplers"
             title={
               <>
-                A dataset indexed by <em>time</em>, not integers.
+                Pick training windows <em>on the fly</em>.
               </>
             }
             figure={<SamplerFigure />}
             caption={
               <>
                 <b>Fig. 4.</b> Same recording, three samplers. Each emits{" "}
-                <code>DatasetIndex(recording_id, start, end)</code>; the
-                dataset turns it into tensors.
+                <code>DatasetIndex(recording_id, start, end)</code>. The dataset
+                turns it into tensors.
               </>
             }
           >
             <p>
-              A <code>Sampler</code> decides <em>what</em> to load; the{" "}
-              <code>Dataset</code> decides <em>how</em>. Windows can be random
-              and overlapping for training, tiled for evaluation, aligned to
-              trials, or split across GPUs with the distributed samplers.
+              A <code>Sampler</code> chooses a recording and a time window.
+              Shuffle windows for training, tile them for evaluation or align
+              them to trials. Your <code>Dataset</code> converts each slice into
+              model inputs.
             </p>
             <p>
               Everything downstream, the <code>DataLoader</code>, the model and
@@ -306,10 +347,10 @@ window = data.slice(1.0, 3.0)
           >
             <p>
               Compose datasets from different labs with{" "}
-              <code>NestedDataset</code>; recording ids are namespaced so
-              nothing collides. <code>InfiniteVocabEmbedding</code> gives every
-              unit or channel its own learned token, so a new session adds
-              vocabulary rather than a new model.
+              <code>NestedDataset</code>. Each recording ID includes a dataset
+              prefix. Models can use <code>InfiniteVocabEmbedding</code> to
+              learn a distinct embedding for each unit and extend that
+              vocabulary as new sessions arrive.
             </p>
             <p>
               Building blocks such as <code>RotaryCrossAttention</code> and{" "}
@@ -331,8 +372,8 @@ window = data.slice(1.0, 3.0)
             figure={<CollateFigure />}
             caption={
               <>
-                <b>Fig. 6.</b> Pad to a rectangle with a mask, or chain into
-                one flat sequence with a batch index. Mix both in one sample.
+                <b>Fig. 6.</b> Pad to a rectangle with a mask, or chain into one
+                flat sequence with a batch index. Mix both in one sample.
               </>
             }
           >
@@ -365,13 +406,18 @@ window = data.slice(1.0, 3.0)
             <p>
               <code>UnitDropout</code>, <code>RandomTimeScaling</code>,{" "}
               <code>RandomCrop</code>, <code>UnitFilter</code> and{" "}
-              <code>BinSpikes</code> compose like torchvision transforms.
+              <code>BinSpikes</code> can be combined into a transform for each
+              training window.
             </p>
           </Plate>
         </div>
 
         {/* -------------------------------------------------------- brainsets */}
-        <section className="brainsets wrap" id="brainsets" aria-labelledby="brainsets-h">
+        <section
+          className="brainsets wrap"
+          id="brainsets"
+          aria-labelledby="brainsets-h"
+        >
           <div className="section-head">
             <p className="plate-no">
               <span>Plate VII</span>
@@ -416,7 +462,9 @@ ds = PerichMillerPopulation2018(root="data/processed")`}</Code>
                     {g.brainsets.map((b) => (
                       <li key={b.id}>
                         <code>{b.id}</code>
-                        {b.benchmark && <span className="tag">{b.benchmark}</span>}
+                        {b.benchmark && (
+                          <span className="tag">{b.benchmark}</span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -427,7 +475,11 @@ ds = PerichMillerPopulation2018(root="data/processed")`}</Code>
         </section>
 
         {/* --------------------------------------------------------- research */}
-        <section className="research wrap" id="research" aria-labelledby="research-h">
+        <section
+          className="research wrap"
+          id="research"
+          aria-labelledby="research-h"
+        >
           <div className="section-head">
             <p className="plate-no">
               <span>Plate VIII</span>
@@ -462,7 +514,7 @@ ds = PerichMillerPopulation2018(root="data/processed")`}</Code>
         {/* ----------------------------------------------------- get started */}
         <section className="start wrap" aria-labelledby="start-h">
           <h2 id="start-h">
-            Start in a <em>minute</em>.
+            Train your <em>first model</em>.
           </h2>
           <div className="start-grid">
             <div>
@@ -476,10 +528,11 @@ ds = PerichMillerPopulation2018(root="data/processed")`}</Code>
             <div>
               <h3>3. Train</h3>
               <p>
-                Follow the readable training scripts in{" "}
-                <a href={`${LINKS.github}/tree/main/examples`}>examples/</a>, or
-                bring the bundled agent skills into your project with{" "}
-                <code>brainsets skill install</code>.
+                Decode hand velocity from motor cortex spikes in the{" "}
+                <a href={`${LINKS.github}/tree/main/examples/nlb_maze_minimal`}>
+                  NLB Maze example
+                </a>
+                .
               </p>
             </div>
           </div>

@@ -639,21 +639,38 @@ h2 em {
     columns: 1;
   }
   .start-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 560px) {
   body {
     font-size: 17px;
   }
-  /* keep plate labels legible: the figure pans sideways instead of shrinking */
-  .hero-fig,
-  .plate-fig {
-    overflow-x: auto;
+  .hero-fig .fig-label {
+    display: none;
   }
-  .hero-fig .fig-svg,
-  .plate-fig .fig-svg {
-    min-width: 600px;
+  .hero-fig .fig-code {
+    font-size: 21px;
+  }
+  .hero-fig .fig-svg {
+    overflow: visible;
+  }
+  .plate-fig .fig-label {
+    font-size: 14px;
+  }
+  .plate-fig .fig-code {
+    font-size: 12px;
+  }
+  .install button {
+    min-width: 60px;
+    padding: 0 7px;
+  }
+  .install code {
+    padding-inline: 8px;
+  }
+  .colophon nav {
+    gap: 14px;
+    flex-wrap: wrap;
   }
   .hero h1 {
     font-size: clamp(48px, 14vw, 64px);
@@ -671,9 +688,70 @@ h2 em {
     padding-left: 0;
   }
   .install code {
-    font-size: 13px;
+    font-size: clamp(10px, 3.3vw, 13px);
   }
   .code {
     font-size: 12px;
+  }
+}
+
+.start-grid .install code,
+.start-grid .code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  padding: 10px;
+}
+.start-grid .install button {
+  min-width: 62px;
+  padding-inline: 8px;
+}
+@media (max-width: 1100px) {
+  .install code {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .install button {
+    min-width: 60px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 720px) {
+  .hero-copy {
+    display: contents;
+  }
+  .hero-grid {
+    gap: 14px;
+  }
+  .hero-fig {
+    grid-row: 2;
+  }
+  .hero-meta span:nth-child(n + 2) {
+    display: none;
+  }
+  .hero .lede,
+  .hero .small,
+  .hero .ctas {
+    margin: 0;
+  }
+  .hero .lede {
+    font-size: 18px;
+  }
+  .hero h1 {
+    margin: 24px 0;
+  }
+  .hero-fig figcaption {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .hero .btn {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+  .hero .install code {
+    font-size: clamp(10px, 3.25vw, 13px);
+  }
+  .index ol {
+    font-size: 14px;
   }
 }
