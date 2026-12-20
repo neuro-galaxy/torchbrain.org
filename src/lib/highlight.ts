@@ -111,25 +111,25 @@ export function tokenizeShell(code: string): Token[][] {
 
 export const TOKEN_CLASS: Record<TokenKind, string> = {
   plain: "text-gray-100",
-  keyword: "text-pink-400",
-  string: "text-amber-200",
-  number: "text-orange-300",
+  keyword: "text-[#a9a3c9]",
+  string: "text-[#c6bfa6]",
+  number: "text-[#c6bfa6]",
   comment: "text-gray-500 italic",
-  class: "text-sky-300",
-  function: "text-blue-300",
-  module: "text-orange-400",
-  param: "text-violet-300",
-  self: "text-violet-300 italic",
-  punct: "text-gray-400",
+  class: "text-white",
+  function: "text-gray-100",
+  module: "text-gray-400",
+  param: "text-[#a8b3c4]",
+  self: "text-[#a8b3c4] italic",
+  punct: "text-gray-500",
   prompt: "text-gray-500 select-none",
-  command: "text-emerald-300",
-  flag: "text-sky-300",
+  command: "text-white",
+  flag: "text-gray-400",
 };
 
-// Colors for torch_brain's data types, used consistently across the page.
+// torch_brain's data types keep their color everywhere, code included.
 export const TYPE_CLASS: Record<string, string> = {
-  Data: "text-data",
   IrregularTimeSeries: "text-irregular",
   RegularTimeSeries: "text-regular",
   Interval: "text-interval",
+  ArrayDict: "text-arraydict",
 };

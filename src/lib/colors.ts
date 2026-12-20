@@ -2,20 +2,17 @@
 // Keep in sync with the @theme block in src/index.css.
 
 export const COLORS = {
-  // torch_brain data types
-  data: "#fcd34d",
-  irregular: "#bef264",
-  regular: "#67e8f9",
-  interval: "#f0abfc",
-  // recording modalities
-  spikes: "#bef264",
-  calcium: "#5eead4",
-  eeg: "#f9a8d4",
-  ieeg: "#c4b5fd",
-  behavior: "#7dd3fc",
-  // the logo's flame
-  flame: "#fb923c",
-  ink: "#0e0e0e",
+  // torch_brain data types, as in the paper's figures
+  irregular: "#edb54c", // IrregularTimeSeries: spikes, events
+  regular: "#6aa6f8", // RegularTimeSeries: LFP, EEG, calcium, behavior
+  interval: "#ef7d72", // Interval: trials, epochs
+  arraydict: "#82c491", // ArrayDict: static tables
+  // the logo's flame: links and the one primary action
+  flame: "#f68440",
+  ink: "#0d0d0e",
+  panel: "#141416",
+  // selection windows are neutral
+  window: "#ffffff",
 };
 
 /** `#rrggbb` to `rgba(r, g, b, alpha)`. */

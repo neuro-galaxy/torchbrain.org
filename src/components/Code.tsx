@@ -9,7 +9,7 @@ import {
 interface CodeProps {
   code: string;
   lang?: "python" | "shell";
-  /** Shown in the panel's title bar, e.g. a file name. */
+  /** A quiet label above the code, e.g. a file name. */
   title?: ReactNode;
   /** Highlighted line (0-indexed). */
   activeLine?: number | null;
@@ -17,6 +17,8 @@ interface CodeProps {
   dimFrom?: number | null;
   /** Extra content appended to a line, by line index. */
   annotations?: Record<number, ReactNode>;
+  /** Tokens (exact text) to mark, e.g. a value that changes. */
+  marks?: string[];
   className?: string;
   /** Extra classes for the <pre>. */
   preClassName?: string;
@@ -30,6 +32,7 @@ function Code({
   activeLine = null,
   dimFrom = null,
   annotations,
+  marks,
   className = "",
   preClassName = "",
 }: CodeProps) {
@@ -40,40 +43,35 @@ function Code({
 
   return (
     <div
-      className={`min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#121212] shadow-[0_20px_60px_-30px_rgba(0,0,0,0.8)] ${className}`}
+      className={`min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-panel ${className}`}
     >
       {title && (
-        <div className="flex items-center gap-2 border-b border-white/[0.07] bg-white/[0.02] px-4 py-2 font-mono text-xs text-gray-400">
-          <span className="flex gap-1.5" aria-hidden>
-            <span className="size-2.5 rounded-full bg-white/10" />
-            <span className="size-2.5 rounded-full bg-white/10" />
-            <span className="size-2.5 rounded-full bg-white/10" />
-          </span>
-          <span className="ml-2 truncate">{title}</span>
+        <div className="border-b border-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-gray-500">
+          {title}
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[12px] leading-6 sm:text-[13px] ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[11.5px] leading-[19px] tall:text-[12px] tall:leading-[20px] ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (
             <div
               key={i}
-              className={`-mx-2 rounded px-2 transition-[background-color,opacity] duration-300 ${
-                i === activeLine ? "bg-white/[0.08]" : ""
-              } ${dimFrom !== null && i >= dimFrom ? "opacity-30" : ""}`}
+              className={`-mx-2 rounded-[3px] px-2 transition-[background-color,opacity] duration-300 ${
+                i === activeLine ? "bg-white/[0.07]" : ""
+              } ${dimFrom !== null && i >= dimFrom ? "opacity-35" : ""}`}
             >
               {tokens.length === 0
                 ? " "
                 : tokens.map((t, j) => (
                     <span
                       key={j}
-                      className={
+                      className={`${
                         (t.kind === "class" || t.kind === "plain") &&
                         TYPE_CLASS[t.text]
                           ? TYPE_CLASS[t.text]
                           : TOKEN_CLASS[t.kind]
-                      }
+                      } ${marks?.includes(t.text) ? "rounded-[2px] bg-white/[0.1] text-white" : ""}`}
                     >
                       {t.text}
                     </span>

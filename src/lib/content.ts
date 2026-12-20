@@ -31,7 +31,7 @@ export const BRAINSET_GROUPS: BrainsetGroup[] = [
   {
     name: "Spiking",
     detail: "Utah arrays, Neuropixels",
-    color: "var(--color-spikes)",
+    color: "var(--color-irregular)",
     brainsets: [
       { id: "perich_miller_population_2018" },
       { id: "churchland_shenoy_neural_2012" },
@@ -46,13 +46,13 @@ export const BRAINSET_GROUPS: BrainsetGroup[] = [
   {
     name: "Calcium imaging",
     detail: "two-photon",
-    color: "var(--color-calcium)",
+    color: "var(--color-regular)",
     brainsets: [{ id: "allen_visual_coding_ophys_2016" }],
   },
   {
     name: "iEEG",
     detail: "sEEG, ECoG",
-    color: "var(--color-ieeg)",
+    color: "var(--color-regular)",
     brainsets: [
       { id: "neuroprobe_2025", benchmark: "Neuroprobe" },
       { id: "kochi_visualnaming_ds006914" },
@@ -61,7 +61,7 @@ export const BRAINSET_GROUPS: BrainsetGroup[] = [
   {
     name: "EEG",
     detail: "scalp, sleep",
-    color: "var(--color-eeg)",
+    color: "var(--color-regular)",
     brainsets: [
       { id: "kemp_sleep_edf_2013" },
       { id: "klinzing_sleep_ds005555" },

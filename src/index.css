@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
@@ -18,30 +10,27 @@
   }
 }
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+/* A laptop screen with room to breathe (1440x900 and up). The base md: styles
+   are sized for a 1280x720 laptop. */
+@custom-variant tall (@media (min-width: 768px) and (min-height: 820px));
 
-  --w-wide: 1500px;
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Keep in sync with src/lib/colors.ts (canvas drawing can't read these). */
 
-  /* torch_brain data types */
-  --color-data: #fcd34d;
-  --color-irregular: #bef264;
-  --color-regular: #67e8f9;
-  --color-interval: #f0abfc;
+  /* torch_brain data types, as in the paper's figures */
+  --color-irregular: #edb54c; /* IrregularTimeSeries: spikes, events */
+  --color-regular: #6aa6f8; /* RegularTimeSeries: LFP, EEG, calcium, behavior */
+  --color-interval: #ef7d72; /* Interval: trials, epochs */
+  --color-arraydict: #82c491; /* ArrayDict: static tables */
 
-  /* recording modalities */
-  --color-spikes: #bef264;
-  --color-calcium: #5eead4;
-  --color-eeg: #f9a8d4;
-  --color-ieeg: #c4b5fd;
-  --color-behavior: #7dd3fc;
+  /* the logo's flame: links and the one primary action */
+  --color-flame: #f68440;
 
-  /* the logo's flame */
-  --color-flame: #fb923c;
-  --color-ink: #0e0e0e;
+  --color-ink: #0d0d0e;
+  --color-panel: #141416;
 }
 
 html {
@@ -49,12 +38,12 @@ html {
 }
 
 body {
-  background-color: #0e0e0e;
+  background-color: var(--color-ink);
   font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
-
-  color: #fff;
+  font-weight: 400;
+  color: #f3f4f6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 pre,
@@ -63,7 +52,7 @@ code {
 }
 
 ::selection {
-  background: rgba(251, 146, 60, 0.35);
+  background: rgba(246, 132, 64, 0.35);
 }
 
 /* Animations ---------------------------------------------------------------- */
@@ -75,7 +64,7 @@ code {
     opacity: 0.55;
   }
   50% {
-    transform: translateY(7px);
+    transform: translateY(5px);
     opacity: 1;
   }
 }
@@ -83,28 +72,6 @@ code {
 @keyframes caret-blink {
   50% {
     opacity: 0;
-  }
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -117,24 +84,31 @@ code {
   }
 }
 
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .animate-nudge-down {
-  animation: nudge-down 1.8s ease-in-out infinite;
+  animation: nudge-down 2.2s ease-in-out infinite;
 }
 
 .animate-caret {
   animation: caret-blink 1s steps(1) infinite;
 }
 
-.animate-pop-in {
-  animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out backwards;
 }
 
 .animate-slide-in {
-  animation: slide-in 0.35s ease-out backwards;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out backwards;
+  animation: slide-in 0.3s ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

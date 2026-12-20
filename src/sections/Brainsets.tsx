@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { C, Reveal, Section } from "../components/Section";
+import { useMemo, useRef, useState } from "react";
+import { C, Eyebrow, Lead, More, Slide, Title } from "../components/Section";
+import { COLORS } from "../lib/colors";
 import {
   BRAINSET_GROUPS,
   LINKS,
@@ -70,10 +71,10 @@ function statusAt(item: Schedule, t: number): string | null {
 }
 
 function statusClass(status: string) {
-  if (status.includes("DONE")) return "text-emerald-400";
-  if (status.includes("FAILED")) return "text-red-400";
-  if (status.includes("DOWNLOADING")) return "text-blue-400";
-  return "text-yellow-300/90";
+  if (status.includes("DONE")) return "text-[#8fbf96]";
+  if (status.includes("FAILED")) return "text-[#e58b80]";
+  if (status.includes("DOWNLOADING")) return "text-[#8aa9d6]";
+  return "text-[#d6c48a]";
 }
 
 function Terminal() {
@@ -84,8 +85,9 @@ function Terminal() {
   const simEnd = SIM_AT + schedule.end / SPEED;
   const loopMs = simEnd + 4500;
 
-  const [clock, setClock] = useState(0);
-  const clockRef = useRef(0);
+  // The first run starts with the command already typed and sessions under way.
+  const [clock, setClock] = useState(SIM_AT + 2600);
+  const clockRef = useRef(SIM_AT + 2600);
   useInterval(
     () => {
       clockRef.current =
@@ -117,21 +119,18 @@ function Terminal() {
   return (
     <div
       ref={viewRef}
-      className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0b0b] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
+      className="overflow-hidden rounded-lg border border-white/[0.08] bg-panel"
     >
-      <div className="flex items-center gap-2 border-b border-white/[0.07] bg-white/[0.03] px-4 py-2">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]/80" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]/80" />
-        <span className="size-2.5 rounded-full bg-[#28c840]/80" />
-        <span className="ml-2 font-mono text-xs text-gray-500">bash</span>
+      <div className="border-b border-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-gray-500">
+        terminal
       </div>
       <pre
-        className="h-[348px] overflow-x-auto px-4 py-3 font-mono text-[11px] leading-5 text-gray-200 sm:h-[372px] sm:text-[12.5px] sm:leading-[21px]"
+        className="h-[340px] overflow-hidden px-4 py-3 font-mono text-[11px] leading-5 text-gray-300 tall:h-[388px] tall:text-[12px] tall:leading-[21px]"
         aria-label={`Terminal running: ${COMMAND}`}
       >
         <div>
           <span className="text-gray-500 select-none">$ </span>
-          <span className="text-emerald-300">{typed.split(" ")[0]}</span>
+          <span className="text-white">{typed.split(" ")[0]}</span>
           {typed.includes(" ") && (
             <span>{typed.slice(typed.indexOf(" "))}</span>
           )}
@@ -171,140 +170,69 @@ function Terminal() {
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const FEATURES: { icon: string; title: string; body: ReactNode }[] = [
-  {
-    icon: "fa-cube",
-    title: "Reproducible",
-    body: (
-      <>
-        Each pipeline pins its own dependencies and runs in a fresh, isolated
-        environment built with uv.
-      </>
-    ),
-  },
-  {
-    icon: "fa-bolt",
-    title: "Parallel",
-    body: (
-      <>
-        Sessions download and process in parallel with <C>--cores N</C>.
-      </>
-    ),
-  },
-  {
-    icon: "fa-laptop",
-    title: "Runs anywhere",
-    body: <>The same command works on your laptop and on a compute cluster.</>,
-  },
-  {
-    icon: "fa-terminal",
-    title: "One CLI",
-    body: (
-      <>
-        No setup scripts: <C>brainsets prepare</C> works for every brainset.
-      </>
-    ),
-  },
-];
+// Data type of each group's main signal: spikes are IrregularTimeSeries, the
+// rest are RegularTimeSeries.
+const GROUP_COLOR: Record<string, string> = {
+  Spiking: COLORS.irregular,
+  "Calcium imaging": COLORS.regular,
+  iEEG: COLORS.regular,
+  EEG: COLORS.regular,
+};
 
 function Brainsets() {
   return (
-    <Section
-      id="brainsets"
-      eyebrow="brainsets"
-      more={{ href: LINKS.pipelineGuide, label: "Read the brainsets guide" }}
-      title={`${NUM_BRAINSETS} public datasets, one command away.`}
-      lead={
-        <>
-          Each brainset pipeline downloads a public dataset and converts it to
-          the <span className="font-mono text-white">torch_brain</span> format,
-          in an isolated environment with pinned dependencies. Each one comes
-          with a ready-to-use <C>Dataset</C> class.
-        </>
-      }
-    >
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.55fr)]">
-        <Reveal>
-          <Terminal />
-        </Reveal>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={i * 90}>
-              <div className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <i
-                  className={`fa-solid ${f.icon} mt-1 w-4 text-flame`}
-                  aria-hidden
-                ></i>
-                <div>
-                  <div className="font-semibold">{f.title}</div>
-                  <div className="mt-1 text-sm text-gray-300">{f.body}</div>
-                </div>
-              </div>
-            </Reveal>
-          ))}
+    <Slide id="brainsets">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+        <div className="md:col-span-6">
+          <Eyebrow>brainsets</Eyebrow>
+          <Title>{`${NUM_BRAINSETS} public datasets, one command away.`}</Title>
+        </div>
+        <div className="md:col-span-6">
+          <Lead>
+            Each pipeline downloads a public dataset from archives such as DANDI
+            and OpenNeuro and converts it to the TorchBrain format. It runs in a
+            fresh environment built with uv from pinned dependencies, processes
+            sessions in parallel with <C>--cores</C>, and comes with a
+            ready-to-use <C>Dataset</C> class.
+          </Lead>
         </div>
       </div>
 
-      {/* the brainsets, by modality */}
-      <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-        {BRAINSET_GROUPS.map((g, gi) => (
-          <Reveal
-            key={g.name}
-            delay={gi * 90}
-            className={gi === 0 ? "md:col-span-3" : ""}
-          >
-            <div
-              className="h-full rounded-2xl border bg-white/[0.02] p-5"
-              style={{ borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <div
-                  className="text-xl font-semibold"
-                  style={{ color: g.color }}
-                >
-                  {g.name}
+      <div className="mt-8 grid grid-cols-1 items-start gap-x-12 gap-y-10 tall:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <Terminal />
+
+        <div>
+          <div className="flex flex-col gap-3 tall:gap-5">
+            {BRAINSET_GROUPS.map((g) => (
+              <div key={g.name}>
+                <div className="flex items-baseline gap-2 border-b border-white/[0.1] pb-1 text-sm">
+                  <span
+                    className="size-2 shrink-0 self-center"
+                    style={{ background: GROUP_COLOR[g.name] }}
+                    aria-hidden
+                  />
+                  <span className="font-semibold text-white">{g.name}</span>
+                  <span className="text-gray-500">{g.detail}</span>
                 </div>
-                <div className="text-sm text-gray-400">{g.detail}</div>
+                <ul className="mt-1 font-mono text-xs leading-[18px] text-gray-300 tall:mt-1.5 tall:leading-[19px]">
+                  {g.brainsets.map((b) => (
+                    <li key={b.id} className="truncate">
+                      {b.id}
+                      {b.benchmark && (
+                        <span className="text-gray-500"> · {b.benchmark}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {g.brainsets.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex max-w-full items-center gap-2 rounded-md border px-2.5 py-1 font-mono text-xs"
-                    style={{
-                      borderColor: `color-mix(in srgb, ${g.color} 35%, transparent)`,
-                      background: `color-mix(in srgb, ${g.color} 7%, transparent)`,
-                    }}
-                  >
-                    <span className="truncate text-gray-100">{b.id}</span>
-                    {b.benchmark && (
-                      <span className="flex shrink-0 items-center gap-1 font-sans text-[11px] font-semibold text-amber-300">
-                        <i className="fa-solid fa-trophy" aria-hidden></i>
-                        {b.benchmark}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-      <Reveal>
-        <div className="mt-5 flex items-start gap-2 text-gray-300 sm:items-center">
-          <i
-            className="fa-solid fa-trophy mt-1 text-amber-300 sm:mt-0"
-            aria-hidden
-          ></i>
-          <span>
-            Benchmarks out of the box:{" "}
-            <span className="font-semibold text-amber-300">
-              Neural Latents Benchmark, FALCON, Neuroprobe
-            </span>
-          </span>
+            ))}
+          </div>
+          <More href={LINKS.pipelineGuide} className="mt-4 tall:mt-5">
+            Read the brainsets guide
+          </More>
         </div>
-      </Reveal>
-    </Section>
+      </div>
+    </Slide>
   );
 }
 

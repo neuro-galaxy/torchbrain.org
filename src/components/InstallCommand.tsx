@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CheckIcon, CopyIcon } from "./Icons";
 
 function InstallCommand({
   command,
@@ -10,7 +11,7 @@ function InstallCommand({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(command);
+    navigator.clipboard?.writeText(command);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -18,13 +19,20 @@ function InstallCommand({
   return (
     <button
       onClick={handleCopy}
-      title="Click to copy"
-      className={`flex items-center gap-4 font-mono text-sm md:text-base px-6 sm:px-12 py-3 bg-white/5 border border-white/10 rounded-md cursor-pointer hover:bg-white/10 transition ${className}`}
+      title="Copy to clipboard"
+      className={`group flex cursor-pointer items-center gap-4 rounded-md border border-white/[0.12] bg-white/[0.04] py-2.5 pr-3.5 pl-4 font-mono text-[13px] text-gray-100 transition hover:border-white/20 hover:bg-white/[0.07] sm:text-sm ${className}`}
     >
-      {command}
-      <i
-        className={`${copied ? "fa-solid fa-check text-green-400" : "fa-regular fa-copy"} text-gray-400`}
-      ></i>
+      <span>
+        <span className="text-gray-500 select-none">$ </span>
+        {command}
+      </span>
+      <span className="text-gray-500 transition group-hover:text-gray-300">
+        {copied ? (
+          <CheckIcon className="size-4 text-arraydict" />
+        ) : (
+          <CopyIcon />
+        )}
+      </span>
     </button>
   );
 }

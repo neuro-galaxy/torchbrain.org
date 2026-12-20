@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Code from "../components/Code";
-import { C, Reveal, Section } from "../components/Section";
+import { C, Eyebrow, Lead, More, Slide, Title } from "../components/Section";
 import { COLORS, withAlpha } from "../lib/colors";
 import { LINKS } from "../lib/content";
 import {
@@ -20,6 +20,7 @@ import { makeSession, type Interval, type Session } from "../lib/synth";
 
 const DURATION = 60;
 const RECORDING_ID = "c_20160914_center_out_reaching";
+const HOLD_MS = 2200; // pause on a finished epoch before moving on
 
 const SPLITS: (Interval & { name: "train" | "valid" | "test" })[] = [
   { name: "train", start: 0, end: 13 },
@@ -68,6 +69,16 @@ const SAMPLERS: Record<
 };
 const KINDS = Object.keys(SAMPLERS) as Kind[];
 
+// The demo plays these in a loop: each sampler, then again with a longer window.
+const PROGRAM: { kind: Kind; windowLength: number }[] = [
+  { kind: "random", windowLength: 1 },
+  { kind: "sequential", windowLength: 1 },
+  { kind: "trial", windowLength: 1 },
+  { kind: "random", windowLength: 2 },
+  { kind: "sequential", windowLength: 2 },
+  { kind: "trial", windowLength: 2 },
+];
+
 function computeWindows(
   kind: Kind,
   windowLength: number,
@@ -82,17 +93,12 @@ function computeWindows(
 }
 
 function samplerCode(kind: Kind, windowLength: number) {
-  const head = `from torch.utils.data import DataLoader
-from torch_brain.batching import collate
-from torch_brain.datasets import PerichMillerPopulation2018
-from torch_brain.samplers import ${SAMPLERS[kind].cls}
-
-dataset = PerichMillerPopulation2018(
+  const head = `dataset = PerichMillerPopulation2018(
     recording_ids=["${RECORDING_ID}"],
 )
 `;
   const tail = `loader = DataLoader(
-    dataset, sampler=sampler, collate_fn=collate, batch_size=32
+    dataset, sampler=sampler, batch_size=32, collate_fn=collate
 )`;
   if (kind === "trial") {
     return `${head}trials = {
@@ -104,7 +110,7 @@ ${tail}`;
   }
   return `${head}sampler = ${SAMPLERS[kind].cls}(
     sampling_intervals=dataset.get_sampling_intervals("${SAMPLERS[kind].split}"),
-    window_length=${windowLength.toFixed(2)},
+    window_length=${windowLength.toFixed(1)},
 )
 ${tail}`;
 }
@@ -125,14 +131,14 @@ const RasterBackdrop = memo(function RasterBackdrop({
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
     const rowH = height / session.rows;
-    ctx.fillStyle = withAlpha(COLORS.spikes, 0.13);
+    ctx.fillStyle = withAlpha(COLORS.irregular, 0.5);
     session.spikes!.forEach((times, r) => {
       times.forEach((t) => {
         ctx.fillRect(
-          (t / DURATION) * width,
-          r * rowH + rowH * 0.2,
+          Math.round((t / DURATION) * width),
+          Math.round(r * rowH + 1),
           1,
-          rowH * 0.6,
+          Math.max(1, Math.round(rowH - 2)),
         );
       });
     });
@@ -154,17 +160,17 @@ function SamplerDemo() {
     [near],
   );
 
-  const [kind, setKind] = useState<Kind>("random");
-  const [windowLength, setWindowLength] = useState(1);
+  const [program, setProgram] = useState(0);
   const [epoch, setEpoch] = useState(0);
   const [emitted, setEmitted] = useState(0);
   const holdMs = useRef(0);
+  const { kind, windowLength } = PROGRAM[program];
 
   const windows = useMemo(
     () => computeWindows(kind, windowLength, epoch),
     [kind, windowLength, epoch],
   );
-  const tickMs = Math.round(Math.min(300, Math.max(60, 5200 / windows.length)));
+  const tickMs = Math.round(Math.min(320, Math.max(90, 6000 / windows.length)));
 
   useInterval(
     () => {
@@ -173,19 +179,20 @@ function SamplerDemo() {
         return;
       }
       holdMs.current += tickMs;
-      if (holdMs.current >= 1800) {
+      if (holdMs.current >= HOLD_MS) {
         holdMs.current = 0;
         setEmitted(0);
         setEpoch((e) => e + 1);
+        setProgram((p) => (p + 1) % PROGRAM.length);
       }
     },
     animate ? tickMs : null,
   );
 
-  const restart = () => {
+  const choose = (k: Kind) => {
     holdMs.current = 0;
     setEmitted(0);
-    setEpoch(0);
+    setProgram(PROGRAM.findIndex((p) => p.kind === k));
   };
 
   const shown = reduced ? windows.length : emitted;
@@ -193,28 +200,30 @@ function SamplerDemo() {
   const log = visible.slice(-5).reverse();
   const split = SAMPLERS[kind].split;
   const pct = (t: number) => `${(t / DURATION) * 100}%`;
-  const rasterH = width > 0 && width < 640 ? 64 : 84;
+  const rasterH = width > 0 && width < 640 ? 64 : 80;
 
   return (
-    <Section
-      id="samplers"
-      eyebrow="Samplers"
-      more={{ href: LINKS.samplingGuide, label: "Read the sampling guide" }}
-      title="Pick training windows on the fly."
-      lead={
-        <>
-          A <span className="font-mono text-white">torch_brain</span> dataset is
-          indexed by <C>DatasetIndex(recording_id, start, end)</C>, not by an
-          integer. Samplers choose the windows at training time, so a new window
-          length is a one-argument change, not a new preprocessing run.
-        </>
-      }
-    >
+    <Slide id="samplers">
       <div ref={nearRef}>
-        <Reveal>
-          {/* controls */}
+        <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+          <div className="md:col-span-6">
+            <Eyebrow>Samplers</Eyebrow>
+            <Title>Pick training windows on the fly.</Title>
+          </div>
+          <div className="md:col-span-6">
+            <Lead>
+              A dataset is indexed by{" "}
+              <C>DatasetIndex(recording_id, start, end)</C>, not by an integer.
+              Samplers choose the windows at training time, so a new window
+              length is a one-argument change, not a new preprocessing run.
+            </Lead>
+          </div>
+        </div>
+
+        <div ref={viewRef} className="mt-8 tall:mt-12">
+          {/* which sampler is playing */}
           <div
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-white/[0.1]"
             role="tablist"
             aria-label="Sampler"
           >
@@ -223,192 +232,142 @@ function SamplerDemo() {
                 key={k}
                 role="tab"
                 aria-selected={kind === k}
-                onClick={() => {
-                  setKind(k);
-                  restart();
-                }}
-                className={`rounded-lg border px-3 py-2 font-mono text-xs transition sm:text-sm ${
+                onClick={() => choose(k)}
+                className={`-mb-px cursor-pointer border-b pb-2 font-mono text-xs transition-colors sm:text-[13px] ${
                   kind === k
-                    ? "border-irregular/60 bg-irregular/10 text-irregular"
-                    : "border-white/10 bg-white/[0.03] text-gray-300 hover:bg-white/[0.07]"
+                    ? "border-white text-white"
+                    : "border-transparent text-gray-500 hover:text-gray-300"
                 }`}
               >
                 {SAMPLERS[k].cls}
               </button>
             ))}
+            <span className="ml-auto hidden pb-2 font-mono text-xs text-gray-500 tabular-nums sm:inline">
+              epoch {epoch + 1} · {shown}/{windows.length} windows
+            </span>
           </div>
-          <p className="mt-3 min-h-12 text-gray-300 sm:min-h-0">
+          <p className="mt-3 min-h-12 text-sm text-gray-400 sm:min-h-0">
             {SAMPLERS[kind].blurb}
           </p>
 
-          <div
-            ref={viewRef}
-            className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-5"
-          >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <label
-                className={`flex items-center gap-3 text-sm ${kind === "trial" ? "text-gray-600" : "text-gray-300"}`}
-              >
-                <span className="font-mono">window_length</span>
-                <input
-                  type="range"
-                  min={0.25}
-                  max={3}
-                  step={0.25}
-                  value={windowLength}
-                  disabled={kind === "trial"}
-                  onChange={(e) => {
-                    setWindowLength(Number(e.target.value));
-                    restart();
-                  }}
-                  className="w-32 accent-[#bef264] sm:w-44"
-                />
-                <span className="w-12 font-mono text-irregular">
-                  {kind === "trial" ? "n/a" : `${windowLength.toFixed(2)}s`}
-                </span>
-              </label>
-              <div className="font-mono text-xs text-gray-400">
-                epoch <span className="text-gray-100">{epoch + 1}</span> ·{" "}
-                <span className="text-gray-100">{shown}</span>/{windows.length}{" "}
-                samples
-              </div>
-            </div>
-
-            <div ref={plotRef} className="relative">
-              {/* splits */}
-              <div className="relative h-6">
-                {SPLITS.map((s, i) => {
-                  const active = split === s.name;
-                  return (
-                    <div
-                      key={i}
-                      className="absolute top-0 flex h-full items-center justify-center overflow-hidden rounded-sm border font-mono text-[10px] transition-colors sm:text-xs"
-                      style={{
-                        left: pct(s.start),
-                        width: `calc(${pct(s.end - s.start)} - 2px)`,
-                        color: active ? COLORS.irregular : "#9ca3af",
-                        borderColor: active
-                          ? withAlpha(COLORS.irregular, 0.5)
-                          : "rgba(255,255,255,0.1)",
-                        background: active
-                          ? withAlpha(COLORS.irregular, 0.08)
-                          : "rgba(255,255,255,0.03)",
-                      }}
-                    >
-                      <span
-                        className={
-                          s.end - s.start < 6 ? "hidden sm:inline" : ""
-                        }
-                      >
-                        {s.name}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* recording, with the sampled windows on top */}
-              <div className="relative mt-2" style={{ height: rasterH }}>
-                {session && (
-                  <RasterBackdrop
-                    session={session}
-                    width={width}
-                    height={rasterH}
-                  />
-                )}
-                {visible.map((w, i) => {
-                  const latest = i === visible.length - 1 && !reduced;
-                  return (
-                    <div
-                      key={`${kind}-${epoch}-${i}`}
-                      className="absolute top-0 h-full animate-pop-in rounded-[3px] border"
-                      style={{
-                        left: pct(w.start),
-                        width: `max(2px, calc(${pct(w.end - w.start)} - 1px))`,
-                        borderColor: withAlpha(
-                          COLORS.irregular,
-                          latest ? 1 : 0.7,
-                        ),
-                        background: withAlpha(
-                          COLORS.irregular,
-                          latest ? 0.45 : 0.24,
-                        ),
-                        boxShadow: latest
-                          ? `0 0 18px ${withAlpha(COLORS.irregular, 0.55)}`
-                          : undefined,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* trials */}
-              <div className="relative mt-2 h-3">
-                {TRIALS.map((t, i) => (
+          <div ref={plotRef} className="relative mt-4">
+            {/* splits */}
+            <div className="relative h-5">
+              {SPLITS.map((s, i) => {
+                const active = split === s.name;
+                return (
                   <div
                     key={i}
-                    className="absolute top-0 h-full rounded-sm transition-opacity"
+                    className="absolute top-0 flex h-full items-center border-t px-1.5 font-mono text-[10px] transition-colors duration-500 sm:text-[11px]"
                     style={{
-                      left: pct(t.start),
-                      width: pct(t.end - t.start),
-                      background: COLORS.interval,
-                      opacity: kind === "trial" ? 0.9 : 0.4,
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="mt-2 flex justify-between font-mono text-[11px] text-gray-500">
-                <span>0 s</span>
-                <span className="text-interval/80">trials</span>
-                <span>{DURATION} s</span>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-
-        <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <Reveal className="lg:order-2">
-            <div className="rounded-xl border border-white/10 bg-[#121212] p-4">
-              <div className="font-mono text-xs text-gray-400">
-                sampler yields
-              </div>
-              <div className="mt-3 flex min-h-[118px] flex-col gap-1.5">
-                {log.map((w, i) => (
-                  <div
-                    key={`${kind}-${epoch}-${shown - i}`}
-                    className={`flex min-w-0 font-mono text-[11px] sm:text-xs ${i === 0 ? "animate-slide-in" : ""}`}
-                    style={{
-                      opacity: 1 - i * 0.17,
-                      animationDuration: `${Math.min(350, tickMs)}ms`,
+                      left: pct(s.start),
+                      width: `calc(${pct(s.end - s.start)} - 3px)`,
+                      color: active ? "#f3f4f6" : "#6b7280",
+                      borderColor: active
+                        ? "rgba(255,255,255,0.7)"
+                        : "rgba(255,255,255,0.15)",
                     }}
                   >
-                    <span className="shrink-0 text-sky-300">DatasetIndex</span>
-                    <span className="shrink-0 text-gray-400">(</span>
-                    <span className="truncate text-amber-200">
-                      "{RECORDING_ID}"
-                    </span>
-                    <span className="shrink-0 whitespace-pre text-gray-400">
-                      ,{" "}
-                      <span className="text-orange-300">
-                        {w.start.toFixed(2)}
-                      </span>
-                      ,{" "}
-                      <span className="text-orange-300">
-                        {w.end.toFixed(2)}
-                      </span>
-                      )
+                    <span
+                      className={s.end - s.start < 6 ? "hidden sm:inline" : ""}
+                    >
+                      {s.name}
                     </span>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          </Reveal>
-          <Reveal delay={120} className="lg:order-1">
-            <Code title="train.py" code={samplerCode(kind, windowLength)} />
-          </Reveal>
+
+            {/* recording, with the sampled windows on top */}
+            <div className="relative mt-1" style={{ height: rasterH }}>
+              {session && (
+                <RasterBackdrop
+                  session={session}
+                  width={width}
+                  height={rasterH}
+                />
+              )}
+              {visible.map((w, i) => {
+                const latest = i === visible.length - 1 && !reduced;
+                return (
+                  <div
+                    key={`${program}-${epoch}-${i}`}
+                    className="absolute -top-1 -bottom-1 border transition-colors duration-700"
+                    style={{
+                      left: pct(w.start),
+                      width: `max(2px, calc(${pct(w.end - w.start)} - 1px))`,
+                      borderColor: `rgba(255,255,255,${latest ? 0.95 : 0.35})`,
+                      background: `rgba(255,255,255,${latest ? 0.16 : 0.06})`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+
+            {/* trials */}
+            <div className="relative mt-2 h-2.5">
+              {TRIALS.map((t, i) => (
+                <div
+                  key={i}
+                  className="absolute top-0 h-full transition-opacity duration-500"
+                  style={{
+                    left: pct(t.start),
+                    width: pct(t.end - t.start),
+                    background: COLORS.interval,
+                    opacity: kind === "trial" ? 0.9 : 0.35,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="mt-2 flex justify-between border-t border-white/20 pt-1 font-mono text-[11px] text-gray-500">
+              <span>0</span>
+              <span>
+                <span className="text-irregular">spikes</span> ·{" "}
+                <span className="text-interval">trials</span> · one recording
+              </span>
+              <span>{DURATION} s</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-4 tall:mt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <Code
+            code={samplerCode(kind, windowLength)}
+            marks={[windowLength.toFixed(1), SAMPLERS[kind].cls]}
+          />
+          <div>
+            <div className="font-mono text-[11px] text-gray-500">
+              sampler yields
+            </div>
+            <div className="mt-2 flex min-h-[110px] flex-col gap-1">
+              {log.map((w, i) => (
+                <div
+                  key={`${program}-${epoch}-${shown - i}`}
+                  className={`flex min-w-0 font-mono text-[11px] sm:text-xs ${i === 0 ? "animate-slide-in" : ""}`}
+                  style={{
+                    opacity: 1 - i * 0.18,
+                    animationDuration: `${Math.min(300, tickMs)}ms`,
+                  }}
+                >
+                  <span className="shrink-0 text-gray-300">DatasetIndex</span>
+                  <span className="shrink-0 text-gray-500">(</span>
+                  <span className="truncate text-[#c6bfa6]">
+                    "{RECORDING_ID}"
+                  </span>
+                  <span className="shrink-0 whitespace-pre text-gray-500 tabular-nums">
+                    , <span className="text-white">{w.start.toFixed(2)}</span>,{" "}
+                    <span className="text-white">{w.end.toFixed(2)}</span>)
+                  </span>
+                </div>
+              ))}
+            </div>
+            <More href={LINKS.samplingGuide} className="mt-3">
+              Read the sampling guide
+            </More>
+          </div>
         </div>
       </div>
-    </Section>
+    </Slide>
   );
 }
 

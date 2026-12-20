@@ -6,11 +6,10 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type MouseEvent,
   type PointerEvent,
 } from "react";
 import Code from "../components/Code";
-import { C, Reveal, Section } from "../components/Section";
+import { C, Eyebrow, Lead, More, Slide, Title } from "../components/Section";
 import { COLORS, withAlpha } from "../lib/colors";
 import { LINKS } from "../lib/content";
 import {
@@ -18,7 +17,9 @@ import {
   useAnimationFrame,
   useElementWidth,
   useInView,
+  useMediaQuery,
   usePageVisible,
+  TALL,
   usePrefersReducedMotion,
 } from "../lib/hooks";
 import { mulberry32, uniform } from "../lib/random";
@@ -33,15 +34,16 @@ import {
 const DURATION = 12; // seconds
 const MIN_LEN = 0.4;
 const MAX_LEN = 6;
-const HOLD_MS = 1500; // pause between automatic moves
-const TWEEN_MS = 1100;
+const HOLD_MS = 1800; // pause between automatic moves
+const TWEEN_MS = 1200;
+const RESUME_MS = 6000; // automatic moves resume this long after a drag
 
 interface Track {
   name: string;
   type: string;
   rate?: string;
   color: string;
-  h: [number, number]; // height on [mobile, desktop]
+  h: [number, number, number]; // height on [mobile, laptop, tall laptop]
 }
 
 const TRACKS: Track[] = [
@@ -49,34 +51,34 @@ const TRACKS: Track[] = [
     name: "spikes",
     type: "IrregularTimeSeries",
     color: COLORS.irregular,
-    h: [104, 150],
+    h: [96, 140, 184],
   },
   {
     name: "lfp",
     type: "RegularTimeSeries",
     rate: "250 Hz",
     color: COLORS.regular,
-    h: [58, 78],
+    h: [54, 70, 88],
   },
   {
-    name: "hand.vel",
+    name: "hand",
     type: "RegularTimeSeries",
     rate: "100 Hz",
     color: COLORS.regular,
-    h: [46, 58],
+    h: [42, 50, 62],
   },
-  { name: "trials", type: "Interval", color: COLORS.interval, h: [16, 20] },
+  { name: "trials", type: "Interval", color: COLORS.interval, h: [12, 14, 16] },
 ];
-const LABEL_H = 22; // strip above each track, for its label
-const TRACK_GAP = 6;
-const AXIS_H = 24;
-const CHIP_H = 34; // strip above the plot, for the slice() chip
+const LABEL_H = 24; // strip above each track, for its label
+const TRACK_GAP = 8;
+const AXIS_H = 26;
+const CHIP_H = 30; // strip above the plot, for the slice() chip
 
-function computeLayout(mobile: boolean) {
+function computeLayout(size: 0 | 1 | 2) {
   let y = 0;
   const rows = TRACKS.map((t) => {
     const top = y + LABEL_H;
-    const h = t.h[mobile ? 0 : 1];
+    const h = t.h[size];
     y = top + h + TRACK_GAP;
     return { top, h };
   });
@@ -108,26 +110,22 @@ function drawRecording(
   ctx.clearRect(0, 0, w, lay.total);
   const x = (t: number) => (t / rec.duration) * w;
 
-  // spikes
+  // spikes: one row per unit, 1px ticks on the pixel grid
   {
     const { top, h } = lay.rows[0];
     const rowH = h / rec.numUnits;
-    for (const parity of [0, 1]) {
-      ctx.fillStyle = parity ? COLORS.irregular : "#a3e635";
-      for (let k = 0; k < rec.spikeTimes.length; k++) {
-        const u = rec.spikeUnits[k];
-        if (u % 2 !== parity) continue;
-        ctx.fillRect(
-          x(rec.spikeTimes[k]) - 0.6,
-          top + u * rowH + rowH * 0.12,
-          1.3,
-          rowH * 0.76,
-        );
-      }
+    for (let k = 0; k < rec.spikeTimes.length; k++) {
+      const u = rec.spikeUnits[k];
+      ctx.fillStyle = withAlpha(COLORS.irregular, u % 2 ? 0.95 : 0.7);
+      ctx.fillRect(
+        Math.round(x(rec.spikeTimes[k])),
+        Math.round(top + u * rowH + 0.5),
+        1,
+        Math.max(1, Math.round(rowH - 1)),
+      );
     }
   }
 
-  // regular signals
   const line = (
     values: Float32Array,
     rate: number,
@@ -150,43 +148,59 @@ function drawRecording(
   {
     const { top, h } = lay.rows[1];
     const band = h / rec.lfp.length;
-    const shades = [COLORS.regular, "#22d3ee", "#a5f3fc"];
     rec.lfp.forEach((ch, c) =>
-      line(ch, rec.lfpRate, top + band * (c + 0.5), band * 0.5, shades[c % 3]),
+      line(
+        ch,
+        rec.lfpRate,
+        top + band * (c + 0.5),
+        band * 0.5,
+        withAlpha(COLORS.regular, [1, 0.75, 0.55][c % 3]),
+      ),
     );
   }
 
   {
     const { top, h } = lay.rows[2];
     ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.fillRect(0, top + h / 2, w, 1);
+    ctx.fillRect(0, Math.round(top + h / 2), w, 1);
     line(rec.handVel[0], rec.handRate, top + h / 2, h * 0.44, COLORS.regular);
-    line(rec.handVel[1], rec.handRate, top + h / 2, h * 0.44, "#38bdf8");
+    line(
+      rec.handVel[1],
+      rec.handRate,
+      top + h / 2,
+      h * 0.44,
+      withAlpha(COLORS.regular, 0.55),
+    );
   }
 
   {
     const { top, h } = lay.rows[3];
     ctx.fillStyle = withAlpha(COLORS.interval, 0.85);
     for (const tr of rec.trials) {
-      ctx.beginPath();
-      ctx.roundRect(x(tr.start), top, x(tr.end) - x(tr.start), h, 3);
-      ctx.fill();
+      ctx.fillRect(
+        Math.round(x(tr.start)),
+        top,
+        Math.round(x(tr.end) - x(tr.start)),
+        h,
+      );
     }
   }
 
   // time axis
-  const axisY = lay.plotH + 6;
-  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  const axisY = lay.plotH + 7;
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
   ctx.fillRect(0, axisY, w, 1);
   ctx.font = "11px 'JetBrains Mono', monospace";
   ctx.fillStyle = "#6b7280";
-  const every = w < 640 ? 2 : 1;
+  ctx.textBaseline = "alphabetic";
+  const every = w < 520 ? 3 : w < 760 ? 2 : 1;
   for (let s = 0; s <= rec.duration; s++) {
-    ctx.fillRect(x(s) - 0.5, axisY, 1, 4);
+    const px = Math.min(w - 1, Math.round(x(s)));
+    ctx.fillRect(px, axisY, 1, 4);
     if (s % every) continue;
     const label = s === rec.duration ? `${s} s` : `${s}`;
     ctx.textAlign = s === 0 ? "left" : s === rec.duration ? "right" : "center";
-    ctx.fillText(label, x(s), axisY + 17);
+    ctx.fillText(label, x(s), axisY + 18);
   }
 }
 
@@ -216,28 +230,30 @@ const RecordingCanvas = memo(function RecordingCanvas({
 });
 
 /* -------------------------------------------------------------------------- */
-/* Interactive slicing                                                         */
+/* The plot, with a window that can also be dragged                            */
 /* -------------------------------------------------------------------------- */
 
 function SlicePlot({
   rec,
   win,
+  counts,
   onUserMove,
 }: {
   rec: ReachRecording;
   win: Win;
+  counts: string[];
   onUserMove: (w: Win) => void;
 }) {
   const [plotRef, width] = useElementWidth<HTMLDivElement>();
-  const mobile = width > 0 && width < 640;
-  const layout = useMemo(() => computeLayout(mobile), [mobile]);
+  const tall = useMediaQuery(TALL);
+  const size = width > 0 && width < 560 ? 0 : tall ? 2 : 1;
+  const layout = useMemo(() => computeLayout(size), [size]);
   const drag = useRef<{
     mode: string;
     x0: number;
     a0: number;
     b0: number;
   } | null>(null);
-  const dragged = useRef(false); // so the click that ends a drag is ignored
 
   const x = (t: number) => (t / DURATION) * width;
   const xa = x(win.a);
@@ -247,7 +263,6 @@ function SlicePlot({
     DURATION / Math.max(1, plotRef.current?.clientWidth ?? 1);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    dragged.current = false;
     const role = (e.target as HTMLElement)
       .closest("[data-role]")
       ?.getAttribute("data-role");
@@ -261,7 +276,6 @@ function SlicePlot({
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
-    dragged.current = true;
     const dt = (e.clientX - d.x0) * secondsPerPx();
     const len = d.b0 - d.a0;
     if (d.mode === "window") {
@@ -282,23 +296,6 @@ function SlicePlot({
 
   const endDrag = () => {
     drag.current = null;
-  };
-
-  // Clicking (or tapping) the plot moves the window there.
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (dragged.current) {
-      dragged.current = false;
-      return;
-    }
-    const role = (e.target as HTMLElement)
-      .closest("[data-role]")
-      ?.getAttribute("data-role");
-    if (role) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const t = ((e.clientX - rect.left) / rect.width) * DURATION;
-    const len = win.b - win.a;
-    const a = clamp(t - len / 2, 0, DURATION - len);
-    onUserMove({ a, b: a + len });
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -322,28 +319,27 @@ function SlicePlot({
     }
   };
 
-  const chipCenter = clamp((xa + xb) / 2, 80, Math.max(80, width - 80));
+  const chipCenter = clamp((xa + xb) / 2, 72, Math.max(72, width - 72));
 
   return (
     <div
       ref={plotRef}
-      className="relative select-none touch-pan-y"
+      className="relative touch-pan-y select-none"
       style={{ height: CHIP_H + layout.total }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onClick={onClick}
     >
       {width > 0 && <RecordingCanvas rec={rec} width={width} layout={layout} />}
 
       {/* dim what is outside the window */}
       <div
-        className="pointer-events-none absolute left-0 bg-[#0e0e0e]/70"
+        className="pointer-events-none absolute left-0 bg-ink/75"
         style={{ top: CHIP_H, height: layout.plotH, width: Math.max(0, xa) }}
       />
       <div
-        className="pointer-events-none absolute right-0 bg-[#0e0e0e]/70"
+        className="pointer-events-none absolute right-0 bg-ink/75"
         style={{
           top: CHIP_H,
           height: layout.plotH,
@@ -351,19 +347,27 @@ function SlicePlot({
         }}
       />
 
-      {/* track labels */}
+      {/* track labels, with what the slice keeps of each field */}
       {layout.rows.map((r, i) => (
         <div
           key={TRACKS[i].name}
-          className="pointer-events-none absolute left-0 z-20 flex items-baseline gap-2 rounded-r bg-[#0e0e0e]/80 pr-2 font-mono text-[11px] leading-5 sm:text-xs"
+          className="pointer-events-none absolute inset-x-0 z-20 flex items-baseline justify-between gap-3 font-mono text-[11px] leading-6 sm:text-xs"
           style={{ top: CHIP_H + r.top - LABEL_H }}
         >
-          <span style={{ color: TRACKS[i].color }}>{TRACKS[i].name}</span>
-          <span className="text-gray-500">
-            {TRACKS[i].type}
-            {TRACKS[i].rate && (
-              <span className="hidden sm:inline"> · {TRACKS[i].rate}</span>
-            )}
+          <span className="flex items-baseline gap-2 bg-ink pr-2">
+            <span className="text-gray-100">{TRACKS[i].name}</span>
+            <span style={{ color: TRACKS[i].color }}>
+              {TRACKS[i].type}
+              {TRACKS[i].rate && (
+                <span className="hidden text-gray-500 sm:inline">
+                  {" "}
+                  · {TRACKS[i].rate}
+                </span>
+              )}
+            </span>
+          </span>
+          <span className="bg-ink pl-2 text-gray-400 tabular-nums">
+            {counts[i]}
           </span>
         </div>
       ))}
@@ -379,30 +383,30 @@ function SlicePlot({
         aria-valuenow={Number(win.a.toFixed(2))}
         aria-valuetext={`from ${win.a.toFixed(2)} to ${win.b.toFixed(2)} seconds`}
         onKeyDown={onKeyDown}
-        className="absolute z-10 cursor-grab touch-none rounded-md border-[1.5px] border-dashed border-data bg-data/[0.05] shadow-[0_0_40px_-8px_rgba(252,211,77,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-data/60 active:cursor-grabbing"
+        className="absolute z-10 cursor-grab touch-none border border-dashed border-white/80 bg-white/[0.04] outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:cursor-grabbing"
         style={{
           left: xa,
           width: Math.max(2, xb - xa),
-          top: CHIP_H - 5,
-          height: layout.plotH + 10,
+          top: CHIP_H - 4,
+          height: layout.plotH + 8,
         }}
       >
         {(["left", "right"] as const).map((side) => (
           <div
             key={side}
             data-role={side}
-            className={`absolute top-0 flex h-full w-4 cursor-ew-resize touch-none items-center justify-center ${
-              side === "left" ? "-left-2" : "-right-2"
+            className={`absolute top-0 flex h-full w-3 cursor-ew-resize touch-none items-center justify-center ${
+              side === "left" ? "-left-1.5" : "-right-1.5"
             }`}
           >
-            <div className="h-10 w-1.5 rounded-full bg-data shadow-[0_0_10px_rgba(252,211,77,0.6)]" />
+            <div className="h-6 w-[3px] rounded-full bg-white/80" />
           </div>
         ))}
       </div>
 
       {/* slice() chip */}
       <div
-        className="pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-md border border-data/40 bg-[#17140b] px-2.5 py-1 font-mono text-xs text-data sm:text-[13px]"
+        className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-[4px] border border-white/25 bg-panel px-2 py-0.5 font-mono text-xs whitespace-nowrap text-gray-100 tabular-nums"
         style={{ left: chipCenter }}
       >
         .slice({win.a.toFixed(2)}, {win.b.toFixed(2)})
@@ -415,23 +419,8 @@ function SlicePlot({
 /* Section                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const DEFINE_CODE = `from torch_brain.data import (
-    Data, IrregularTimeSeries, RegularTimeSeries, Interval
-)
-
-data = Data(
-    spikes=IrregularTimeSeries(
-        timestamps=..., unit_index=..., domain="auto"
-    ),
-    lfp=RegularTimeSeries(raw=..., sampling_rate=250.0),
-    hand=RegularTimeSeries(vel=..., sampling_rate=100.0),
-    trials=Interval(start=..., end=...),
-    domain=Interval(0.0, 12.0),
-)
-data.save("recording.h5")`;
-
 function randomWindow(rng: () => number): Win {
-  const len = uniform(rng, 0.8, 3.6);
+  const len = uniform(rng, 0.8, 3.4);
   const a = uniform(rng, 0, DURATION - len);
   return { a, b: a + len };
 }
@@ -445,13 +434,11 @@ function SliceDemo() {
   const pageVisible = usePageVisible();
   const reduced = usePrefersReducedMotion();
   const rec = useMemo(
-    () => (near ? makeReachRecording(7, DURATION) : null),
+    () => (near ? makeReachRecording(7, DURATION, 26) : null),
     [near],
   );
 
   const [win, setWin] = useState<Win>({ a: 2.4, b: 4.4 });
-  const [auto, setAuto] = useState(true);
-  const [tweening, setTweening] = useState(false);
   const rng = useRef(mulberry32(42));
   const tween = useRef<{ from: Win; to: Win; t0: number } | null>(null);
   const nextAt = useRef(-1); // when the next automatic move starts
@@ -459,11 +446,6 @@ function SliceDemo() {
   useEffect(() => {
     winRef.current = win;
   }, [win]);
-
-  const tweenTo = useCallback((to: Win) => {
-    tween.current = { from: winRef.current, to, t0: performance.now() };
-    setTweening(true);
-  }, []);
 
   const onFrame = useCallback(() => {
     const now = performance.now();
@@ -483,157 +465,86 @@ function SliceDemo() {
       if (p >= 1) {
         tween.current = null;
         nextAt.current = now + HOLD_MS;
-        setTweening(false);
       }
-    } else if (auto && now >= nextAt.current) {
-      tweenTo(randomWindow(rng.current));
+    } else if (now >= nextAt.current) {
+      tween.current = {
+        from: winRef.current,
+        to: randomWindow(rng.current),
+        t0: now,
+      };
     }
-  }, [auto, tweenTo]);
+  }, []);
 
-  useAnimationFrame(
-    onFrame,
-    !!rec && inView && pageVisible && !reduced && (auto || tweening),
-  );
+  useAnimationFrame(onFrame, !!rec && inView && pageVisible && !reduced);
 
   const onUserMove = useCallback((w: Win) => {
-    setAuto(false);
     tween.current = null;
-    setTweening(false);
+    nextAt.current = performance.now() + RESUME_MS;
     setWin(w);
   }, []);
 
-  const counts = rec && {
-    spikes: countEvents(rec.spikeTimes, win.a, win.b),
-    lfp: countSamples(rec.lfpRate, rec.lfp[0].length, win.a, win.b),
-    hand: countSamples(rec.handRate, rec.handVel[0].length, win.a, win.b),
-    trials: countIntervals(rec.trials, win.a, win.b),
-  };
+  const counts = rec
+    ? [
+        `${countEvents(rec.spikeTimes, win.a, win.b)} spikes`,
+        `${countSamples(rec.lfpRate, rec.lfp[0].length, win.a, win.b)} samples`,
+        `${countSamples(rec.handRate, rec.handVel[0].length, win.a, win.b)} samples`,
+        (() => {
+          const n = countIntervals(rec.trials, win.a, win.b);
+          return `${n} ${n === 1 ? "trial" : "trials"}`;
+        })(),
+      ]
+    : ["", "", "", ""];
 
-  const sliceCode = `data = Data.load("recording.h5")
-window = data.slice(${win.a.toFixed(2)}, ${win.b.toFixed(2)})
-
-window.spikes
-window.lfp
-window.hand
-window.trials`;
-
-  const note = (color: string, text: string) => (
-    <span className="ml-3 select-none" style={{ color }}>
-      {"→ "}
-      {text}
-    </span>
-  );
+  const code = `data = Data(
+    spikes=IrregularTimeSeries(timestamps=..., unit_index=...),
+    lfp=RegularTimeSeries(raw=..., sampling_rate=250.0),
+    hand=RegularTimeSeries(vel=..., sampling_rate=100.0),
+    trials=Interval(start=..., end=...),
+)
+window = data.slice(${win.a.toFixed(2)}, ${win.b.toFixed(2)})`;
 
   return (
-    <Section
-      id="data"
-      eyebrow="Time-indexed data format"
-      more={{ href: LINKS.dataGuide, label: "Read the data format guide" }}
-      title={
-        <>
-          One recording. Every modality.
-          <br className="hidden sm:inline" /> One{" "}
-          <span className="font-mono text-data">slice</span>.
-        </>
-      }
-      lead={
-        <>
-          A recording is a <C className="text-data">Data</C> object made of
-          typed, time-aware fields: spikes as{" "}
-          <C className="text-irregular">IrregularTimeSeries</C>, sampled signals
-          as <C className="text-regular">RegularTimeSeries</C>, trials as{" "}
-          <C className="text-interval">Interval</C>. Since every field carries
-          its own timing, a single call crops them all to the same window,
-          whatever their sampling rate.
-        </>
-      }
-    >
-      <div ref={nearRef}>
-        <Reveal>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-400">
-            <div className="flex items-center gap-2">
-              <i className="fa-solid fa-hand-pointer text-data" aria-hidden></i>
-              Drag the window or its edges, or click anywhere on the recording.
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setAuto(false);
-                  tweenTo(randomWindow(rng.current));
-                }}
-                className="flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-gray-200 transition hover:bg-white/10"
-              >
-                <i className="fa-solid fa-shuffle" aria-hidden></i> Random slice
-              </button>
-              <button
-                onClick={() => {
-                  nextAt.current = 0;
-                  setAuto((v) => !v);
-                }}
-                aria-label={auto ? "Pause the animation" : "Play the animation"}
-                className="flex size-8 items-center justify-center rounded-md border border-white/10 bg-white/5 text-gray-200 transition hover:bg-white/10"
-              >
-                <i
-                  className={`fa-solid ${auto ? "fa-pause" : "fa-play"}`}
-                  aria-hidden
-                ></i>
-              </button>
-            </div>
-          </div>
+    <Slide id="data">
+      <div
+        ref={nearRef}
+        className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] md:items-center"
+      >
+        <div>
+          <Eyebrow>Time-indexed data format</Eyebrow>
+          <Title>Crop every signal to the same time window.</Title>
+          <Lead className="mt-4">
+            A recording is a <C>Data</C> object made of typed, time-aware
+            fields: spikes as{" "}
+            <C className="text-irregular">IrregularTimeSeries</C>, sampled
+            signals as <C className="text-regular">RegularTimeSeries</C>, trials
+            as <C className="text-interval">Interval</C>. Every field carries
+            its own timing, so one call crops them all, whatever their sampling
+            rate.
+          </Lead>
+          <Code code={code} className="mt-6" />
+          <More href={LINKS.dataGuide} className="mt-5">
+            Read the data format guide
+          </More>
+        </div>
 
-          <div
-            ref={viewRef}
-            className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 sm:p-5"
-          >
-            {rec ? (
-              <SlicePlot rec={rec} win={win} onUserMove={onUserMove} />
-            ) : (
-              <div style={{ height: CHIP_H + computeLayout(false).total }} />
-            )}
-          </div>
-        </Reveal>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Reveal>
-            <Code
-              title="Build a recording"
-              code={DEFINE_CODE}
-              className="h-full"
+        <div ref={viewRef}>
+          {rec ? (
+            <SlicePlot
+              rec={rec}
+              win={win}
+              counts={counts}
+              onUserMove={onUserMove}
             />
-          </Reveal>
-          <Reveal delay={120}>
-            <Code
-              title="Slice it"
-              code={sliceCode}
-              className="h-full"
-              annotations={
-                counts
-                  ? {
-                      3: note(COLORS.irregular, `${counts.spikes} spikes`),
-                      4: note(
-                        COLORS.regular,
-                        `${counts.lfp} samples at 250 Hz`,
-                      ),
-                      5: note(
-                        COLORS.regular,
-                        `${counts.hand} samples at 100 Hz`,
-                      ),
-                      6: note(
-                        COLORS.interval,
-                        `${counts.trials} ${counts.trials === 1 ? "trial" : "trials"}`,
-                      ),
-                    }
-                  : undefined
-              }
-            />
-            <p className="mt-3 text-sm text-gray-400">
-              Timestamps in the slice are relative to its start, so every sample
-              looks the same to your model, wherever it came from.
-            </p>
-          </Reveal>
+          ) : (
+            <div style={{ height: CHIP_H + computeLayout(1).total }} />
+          )}
+          <p className="mt-2 text-[13px] text-gray-500">
+            Timestamps in the slice are relative to its start, so every sample
+            looks the same to your model. Drag the window to try another slice.
+          </p>
         </div>
       </div>
-    </Section>
+    </Slide>
   );
 }
 
