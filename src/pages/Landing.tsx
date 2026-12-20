@@ -1,89 +1,107 @@
-import { useState } from "react";
-import Footer from "../components/Footer";
-import "./Landing.css";
+import CopyCommand from "../components/CopyCommand";
+import { ArrowIcon } from "../components/Icons";
+import Nav from "../components/Nav";
+import { C, Container, Figure } from "../components/Prose";
+import { LINKS, PAPER_URL } from "../lib/content";
+import DataFormatFigure from "../figures/DataFormatFigure";
+import Lazy from "../sections/Lazy";
+import Datasets from "../sections/Datasets";
+import { Footer, GetStarted } from "../sections/GetStarted";
+import Nested from "../sections/Nested";
+import Research from "../sections/Research";
+import Pipeline from "../sections/Pipeline";
+import Samplers from "../sections/Samplers";
+import Why from "../sections/Why";
 
-function Landing() {
+function Hero() {
   return (
-    <div className="flex flex-col min-h-screen">
-      <div className="grow"></div>
-
-      <div className="flex flex-col gap-8 sm:gap-10 pt-20 sm:pt-24 px-4 items-center text-center">
-        <img
-          className="h-40 sm:h-52 md:h-60 custom-logo-glow"
-          src="/images/torchbrain.svg"
-        ></img>
-        <div className="font-mono font-extrabold text-4xl sm:text-5xl">
-          torch_brain
-        </div>
-        <div className="text-lg/8 sm:text-xl/8">
-          A PyTorch-friendly open-source library for learning from Neural Data.
-          <br className="hidden sm:inline" />
-          Helps you write efficient training pipelines and models.
-        </div>
-
-        <div className="flex justify-center">
-          <InstallCommand command="pip install torch torch_brain" />
-        </div>
-
-        <div className="flex justify-center gap-8 text-lg sm:text-xl text-gray-300">
+    <div className="pt-9 pb-14 sm:pt-9 sm:pb-16 short:pt-6">
+      <Container>
+        {PAPER_URL && (
           <a
-            className="flex items-center gap-2 hover:text-white transition"
-            href="https://github.com/neuro-galaxy/torch_brain"
+            href={PAPER_URL}
+            className="group mb-3 inline-flex max-w-full items-baseline gap-2 text-[14px] text-mute transition-colors hover:text-ink"
           >
-            <i className="fa-brands fa-github"></i> GitHub
+            <span className="font-medium text-ink">Paper</span>
+            <span className="truncate">
+              TorchBrain: Deep learning on heterogeneous neural datasets with
+              PyTorch
+            </span>
+            <ArrowIcon className="size-3.5 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
           </a>
+        )}
+        <h1 className="max-w-[820px] text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[46px] sm:leading-[1.08] short:max-w-[760px] short:text-[40px]">
+          Deep learning on heterogeneous neural datasets, with PyTorch.
+        </h1>
+        <p className="mt-5 max-w-[700px] text-[16px] leading-[1.6] text-[#2b2f36] sm:text-[17px] short:mt-4">
+          TorchBrain is an open-source Python library that provides the missing
+          data-handling layer for deep learning on neural data. Recordings are
+          indexed by time and read lazily, and everything after the data loader
+          is standard PyTorch.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-2.5 short:mt-5">
+          <CopyCommand command="pip install torch torch_brain" />
           <a
-            className="flex items-center gap-2 hover:text-white transition"
-            href="https://torch-brain.readthedocs.io/en/latest/"
+            href={LINKS.docs}
+            className="inline-flex h-11 items-center rounded-md bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-deep"
           >
-            <i className="fa-solid fa-book"></i> Docs
+            Docs
+          </a>
+          {PAPER_URL && (
+            <a
+              href={PAPER_URL}
+              className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"
+            >
+              Paper
+            </a>
+          )}
+          <a
+            href={LINKS.github}
+            className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"
+          >
+            GitHub
           </a>
         </div>
-      </div>
 
-      <div className="grow"></div>
-
-      <div className="flex flex-col items-center text-center gap-1 mt-20 mb-4 text-gray-300">
-        <span className="text-2xl font-bold">Contribute</span>
-        <span className="text-lg">We welcome any and all contributions!</span>
-        <span className="flex items-center gap-2 hover:text-white transition text-center text-lg font-medium">
-          <a href="https://discord.gg/kQNKA6B8ZC">
-            <i className="fa-brands fa-discord"></i> Join our Discord community!
-          </a>
-        </span>
-      </div>
-
-      <Footer />
+        <Figure
+          n={1}
+          className="mt-8 sm:mt-9 short:mt-6"
+          wide
+          caption={
+            <>
+              The TorchBrain data format. Left: a recording stored as a{" "}
+              <C>Data</C> object of typed, time-aware fields. Right: one call to{" "}
+              <C>data.slice(t_start, t_end)</C> crops every field to the dashed
+              window, whatever its sampling rate. The window moves on its own
+              (or drag it); the sliced view is recomputed from the synthetic
+              recording on every frame.
+            </>
+          }
+        >
+          <DataFormatFigure />
+        </Figure>
+      </Container>
     </div>
   );
 }
 
-function InstallCommand({
-  command,
-  className = "",
-}: {
-  command: string;
-  className?: string;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(command);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
+function Landing() {
   return (
-    <button
-      onClick={handleCopy}
-      title="Click to copy"
-      className={`flex items-center gap-4 font-mono text-sm md:text-base px-6 sm:px-12 py-3 bg-white/5 border border-white/10 rounded-md cursor-pointer hover:bg-white/10 transition ${className}`}
-    >
-      {command}
-      <i
-        className={`${copied ? "fa-solid fa-check text-green-400" : "fa-regular fa-copy"} text-gray-400`}
-      ></i>
-    </button>
+    <div id="top">
+      <Nav />
+      <main>
+        <Hero />
+        <Why />
+        <Lazy />
+        <Samplers />
+        <Pipeline />
+        <Nested />
+        <Datasets />
+        <Research />
+        <GetStarted />
+      </main>
+      <Footer />
+    </div>
   );
 }
 
