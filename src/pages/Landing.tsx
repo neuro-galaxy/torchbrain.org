@@ -9,9 +9,12 @@ import PipelineDemo from "../sections/PipelineDemo";
 import Research from "../sections/Research";
 import SamplerDemo from "../sections/SamplerDemo";
 import SliceDemo from "../sections/SliceDemo";
+import { useSectionSnap } from "../lib/sectionSnap";
 import "./Landing.css";
 
 function Landing() {
+  useSectionSnap();
+
   return (
     <div id="top">
       <NavBar />
@@ -37,7 +40,7 @@ function Landing() {
 
 function Hero() {
   return (
-    <div className="flex flex-col min-h-svh">
+    <div data-snap className="flex flex-col min-h-svh">
       <div className="grow"></div>
 
       <div className="flex flex-col gap-8 sm:gap-10 pt-20 sm:pt-24 px-4 items-center text-center">

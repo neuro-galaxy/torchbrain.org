@@ -64,7 +64,7 @@ function Code({
               } ${dimFrom !== null && i >= dimFrom ? "opacity-30" : ""}`}
             >
               {tokens.length === 0
-                ? " "
+                ? " "
                 : tokens.map((t, j) => (
                     <span
                       key={j}

@@ -208,7 +208,7 @@ export function makeReachRecording(
 /* Small sessions of different modalities, for the multi-dataset visual       */
 /* -------------------------------------------------------------------------- */
 
-export type Modality = "spikes" | "calcium" | "eeg";
+export type Modality = "spikes" | "calcium" | "ieeg";
 
 export interface Session {
   modality: Modality;
@@ -216,7 +216,7 @@ export interface Session {
   rows: number;
   // spikes: per-row sorted spike times
   spikes?: Float64Array[];
-  // calcium / eeg: per-row traces in [0, 1], sampled at `rate`
+  // calcium / ieeg: per-row traces in [0, 1], sampled at `rate`
   rate?: number;
   traces?: Float32Array[];
 }
@@ -277,14 +277,10 @@ export function makeSession(
     return { modality, duration, rows, rate, traces };
   }
 
-  // EEG during sleep: slow waves, alpha, and occasional spindles.
-  const rows = 4;
+  // Synthetic iEEG with a slow background and brief bursts of faster activity.
+  const rows = 3;
   const rate = 100;
   const n = Math.round(duration * rate);
-  const spindles: number[] = [];
-  for (let ts = uniform(rng, 0, 4); ts < duration; ts += uniform(rng, 3, 7)) {
-    spindles.push(ts);
-  }
   const traces: Float32Array[] = [];
   for (let c = 0; c < rows; c++) {
     const x = new Float32Array(n);
@@ -294,17 +290,12 @@ export function makeSession(
     let hi = -Infinity;
     for (let i = 0; i < n; i++) {
       const ti = i / rate;
-      let spindle = 0;
-      for (const ts of spindles) {
-        const z = (ti - ts) / 0.35;
-        if (z > -4 && z < 4) spindle += Math.exp(-0.5 * z * z);
-      }
-      ar = 0.9 * ar + 0.3 * gaussian(rng);
+      const burst = Math.max(0, valueNoise(ti * 1.2, seed * 13 + c));
+      ar = 0.86 * ar + 0.36 * gaussian(rng);
       x[i] =
-        0.9 * valueNoise(ti * 1.6, seed * 17 + c) +
-        0.25 * Math.sin(2 * Math.PI * 9.5 * ti + ph) +
-        0.55 * spindle * Math.sin(2 * Math.PI * 13 * ti + ph) +
-        0.25 * ar;
+        0.75 * valueNoise(ti * 2.6, seed * 17 + c) +
+        0.45 * burst * Math.sin(2 * Math.PI * 17 * ti + ph) +
+        0.4 * ar;
       lo = Math.min(lo, x[i]);
       hi = Math.max(hi, x[i]);
     }

@@ -6,6 +6,7 @@ function JoinUs() {
   return (
     <section
       id="contribute"
+      data-snap
       className="relative scroll-mt-14 overflow-hidden px-4 pt-24 pb-16 sm:px-6 sm:pt-32"
     >
       <div

@@ -61,6 +61,7 @@ export function Section({
   return (
     <section
       id={id}
+      data-snap
       className={`relative scroll-mt-14 px-4 py-20 sm:px-6 sm:py-28 ${className}`}
     >
       <div className="mx-auto max-w-6xl">
