@@ -27,8 +27,8 @@ for batch in loader:
 function GetStarted() {
   return (
     <section id="start" className="border-t border-hair">
-      <div className="grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16 lg:px-10 lg:py-28">
-        <div>
+      <div className="grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-10 lg:py-28">
+        <div className="min-w-0">
           <p className="font-mono text-[12.5px] text-ink3">Get started</p>
           <h2 className="mt-3 max-w-[22rem] text-[28px] leading-[1.12] font-medium tracking-[-0.02em] sm:text-[36px]">
             Install it and train on a public dataset.
@@ -54,7 +54,7 @@ function GetStarted() {
                 Download and convert a dataset.
               </p>
               <CopyCommand
-                className="mt-3 max-w-full overflow-x-auto"
+                className="mt-3"
                 command="brainsets prepare perich_miller_population_2018"
               />
             </li>

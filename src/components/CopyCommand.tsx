@@ -22,9 +22,9 @@ function CopyCommand({
       type="button"
       onClick={copy}
       aria-label={`Copy: ${command}`}
-      className={`group inline-flex cursor-pointer items-center gap-4 text-left whitespace-nowrap rounded-md border border-hair bg-bg2 py-2.5 pr-3.5 pl-4 font-mono text-[13px] text-ink transition-colors hover:border-white/20 ${className}`}
+      className={`group inline-flex cursor-pointer items-center gap-4 text-left rounded-md max-w-full border border-hair bg-bg2 py-2.5 pr-3.5 pl-4 font-mono text-[12.5px] text-ink transition-colors hover:border-white/20 ${className}`}
     >
-      <span>
+      <span className="min-w-0 break-words">
         <span className="text-ink3 select-none">$ </span>
         {command}
       </span>

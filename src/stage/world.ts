@@ -108,6 +108,7 @@ function poissonRows(
   duration: number,
   rows: number,
   seed: number,
+  freq: number,
 ): Float32Array[] {
   const out: Float32Array[] = [];
   for (let r = 0; r < rows; r++) {
@@ -118,7 +119,7 @@ function poissonRows(
     for (;;) {
       t += -Math.log(1 - rng()) / peak;
       if (t >= duration) break;
-      const b = Math.max(0, valueNoise(t * 0.9, seed * 7 + r));
+      const b = Math.max(0, valueNoise(t * freq, seed * 7 + r));
       const rate = base * (0.35 + 4.4 * b * b);
       if (rng() < rate / peak) ev.push(t);
     }
@@ -167,11 +168,11 @@ function regularTrace(
 }
 
 // Datasets on the wall, by brainset id, with how many recordings to show.
-const WALL: { id: string; n: number; dur: [number, number] }[] = [
+const WALL: { id: string; n: number; dur: [number, number]; tex?: number }[] = [
   { id: "perich_miller_population_2018", n: 9, dur: [40, 75] },
-  { id: "churchland_shenoy_neural_2012", n: 5, dur: [55, 90] },
-  { id: "odoherty_sabes_nonhuman_2017", n: 7, dur: [30, 95] },
-  { id: "vollan_moser_alternating_2025", n: 4, dur: [70, 100] },
+  { id: "churchland_shenoy_neural_2012", n: 5, dur: [55, 90], tex: 0.45 },
+  { id: "odoherty_sabes_nonhuman_2017", n: 7, dur: [30, 95], tex: 1.6 },
+  { id: "vollan_moser_alternating_2025", n: 4, dur: [70, 100], tex: 0.25 },
   { id: "allen_visual_coding_ophys_2016", n: 7, dur: [60, 100] },
   { id: "neuroprobe_2025", n: 5, dur: [35, 85] },
   { id: "kemp_sleep_edf_2013", n: 3, dur: [90, 100] },
@@ -227,7 +228,7 @@ export function getWorld(): World {
       };
       if (!hero) {
         if (kind === "irregular")
-          row.events = poissonRows(rng, duration, 3, seed);
+          row.events = poissonRows(rng, duration, 3, seed, spec.tex ?? 0.9);
         else {
           row.rate = calcium ? 12 : 16;
           row.calcium = calcium;
@@ -279,9 +280,9 @@ export function getWorld(): World {
         (n, ev) => n + countEvents(ev, start, start + L),
         0,
       );
-      length = Math.max(7, Math.min(26, Math.round(length * 0.9)));
+      length = Math.max(6, Math.min(26, Math.round(length * 1.4)));
     } else {
-      length = row.calcium ? 14 : 10; // cells or channels
+      length = row.calcium ? 17 : 11; // cells or channels
     }
     return { row: ri, start, end: start + L, kind: row.kind, length };
   });

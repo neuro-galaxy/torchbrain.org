@@ -313,8 +313,8 @@ function Story() {
             }}
             className={`flex items-center py-12 ${
               i === steps.length - 1
-                ? "min-h-[68svh] lg:min-h-[100svh]"
-                : "min-h-[68svh] lg:min-h-[92svh]"
+                ? "min-h-[64svh] lg:min-h-[100svh]"
+                : "min-h-[58svh] lg:min-h-[92svh]"
             }`}
           >
             <StepText step={step} index={i + 1} />
