@@ -1,11 +1,17 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { LINKS, PAPERS, PAPER_URL } from "../lib/content";
+import {
+  BRAINSET_GROUPS,
+  LINKS,
+  NUM_BRAINSETS,
+  PAPERS,
+  PAPER_URL,
+} from "../lib/content";
 import { FullScript, ScriptExcerpt } from "../script/CodeLines";
-import { isLit, rangesLabel, type StationLines } from "../script/script";
+import { isLit, rangesLabel, SHELL, type StationLines } from "../script/script";
 import { useScriptSync, type Lighting } from "../script/useScriptSync";
 import { useStationSnap } from "../script/useStationSnap";
 import { BatchFig } from "../visuals/BatchFig";
-import { HeroStrip } from "../visuals/HeroStrip";
+import { HeroFig } from "../visuals/HeroFig";
 import { LoopFig } from "../visuals/LoopFig";
 import { PrepareFig } from "../visuals/PrepareFig";
 import { RecordingFig } from "../visuals/RecordingFig";
@@ -23,6 +29,7 @@ interface Station {
   body: ReactNode;
   figure?: ReactNode;
   after?: ReactNode;
+  figureFirst?: boolean; // a figure-led station, to vary the rhythm
 }
 
 const C = ({ children }: { children: ReactNode }) => <code>{children}</code>;
@@ -36,31 +43,34 @@ const STATIONS: Station[] = [
       <>
         <C>brainsets prepare</C> downloads a public dataset and converts each
         session into one HDF5 file, inside a temporary environment built with uv
-        from the pipeline's pinned dependencies. 14 datasets ship today.
+        from the pipeline's pinned dependencies. Run it once per dataset; 14
+        ship today, spanning spiking, calcium imaging, EEG and iEEG.
       </>
     ),
     figure: <PrepareFig />,
   },
   {
     id: "recording",
-    lines: { py: [[11, 13]] },
+    lines: { py: [[13, 13]] },
     title: (
       <>
-        Each recording is one <C>Data</C> object, indexed by time.
+        A dataset is a set of recordings, each one a <C>Data</C> object indexed
+        by time.
       </>
     ),
     body: (
       <>
-        Spikes are an <C>IrregularTimeSeries</C>. LFP and cursor velocity are{" "}
-        <C>RegularTimeSeries</C>, each with its own sampling rate. Trials are an{" "}
-        <C>Interval</C> and the units table is an <C>ArrayDict</C>.
+        <C>PerichMillerPopulation2018(root)</C> opens 111 recordings, one HDF5
+        file each. Spikes are an <C>IrregularTimeSeries</C>, LFP and cursor
+        velocity are <C>RegularTimeSeries</C> with their own rates, trials an{" "}
+        <C>Interval</C>, the units table an <C>ArrayDict</C>.
       </>
     ),
     figure: <RecordingFig />,
     after: (
       <p className="caption">
-        A synthetic recording, played back in real time when motion is on. The
-        same recording is used in every figure below.
+        Synthetic data, played back at half speed. The same recording is used in
+        every figure below.
       </p>
     ),
   },
@@ -96,6 +106,12 @@ const STATIONS: Station[] = [
       </>
     ),
     figure: <WallFig />,
+    after: (
+      <p className="caption">
+        Session counts are from the library's dataset docs; recording lengths
+        and spike texture are illustrative.
+      </p>
+    ),
   },
   {
     id: "sampler",
@@ -114,7 +130,9 @@ const STATIONS: Station[] = [
     after: (
       <p className="caption">
         <C>SequentialFixedWindowSampler</C> (for evaluation) and{" "}
-        <C>TrialSampler</C> (one sample per trial) are a one-line swap.
+        <C>TrialSampler</C> (one sample per trial) are a one-line swap. The ids
+        are real session ids; the signals and splits drawn under them are
+        synthetic.
       </p>
     ),
   },
@@ -131,6 +149,7 @@ const STATIONS: Station[] = [
       </>
     ),
     figure: <BatchFig />,
+    figureFirst: true,
   },
   {
     id: "pytorch",
@@ -149,25 +168,103 @@ const STATIONS: Station[] = [
 
 function Research() {
   return (
-    <div className="research">
-      <p className="ref">research</p>
-      <h2>Used in twelve papers and preprints so far.</h2>
-      <p className="body">
-        TorchBrain was developed alongside the POYO family of models. Ten
-        further papers and preprints have used it since, two of them from groups
-        outside the team.
-      </p>
-      <ol className="papers">
-        {PAPERS.map((p) => (
-          <li key={p.name}>
-            <a href={p.url}>
-              <span className="paper-name">{p.name}</span>
-              <span className="paper-title">{p.title}</span>
-              <span className="paper-venue">{p.venue}</span>
-            </a>
-          </li>
+    <section className="wide" id="research">
+      <div className="wide-inner">
+        <div className="wide-head">
+          <p className="ref">research</p>
+          <h2>Used in twelve papers and preprints so far.</h2>
+          <p className="body">
+            TorchBrain was developed alongside the POYO family of models. Ten
+            further papers and preprints have used it since, two of them from
+            groups outside the team.
+          </p>
+        </div>
+        <ol className="papers">
+          {PAPERS.map((p) => (
+            <li key={p.name}>
+              <a href={p.url}>
+                <span className="paper-name">{p.name}</span>
+                <span className="paper-title">{p.title}</span>
+                <span className="paper-venue">{p.venue}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function PublicDatasets() {
+  return (
+    <section className="wide" id="datasets">
+      <div className="wide-inner">
+        <div className="wide-head">
+          <p className="ref">brainsets</p>
+          <h2>{NUM_BRAINSETS} public datasets, one command each.</h2>
+          <p className="body">
+            Each ships as a <C>brainsets</C> pipeline and a ready <C>Dataset</C>{" "}
+            class, from archives such as DANDI and OpenNeuro. Swap any of them
+            into <C>datasets</C> in the script.
+          </p>
+        </div>
+        <div className="bs-cols">
+          {BRAINSET_GROUPS.map((g) => (
+            <div key={g.name} className="bs-group">
+              <div className="bs-head">
+                <span
+                  className="bs-swatch"
+                  style={{
+                    background:
+                      g.name === "Spiking"
+                        ? "var(--irregular)"
+                        : "var(--regular)",
+                  }}
+                />
+                {g.name}
+                <span className="bs-count">{g.brainsets.length}</span>
+              </div>
+              <p className="bs-detail">{g.detail}</p>
+              <ul>
+                {g.brainsets.map((b) => (
+                  <li key={b.id}>
+                    <span>{b.id}</span>
+                    {b.benchmark && (
+                      <span className="bs-bench">{b.benchmark}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CopyBlock({ lines }: { lines: string[] }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="copy-block">
+      <pre>
+        {lines.map((l) => (
+          <div key={l}>
+            <span className="copy-prompt">$ </span>
+            {l}
+          </div>
         ))}
-      </ol>
+      </pre>
+      <button
+        className="copy-block-btn"
+        onClick={() => {
+          navigator.clipboard?.writeText(lines.join("\n"));
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        {copied ? "copied" : "copy"}
+      </button>
     </div>
   );
 }
@@ -242,37 +339,47 @@ function Hero() {
         <a href={LINKS.github}>GitHub</a>
         {PAPER_URL && <a href={PAPER_URL}>Paper</a>}
       </div>
-      <div className="hero-strip">
-        <HeroStrip />
-      </div>
+      <figure className="hero-fig">
+        <HeroFig />
+        <figcaption className="caption">
+          One recording, four fields, one time axis. Synthetic data.
+        </figcaption>
+      </figure>
     </div>
   );
 }
 
 function Close() {
   return (
-    <div className="station-inner close">
-      <p className="ref">train.py, all 35 lines</p>
-      <h2>Install it, prepare a dataset, and run the script.</h2>
-      <div className="close-steps">
-        <CopyCommand command="pip install torch torch_brain" />
-        <CopyCommand command="brainsets prepare perich_miller_population_2018" />
+    <section className="wide close" id="start">
+      <div className="wide-inner">
+        <div className="wide-head">
+          <p className="ref">get started</p>
+          <h2>Install it, prepare the datasets, and run the script.</h2>
+          <p className="body">
+            TorchBrain needs Python 3.10 or newer. The documentation has guides
+            for the data format, sampling, batching and adding your own dataset.
+            Questions and contributions (new datasets, modalities, benchmarks)
+            are welcome on GitHub and Discord.
+          </p>
+          <div className="close-links">
+            <a className="primary" href={LINKS.docs}>
+              Read the docs →
+            </a>
+            <a href={LINKS.github}>GitHub</a>
+            <a href={LINKS.discord}>Discord</a>
+            {PAPER_URL && <a href={PAPER_URL}>Paper</a>}
+          </div>
+        </div>
+        <div className="close-code">
+          <CopyBlock lines={SHELL.map((l) => l.slice(2))} />
+          <p className="caption">
+            Then run <code>train.py</code> from above, with your own{" "}
+            <code>model</code>.
+          </p>
+        </div>
       </div>
-      <p className="body">
-        TorchBrain needs Python 3.10 or newer. The documentation has guides for
-        the data format, sampling, batching and adding your own dataset.
-        Questions and contributions (new datasets, modalities, benchmarks) are
-        welcome on GitHub and Discord.
-      </p>
-      <div className="close-links">
-        <a className="primary" href={LINKS.docs}>
-          Read the docs →
-        </a>
-        <a href={LINKS.github}>GitHub</a>
-        <a href={LINKS.discord}>Discord</a>
-        {PAPER_URL && <a href={PAPER_URL}>Paper</a>}
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -297,10 +404,6 @@ function Landing() {
             : 0;
         return { text: lit, rule: lit };
       }),
-      // research: still the loop
-      { text: (k) => (+k >= 33 ? 1 : 0), rule: (k) => (+k >= 33 ? 1 : 0) },
-      // the close: the whole file again
-      { text: () => 1, rule: () => 0, align: "end" },
     ],
     [],
   );
@@ -330,25 +433,18 @@ function Landing() {
                 <div className="excerpt-wrap">
                   <ScriptExcerpt shell={s.lines.shell} py={s.lines.py} />
                 </div>
+                {s.figureFirst && (
+                  <div className="figure figure-lead">{s.figure}</div>
+                )}
                 <h2>{s.title}</h2>
                 <p className="body">{s.body}</p>
-                {s.figure && <div className="figure">{s.figure}</div>}
+                {!s.figureFirst && s.figure && (
+                  <div className="figure">{s.figure}</div>
+                )}
                 {s.after}
               </div>
             </section>
           ))}
-          <section
-            className="station station-research"
-            ref={stationRef(STATIONS.length + 1)}
-          >
-            <Research />
-          </section>
-          <section
-            className="station station-close"
-            ref={stationRef(STATIONS.length + 2)}
-          >
-            <Close />
-          </section>
         </div>
         <aside className="code-col" aria-label="train.py">
           <div className="pane" ref={pane}>
@@ -358,6 +454,9 @@ function Landing() {
           </div>
         </aside>
       </main>
+      <PublicDatasets />
+      <Research />
+      <Close />
       <Footer />
     </div>
   );

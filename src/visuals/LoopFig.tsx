@@ -3,7 +3,7 @@ import { INK, easeInOut, snap, strokeBox, text, vline } from "./draw";
 import { Plot } from "./Plot";
 import { counts, drawTokens, hatch, tokens } from "./shared";
 
-const STEP = 2.6; // seconds per iteration
+const STEP = 3.2; // seconds per iteration
 
 function arrow(
   ctx: CanvasRenderingContext2D,
@@ -50,7 +50,7 @@ export function LoopFig() {
       const narrow = w < 480;
 
       text(ctx, "for batch in loader:", 0, 12, INK.text, 12, "left", 500);
-      text(ctx, `step ${k + 1}`, w - 1, 12, INK.muted, 11.5, "right");
+      text(ctx, `batch ${k + 1}`, w - 1, 12, INK.muted, 11.5, "right");
 
       // The batch, as built in the previous figure.
       const bx = 0;
@@ -129,12 +129,13 @@ export function LoopFig() {
         ["torch_brain.nn", NN],
         ["torch_brain.models", ["POYO"]],
       ];
+      // one name per line, so nothing can run past the right edge
       let y = ly + 20;
       for (const [mod, names] of rows) {
         text(ctx, mod, lx, y, INK.text, narrow ? 11 : 12, "left", 600);
         y += 18;
-        for (let i = 0; i < names.length; i += 2) {
-          text(ctx, names.slice(i, i + 2).join("  "), lx, y, INK.text2, fs);
+        for (const name of names) {
+          text(ctx, name, lx, y, INK.text2, fs);
           y += 17;
         }
         y += 10;
@@ -145,7 +146,7 @@ export function LoopFig() {
 
   return (
     <Plot
-      height={(w) => (w < 480 ? 372 : 392)}
+      height={(w) => (w < 480 ? 410 : 404)}
       draw={draw}
       staticTime={1}
       label="For each batch from the loader, the padded spike_times and spike_units tensors go into model(**batch), any nn.Module, which returns an output. The model can be built from torch_brain.nn layers (RotaryCrossAttention, RotarySelfAttention, InfiniteVocabEmbedding, RotaryTimeEmbedding) or torch_brain.models.POYO."

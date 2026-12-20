@@ -5,6 +5,8 @@
 export const SHELL = [
   "$ pip install torch torch_brain",
   "$ brainsets prepare perich_miller_population_2018",
+  "$ brainsets prepare churchland_shenoy_neural_2012",
+  "$ brainsets prepare odoherty_sabes_nonhuman_2017",
 ];
 
 export const PYTHON = `from torch.utils.data import DataLoader
@@ -60,7 +62,7 @@ export interface StationLines {
 }
 
 export function rangesLabel(lines: StationLines): string {
-  if (lines.shell) return "shell, 2 lines";
+  if (lines.shell) return `shell, ${SHELL.length} lines`;
   const parts = lines.py.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`));
   const n = lines.py.reduce((k, [a, b]) => k + b - a + 1, 0);
   return `train.py, line${n > 1 ? "s" : ""} ${parts.join(", ")}`;

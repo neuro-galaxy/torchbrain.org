@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { INK, easeInOut, rgba, snap, strokeBox, text } from "./draw";
 import { Plot } from "./Plot";
+import { useCompact } from "./useCompact";
 import { BATCH_SIZE as B, counts, drawTokens, hatch, tokens } from "./shared";
 
 const ARRIVE = 0.06; // seconds per sample
@@ -11,13 +12,15 @@ const CYCLE = B * ARRIVE + PAD + HOLD + FADE;
 
 /** Station 6: `collate` pads uneven samples into one rectangle. */
 export function BatchFig() {
+  const compact = useCompact();
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, w: number, _h: number, t: number) => {
       const all = counts();
       const cycle = Math.floor(t / CYCLE);
       const local = t - cycle * CYCLE;
-      const c = all[cycle % all.length];
-      const tk = tokens()[cycle % all.length];
+      // Always the first batch of the epoch: the loop figure starts with it.
+      const c = all[0];
+      const tk = tokens()[0];
       const max = Math.max(...c);
       const total = c.reduce((a, b) => a + b, 0);
       const arrived = Math.min(B, Math.floor(local / ARRIVE) + 1);
@@ -29,10 +32,19 @@ export function BatchFig() {
       const x1 = w - 1;
       const W = x1 - x0;
       const y0 = 30;
-      const ROW = 5;
-      const PITCH = 7;
+      const PITCH = compact || w < 480 ? 6 : 9;
+      const ROW = PITCH - 2;
 
       text(ctx, 'batch["spike_times"]', 0, 12, INK.text, 12, "left", 500);
+      ctx.font = "500 12px 'IBM Plex Mono'";
+      text(
+        ctx,
+        "batch 1",
+        ctx.measureText('batch["spike_times"]').width + 14,
+        12,
+        INK.muted,
+        11.5,
+      );
       text(
         ctx,
         padP > 0.5
@@ -109,12 +121,12 @@ export function BatchFig() {
       hatch(ctx, x0 + 228, ly - 8, 14, 6);
       text(ctx, "padding", x0 + 248, ly - 2, INK.muted, 11);
     },
-    [],
+    [compact],
   );
 
   return (
     <Plot
-      height={384}
+      height={(w) => 140 + 32 * (compact || w < 480 ? 6 : 9)}
       draw={draw}
       staticTime={B * ARRIVE + PAD + 1}
       label="Thirty-two samples with different numbers of spikes arrive one by one and are padded to the longest, forming a rectangle of shape 32 by the maximum length. Below, the same samples are chained end to end into one long array."

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { BRAINSET_GROUPS, PERICH_SESSIONS } from "../lib/content";
+import { PERICH_SESSIONS } from "../lib/content";
 import { useInterval, useShouldAnimate } from "../lib/hooks";
 import { mulberry32, uniform } from "../lib/random";
 import { useCompact } from "./useCompact";
@@ -143,38 +143,5 @@ function Terminal() {
 }
 
 export function PrepareFig() {
-  const spiking = BRAINSET_GROUPS[0];
-  const rest = BRAINSET_GROUPS.slice(1);
-  const group = (g: (typeof BRAINSET_GROUPS)[number]) => (
-    <div key={g.name} className="bs-group">
-      <div className="bs-head">
-        <span
-          className="bs-swatch"
-          style={{
-            background:
-              g.name === "Spiking" ? "var(--irregular)" : "var(--regular)",
-          }}
-        />
-        {g.name}
-        <span className="bs-detail">{g.detail}</span>
-      </div>
-      <ul>
-        {g.brainsets.map((b) => (
-          <li key={b.id}>
-            <span>{b.id}</span>
-            {b.benchmark && <span className="bs-bench">{b.benchmark}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-  return (
-    <div>
-      <Terminal />
-      <div className="bs-grid">
-        <div>{group(spiking)}</div>
-        <div>{rest.map(group)}</div>
-      </div>
-    </div>
-  );
+  return <Terminal />;
 }
