@@ -1,35 +1,88 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+  /* Ink on white, as in the paper's figures. Keep in sync with the colors at
+     the top of src/stage/draw.ts (the canvas can't read these). */
+  --color-bg: #ffffff;
+  --color-bg2: #f6f7f8;
+  --color-ink: #111318;
+  --color-ink2: #5d6470;
+  --color-ink3: #8b919b;
+  --color-hair: #e3e5e9;
+
+  /* torch_brain data types: the darker label hue of each figure lane... */
+  --color-irregular: #9a6f00;
+  --color-regular: #2c64a0;
+  --color-interval: #c23a32;
+  --color-arraydict: #3b7f27;
+  /* ...and its pale lane fill */
+  --color-irregular-fill: #fdf3d3;
+  --color-regular-fill: #dde9f6;
+  --color-interval-fill: #fbe0e1;
+  --color-arraydict-fill: #e5f3d9;
+
+  /* the logo's flame, deepened for text on white: links and the primary
+     action only */
+  --color-flame: #c4431c;
+}
+
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-hair);
   }
 }
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-
-  --w-wide: 1500px;
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: #0e0e0e;
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
 
-  color: #fff;
+pre,
+code {
+  font-variant-ligatures: none;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: #fbe7a8;
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-caret {
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
