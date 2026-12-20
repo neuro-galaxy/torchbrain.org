@@ -1,60 +1,49 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+  /* Keep in sync with PALETTE in src/stage/draw.ts (the canvas can't read these). */
+  --color-bg: #0b0d10;
+  --color-bg2: #111419;
+  --color-ink: #e6e8eb;
+  --color-ink2: #9ba1a9;
+  --color-ink3: #5c636c;
+  --color-hair: rgba(255, 255, 255, 0.09);
+
+  /* torch_brain data types */
+  --color-irregular: #f2c14e;
+  --color-regular: #6cb0ea;
+  --color-interval: #ef7470;
+  --color-arraydict: #7fcf91;
+
+  /* the logo's flame: links and the primary action only */
+  --color-flame: #fb923c;
+}
+
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-hair);
   }
 }
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-
-  --w-wide: 1500px;
-
-  /* Keep in sync with src/lib/colors.ts (canvas drawing can't read these). */
-
-  /* torch_brain data types */
-  --color-data: #fcd34d;
-  --color-irregular: #bef264;
-  --color-regular: #67e8f9;
-  --color-interval: #f0abfc;
-
-  /* recording modalities */
-  --color-spikes: #bef264;
-  --color-calcium: #5eead4;
-  --color-eeg: #f9a8d4;
-  --color-ieeg: #c4b5fd;
-  --color-behavior: #7dd3fc;
-
-  /* the logo's flame */
-  --color-flame: #fb923c;
-  --color-ink: #0e0e0e;
-}
-
 html {
-  scroll-behavior: smooth;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: #0e0e0e;
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
-
-  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01";
 }
 
 pre,
@@ -62,21 +51,22 @@ code {
   font-variant-ligatures: none;
 }
 
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
 ::selection {
   background: rgba(251, 146, 60, 0.35);
 }
 
-/* Animations ---------------------------------------------------------------- */
-
-@keyframes nudge-down {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.55;
+/* Gentle snapping between the story's steps (desktop only). */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-snap-type: y proximity;
   }
-  50% {
-    transform: translateY(7px);
-    opacity: 1;
+  [data-step] {
+    scroll-snap-align: center;
+    scroll-margin-top: 52px;
   }
 }
 
@@ -86,61 +76,11 @@ code {
   }
 }
 
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-nudge-down {
-  animation: nudge-down 1.8s ease-in-out infinite;
-}
-
 .animate-caret {
   animation: caret-blink 1s steps(1) infinite;
 }
 
-.animate-pop-in {
-  animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.animate-slide-in {
-  animation: slide-in 0.35s ease-out backwards;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out backwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   ::before,
   ::after {

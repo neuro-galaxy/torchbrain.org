@@ -109,27 +109,29 @@ export function tokenizeShell(code: string): Token[][] {
   });
 }
 
+// A restrained palette: structure in grays, literals in sand, and the
+// torch_brain data types in their own colors (as everywhere on the page).
 export const TOKEN_CLASS: Record<TokenKind, string> = {
-  plain: "text-gray-100",
-  keyword: "text-pink-400",
-  string: "text-amber-200",
-  number: "text-orange-300",
-  comment: "text-gray-500 italic",
-  class: "text-sky-300",
-  function: "text-blue-300",
-  module: "text-orange-400",
-  param: "text-violet-300",
-  self: "text-violet-300 italic",
-  punct: "text-gray-400",
-  prompt: "text-gray-500 select-none",
-  command: "text-emerald-300",
-  flag: "text-sky-300",
+  plain: "text-ink",
+  keyword: "text-[#9aa7bd]",
+  string: "text-[#d8c79c]",
+  number: "text-[#d8c79c]",
+  comment: "text-ink3",
+  class: "text-ink",
+  function: "text-ink",
+  module: "text-ink2",
+  param: "text-[#b9c0c9]",
+  self: "text-[#b9c0c9]",
+  punct: "text-[#7f8690]",
+  prompt: "text-ink3 select-none",
+  command: "text-ink",
+  flag: "text-ink2",
 };
 
 // Colors for torch_brain's data types, used consistently across the page.
 export const TYPE_CLASS: Record<string, string> = {
-  Data: "text-data",
   IrregularTimeSeries: "text-irregular",
   RegularTimeSeries: "text-regular",
   Interval: "text-interval",
+  ArrayDict: "text-arraydict",
 };
