@@ -51,7 +51,7 @@ function Code({
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap max-sm:[overflow-wrap:anywhere] sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[10.5px] leading-[17px] whitespace-pre-wrap max-sm:break-all sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (
