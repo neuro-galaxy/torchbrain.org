@@ -1,7 +1,7 @@
 import CopyCommand from "../components/CopyCommand";
 import Nav from "../components/Nav";
 import { C, Container, Figure } from "../components/Prose";
-import { LINKS } from "../lib/content";
+import { LINKS, PAPER_URL } from "../lib/content";
 import DataFormatFigure from "../figures/DataFormatFigure";
 import Lazy from "../sections/Lazy";
 import Datasets from "../sections/Datasets";
@@ -34,6 +34,14 @@ function Hero() {
             >
               Docs
             </a>
+            {PAPER_URL && (
+              <a
+                href={PAPER_URL}
+                className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"
+              >
+                Paper
+              </a>
+            )}
             <a
               href={LINKS.github}
               className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"

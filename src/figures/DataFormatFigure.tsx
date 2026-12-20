@@ -934,6 +934,8 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
         stroke={INK}
         strokeWidth={1.5}
         strokeDasharray="5 4"
+        pointerEvents="all"
+        style={{ cursor: "grab" }}
       />
       <g fontFamily={MONO} fontSize={11.5} fill={INK}>
         <text x={lx0} y={L.axisL + 32} textAnchor="middle">
@@ -962,13 +964,77 @@ function DataFormatFigure() {
   const tau = useRef(0);
   const [win, setWin] = useState<Win>(() => targets[0]);
 
+  // Optional: the window can be dragged. It rests where it is let go, then
+  // glides back into its own path.
+  const drag = useRef<{ offset: number } | null>(null);
+  const manual = useRef<{ win: Win; at: number } | null>(null);
+  const blend = useRef<{ from: Win; at: number } | null>(null);
+
   useAnimationFrame((dt) => {
+    const now = performance.now();
+    if (drag.current) return;
+    if (manual.current) {
+      if (now - manual.current.at < 2500) return;
+      blend.current = { from: manual.current.win, at: now };
+      manual.current = null;
+    }
     tau.current += dt;
-    const next = windowAt(targets, tau.current);
+    let next = windowAt(targets, tau.current);
+    if (blend.current) {
+      const u = (now - blend.current.at) / 1600;
+      if (u >= 1) blend.current = null;
+      else {
+        const e = ease(u);
+        next = {
+          s: lerp(blend.current.from.s, next.s, e),
+          len: lerp(blend.current.from.len, next.len, e),
+        };
+      }
+    }
     setWin({ s: clamp(next.s, 0, DURATION - next.len), len: next.len });
   }, animate);
 
   const L = useMemo(() => (width > 0 ? computeLayout(width) : null), [width]);
+
+  /** Recording time under the pointer, or null outside the recording. */
+  const timeAt = (e: React.PointerEvent<SVGSVGElement>): number | null => {
+    if (!L) return null;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - box.left;
+    const y = e.clientY - box.top;
+    const d0 = L.lanesL[0].data;
+    const top = L.lanesL[0].lane.y - 8;
+    if (y < top || y > L.axisL + 40 || x < d0.x - 8 || x > d0.x + d0.w + 8) {
+      return null;
+    }
+    return ((x - d0.x) / d0.w) * DURATION;
+  };
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    const t = timeAt(e);
+    if (t === null) return;
+    const inside = t >= win.s && t <= win.s + win.len;
+    drag.current = { offset: inside ? t - win.s : win.len / 2 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onPointerMove(e);
+  };
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!drag.current || !L) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const d0 = L.lanesL[0].data;
+    const t = ((e.clientX - box.left - d0.x) / d0.w) * DURATION;
+    const next = {
+      s: clamp(t - drag.current.offset, 0, DURATION - win.len),
+      len: win.len,
+    };
+    manual.current = { win: next, at: performance.now() };
+    blend.current = null;
+    setWin(next);
+  };
+  const onPointerUp = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    if (manual.current) manual.current.at = performance.now();
+  };
 
   return (
     <div ref={viewRef}>
@@ -980,7 +1046,11 @@ function DataFormatFigure() {
             viewBox={`0 0 ${L.width} ${L.height}`}
             role="img"
             aria-label="A Data object with spikes, lfp, cursor, trials and units fields. A dashed window moves along the recording; the sliced view on the right shows every field cropped to that window, with time starting at zero, and the units table unchanged."
-            className="block select-none"
+            className="block touch-pan-y select-none"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
           >
             <RecordingSide L={L} rec={rec} />
             <WindowOverlay L={L} win={win} />
