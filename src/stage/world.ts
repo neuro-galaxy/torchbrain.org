@@ -250,17 +250,30 @@ export function getWorld(): World {
     groups.push(group);
   });
 
+  // The wall's sampler: windows from every row's train intervals. Interleave
+  // the datasets round-robin (in a fresh order each round) so that any couple
+  // of seconds of flicker touches every dataset, the small ones included.
   const wrng = mulberry32(9);
-  const wallWindows: WindowPick[] = [];
-  for (let epoch = 0; epoch < 2; epoch++) {
+  const queues = groups.map((g) => {
     const all: WindowPick[] = [];
-    rows.forEach((row, ri) => {
-      const train = row.splits.filter((s) => s.name === "train");
+    for (const ri of g.rows) {
+      const train = rows[ri].splits.filter((s) => s.name === "train");
       for (const w of randomFixedWindows(train, WINDOW_LENGTH, wrng)) {
         all.push({ row: ri, start: w.start, end: w.end });
       }
-    });
-    wallWindows.push(...shuffle(all, wrng));
+    }
+    return shuffle(all, wrng);
+  });
+  const wallWindows: WindowPick[] = [];
+  for (let round = 0; round < 60; round++) {
+    const order = shuffle(
+      groups.map((_, gi) => gi),
+      wrng,
+    );
+    for (const gi of order) {
+      const q = queues[gi];
+      wallWindows.push(q[round % q.length]);
+    }
   }
 
   // The batch: eight windows from different datasets.

@@ -59,17 +59,6 @@ code {
   background: rgba(251, 146, 60, 0.35);
 }
 
-/* Gentle snapping between the story's steps (desktop only). */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-snap-type: y proximity;
-  }
-  [data-step] {
-    scroll-snap-align: center;
-    scroll-margin-top: 52px;
-  }
-}
-
 @keyframes caret-blink {
   50% {
     opacity: 0;

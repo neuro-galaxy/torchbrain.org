@@ -336,13 +336,35 @@ function drawSpikes(
     rowH < 2.5 ? px * Math.max(1, Math.floor(c.dpr / 2)) : zoomed ? 1.5 : 1;
   ctx.fillStyle = color;
   const k = r.w / span;
+  // In the close-up, each unit owns a whole-pixel row and its ticks fill it
+  // (minus a pixel), so the raster reads as one even when sparse.
+  const gridRow = zoomed && rowH >= 2;
+  const zw = Math.max(1, Math.round(1.5 * c.dpr)) / c.dpr;
+  if (gridRow) {
+    // Faint bands on every other unit row: the grid the ticks sit on.
+    const prev = ctx.fillStyle;
+    ctx.fillStyle = rgba(RGB_.ink, 0.035);
+    for (let u = 0; u < numUnits; u += 2) {
+      const ya = Math.round(r.y + u * rowH);
+      const yb = Math.round(r.y + (u + 1) * rowH);
+      ctx.fillRect(Math.round(r.x), ya, Math.round(r.w), yb - ya);
+    }
+    ctx.fillStyle = prev;
+  }
   for (const s of segments(t0, span)) {
     const i0 = lowerBound(spikeTimes, s.a);
     const i1 = lowerBound(spikeTimes, s.b);
     for (let i = i0; i < i1; i++) {
       const x = snap(c, r.x + (s.v + spikeTimes[i] - s.a) * k);
-      const y = snap(c, r.y + spikeUnits[i] * rowH + (rowH - tickH) / 2);
-      ctx.fillRect(x, y, tickW, tickH);
+      if (gridRow) {
+        const u = spikeUnits[i];
+        const ya = Math.round(r.y + u * rowH);
+        const yb = Math.round(r.y + (u + 1) * rowH);
+        ctx.fillRect(x, ya, zw, Math.max(1, yb - ya - 1));
+      } else {
+        const y = snap(c, r.y + spikeUnits[i] * rowH + (rowH - tickH) / 2);
+        ctx.fillRect(x, y, tickW, tickH);
+      }
     }
   }
 }
@@ -575,7 +597,7 @@ const REC_RATE = 0.85;
 const REC_LIFE = 3.4;
 // Sampler over the wall (scene 5).
 const WALL_RATE = 6;
-const WALL_LIFE = 2.2;
+const WALL_LIFE = 2.6;
 
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
@@ -602,7 +624,7 @@ export function drawFrame(
     h: H - m.top - m.bottom + (compact ? 8 : 24),
   };
   const regionB: Rect = compact
-    ? { x: m.padL, y: m.top - 4, w: W - m.padL - m.padR, h: H * 0.25 }
+    ? { x: m.padL, y: m.top - 6, w: W - m.padL - m.padR, h: H * 0.13 }
     : { x: m.padL, y: m.top, w: W * 0.36 - m.padL, h: H - m.top - m.bottom };
   const wallA = wallLayout(
     world,
@@ -619,7 +641,7 @@ export function drawFrame(
   const wallB = wallLayout(world, regionB, {
     labelW: 0,
     headerH: 0,
-    groupGap: compact ? 2 : 8,
+    groupGap: compact ? 1.5 : 8,
     maxPitch: compact ? 12 : 16,
     alignTop: true,
   });
@@ -844,6 +866,13 @@ export function drawFrame(
     for (const lane of LANES) {
       const r = L[lane];
       const y = r.y - (compact ? 4 : 7);
+      // Knock out the slice window's dashed edges behind the header text.
+      if (sl > 0.01) {
+        const typeW = P.types > 0.01 ? textWidth(c, LANE_TYPE[lane]) + 10 : 0;
+        const wL = textWidth(c, LANE_NAME[lane], m.fs, 500) + typeW + 4;
+        ctx.fillStyle = PALETTE.bg;
+        ctx.fillRect(r.x - 2, y - m.fs, wL, m.fs + 4);
+      }
       text(c, LANE_NAME[lane], r.x, y, rgba(RGB_.ink, 0.92 * headerA), {
         weight: 500,
       });
@@ -1150,7 +1179,8 @@ export function drawFrame(
     const jNow = Math.floor(time * WALL_RATE);
     const n = world.wallWindows.length;
     for (let j = jNow - Math.ceil(WALL_LIFE * WALL_RATE); j <= jNow; j++) {
-      const wa = envelope(time - j / WALL_RATE, WALL_LIFE) * a;
+      const age = time - j / WALL_RATE;
+      const wa = envelope(age, WALL_LIFE, 0.6) * a;
       if (wa <= 0.01) continue;
       const pick = world.wallWindows[((j % n) + n) % n];
       litWindow(
@@ -1162,6 +1192,7 @@ export function drawFrame(
         cam(wallRows[pick.row]),
         wa,
         strip,
+        clamp01(1 - age / 0.3) * a,
       );
     }
   }
@@ -1182,6 +1213,7 @@ function litWindow(
   r: Rect,
   a: number,
   heroLanes: Record<Lane, Rect>,
+  flash = 0,
 ) {
   const { ctx } = c;
   const row = world.rows[rowIdx];
@@ -1208,6 +1240,12 @@ function litWindow(
   ctx.strokeStyle = rgba(col, 1);
   ctx.lineWidth = 1;
   ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  // The moment of selection: a brief bright ring around the window.
+  if (flash > 0.01) {
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = rgba(RGB_.ink, 0.9 * flash);
+    ctx.strokeRect(box.x - 2.5, box.y - 2.5, box.w + 5, box.h + 5);
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -1256,9 +1294,9 @@ function drawRecSampler(
   };
   if (panel.h < 60) return;
   const lanes = headedLanes(panel, m, compact ? 12 : 22, compact ? 3 : 10, {
-    spikes: 0.62,
-    lfp: 0.16,
-    hand: 0.15,
+    spikes: 0.66,
+    lfp: 0.14,
+    hand: 0.14,
     trials: 0.05,
   });
 
@@ -1279,15 +1317,31 @@ function drawRecSampler(
   const xa = xOf(wv.start);
   const xb = xOf(wv.end);
 
-  // Zoom connectors from the window on the strip to the panel.
-  ctx.strokeStyle = rgba(RGB_.ink, 0.22 * a);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(xa, bot);
-  ctx.lineTo(panel.x, idxY - (compact ? 12 : 17));
-  ctx.moveTo(xb, bot);
-  ctx.lineTo(panel.x + panel.w, idxY - (compact ? 12 : 17));
-  ctx.stroke();
+  // The window's range, marked on the time axis...
+  const axY = snap(c, bandBottom + B.axis) - 0.5;
+  ctx.fillStyle = rgba(RGB_.ink, 0.95 * a);
+  ctx.fillRect(snap(c, xa), axY - 1, Math.max(2, snap(c, xb) - snap(c, xa)), 2);
+  // ...then a funnel from below the axis labels to the close-up.
+  const fy0 = axisLabels + (compact ? 6 : 10);
+  const fy1 = idxY - (compact ? 13 : 19);
+  if (fy1 - fy0 > 6) {
+    ctx.fillStyle = rgba(RGB_.ink, 0.035 * a);
+    ctx.beginPath();
+    ctx.moveTo(xa, fy0);
+    ctx.lineTo(xb, fy0);
+    ctx.lineTo(panel.x + panel.w, fy1);
+    ctx.lineTo(panel.x, fy1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = rgba(RGB_.ink, 0.28 * a);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(xa, fy0);
+    ctx.lineTo(panel.x, fy1);
+    ctx.moveTo(xb, fy0);
+    ctx.lineTo(panel.x + panel.w, fy1);
+    ctx.stroke();
+  }
 
   // Panel frame, headers and a relative axis.
   const idx = `DatasetIndex("${compact ? "c_20131003_…" : RECORDING_ID}", ${wv.start.toFixed(2)}, ${wv.end.toFixed(2)})`;
@@ -1349,20 +1403,30 @@ function drawBatch(
   wallBottom: number,
 ) {
   const { ctx, m } = c;
-  const { W, compact } = m;
+  const { W, H, compact } = m;
   const N = world.batch.length;
   const maxLen = world.batchMax;
 
-  // Right column (desktop) or below the wall (phone).
-  const x0 = compact ? m.padL + 6 : W * 0.46;
-  const xr = compact ? W - m.padR - 22 : W - m.padR - 34; // lengths column
-  const cw = Math.min(compact ? 13 : 20, Math.floor((xr - 14 - x0) / maxLen));
-  const ch = compact ? 9 : 22;
-  const gapR = compact ? 4 : 8;
+  // Right column (desktop) or the stage below a slim band of the wall (phone).
+  const x0 = compact ? m.padL + 12 : W * 0.46;
+  const xr = compact ? W - m.padR - 20 : W - m.padR - 34; // lengths column
+  const cw = Math.min(compact ? 12 : 18, Math.floor((xr - 14 - x0) / maxLen));
+  const ch = compact ? 11 : 18;
+  const gapR = compact ? 5 : 7;
   const gridW = maxLen * cw - 2;
   const rowsH = N * (ch + gapR) - gapR;
-  const headY = compact ? regionB.y + regionB.h + 22 : regionB.y + 10;
-  const y0 = headY + (compact ? 9 : 16);
+
+  // Batch, chain and model form one group; lay it out once (so nothing
+  // moves between scenes 6 and 7), centered against the wall.
+  const g = compact
+    ? { head: 10, chainGap: 24, chainHead: 8, chainH: 8, arrow: 22, box: 24 }
+    : { head: 16, chainGap: 46, chainHead: 12, chainH: 14, arrow: 44, box: 36 };
+  const groupH =
+    g.head + rowsH + g.chainGap + g.chainHead + g.chainH + 16 + g.arrow + g.box;
+  const areaTop = compact ? regionB.y + regionB.h + 26 : regionB.y + 10;
+  const areaBot = compact ? H - 6 : wallBottom;
+  const headY = Math.max(areaTop, (areaTop + areaBot) / 2 - groupH / 2 + 10);
+  const y0 = headY + g.head;
 
   // Header.
   const hA = clamp01((P.batch - 0.6) / 0.4);
@@ -1413,39 +1477,56 @@ function drawBatch(
     // Provenance: a thin connector from the window to the sample's row.
     const cA = lit * clamp01(t * 4) * 0.5;
     if (cA > 0.01) {
-      const sxp = src.x + src.w;
-      const syp = src.y + src.h / 2;
-      const dxp = r.x - (compact ? 4 : 18);
-      const dyp = r.y + r.h / 2;
       ctx.strokeStyle = rgba(col, cA);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(sxp, syp);
       if (compact) {
-        ctx.bezierCurveTo(sxp + 10, syp + 40, dxp - 26, dyp, dxp, dyp);
+        // Down from the window, along a gutter left of the row numbers.
+        const sxp = src.x + src.w / 2;
+        const syp = src.y + src.h;
+        const gx = 7 + i * 1.3;
+        const gy = areaTop - 14;
+        const dyp = r.y + r.h / 2;
+        ctx.moveTo(sxp, syp);
+        ctx.bezierCurveTo(sxp, gy, gx + 30, gy, gx, gy + 10);
+        ctx.lineTo(gx, dyp - 4);
+        ctx.quadraticCurveTo(gx, dyp, gx + 4, dyp);
+        ctx.lineTo(Math.min(r.x - 16, x0 - 16), dyp);
       } else {
+        const sxp = src.x + src.w;
+        const syp = src.y + src.h / 2;
+        const dxp = r.x - 18;
+        const dyp = r.y + r.h / 2;
         const mid = (sxp + dxp) / 2;
+        ctx.moveTo(sxp, syp);
         ctx.bezierCurveTo(mid, syp, mid, dyp, dxp, dyp);
       }
       ctx.stroke();
     }
 
-    // The sample: a solid block that splits into tokens as it lands.
+    // The sample: a block that splits into tokens as it lands. Light fills
+    // with crisp edges, in the register of the rasters.
     const split = clamp01((t - 0.75) / 0.25);
-    const g = 2 * split;
+    const gap = 2 * split;
     const n = smp.length;
-    const cellW = (r.w + g) / n - g;
-    ctx.fillStyle = rgba(col, lerp(0.55, 0.86, tt) * lit);
+    const cellW = (r.w + gap) / n - gap;
+    const fillA = lerp(0.5, 0.34, tt) * lit;
+    const edgeA = lerp(0.6, 0.95, tt) * lit;
+    ctx.lineWidth = 1;
     if (split <= 0.001) {
+      ctx.fillStyle = rgba(col, fillA);
       ctx.fillRect(r.x, r.y, Math.max(1.5, r.w), r.h);
+      ctx.strokeStyle = rgba(col, edgeA);
+      ctx.strokeRect(r.x + 0.5, r.y + 0.5, Math.max(1, r.w - 1), r.h - 1);
     } else {
+      const yy = snap(c, r.y);
       for (let j = 0; j < n; j++) {
-        ctx.fillRect(
-          snap(c, r.x + j * (cellW + g)),
-          r.y,
-          Math.max(1, cellW),
-          r.h,
-        );
+        const x = snap(c, r.x + j * (cellW + gap));
+        const wv = Math.max(1, Math.round(cellW));
+        ctx.fillStyle = rgba(col, fillA);
+        ctx.fillRect(x, yy, wv, Math.round(r.h));
+        ctx.strokeStyle = rgba(col, edgeA * split);
+        ctx.strokeRect(x + 0.5, yy + 0.5, wv - 1, Math.round(r.h) - 1);
       }
     }
 
@@ -1476,9 +1557,8 @@ function drawBatch(
 
   // chain: the same tokens as one sequence, with a batch index.
   const total = world.batch.reduce((k, b) => k + b.length, 0);
-  const chainHead = y0 + rowsH + (compact ? 22 : 52);
-  const chainY = chainHead + (compact ? 7 : 12);
-  const chainH = compact ? 7 : 18;
+  const chainHead = y0 + rowsH + g.chainGap;
+  const chainY = chainHead + g.chainHead;
   if (P.pad > 0.01) {
     const a = clamp01((P.pad - 0.25) / 0.75);
     text(c, "chain", x0, chainHead, rgba(RGB_.ink, a * 0.95), { weight: 500 });
@@ -1494,21 +1574,27 @@ function drawBatch(
     let k = 0;
     world.batch.forEach((smp, i) => {
       const col = kindRGB(smp.kind);
-      const xs = x0 + k * tw;
-      ctx.fillStyle = rgba(col, 0.86 * a);
-      for (let j = 0; j < smp.length; j++) {
-        const x = snap(c, x0 + (k + j) * tw);
-        ctx.fillRect(
-          x,
-          chainY,
-          Math.max(1 / c.dpr, tw - (tw > 3 ? 1 : 0)),
-          chainH,
-        );
+      const xs = snap(c, x0 + k * tw);
+      const xe = snap(c, x0 + (k + smp.length) * tw);
+      // One segment per sample: light fill, crisp edge, token ticks inside.
+      ctx.fillStyle = rgba(col, 0.34 * a);
+      ctx.fillRect(xs, chainY, xe - xs - 1, g.chainH);
+      ctx.strokeStyle = rgba(col, 0.9 * a);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xs + 0.5, chainY + 0.5, xe - xs - 2, g.chainH - 1);
+      if (tw >= 3) {
+        ctx.fillStyle = rgba(col, 0.5 * a);
+        for (let j = 1; j < smp.length; j++) {
+          ctx.fillRect(
+            snap(c, x0 + (k + j) * tw),
+            chainY + 2,
+            1 / c.dpr,
+            g.chainH - 4,
+          );
+        }
       }
       if (!compact) {
-        ctx.fillStyle = rgba(RGB_.ink3, a);
-        ctx.fillRect(snap(c, xs), chainY + chainH + 3, 1, 4);
-        text(c, `${i}`, xs + 3, chainY + chainH + 13, rgba(RGB_.ink3, a), {
+        text(c, `${i}`, xs + 1, chainY + g.chainH + 13, rgba(RGB_.ink3, a), {
           size: m.fs - 1.5,
         });
       }
@@ -1516,17 +1602,16 @@ function drawBatch(
     });
   }
 
-  // The model, anchored at the bottom (aligned with the wall's bottom edge).
+  // The model, a short arrow below the chain.
   if (P.model > 0.01) {
     const a = P.model;
     const label = "model(**batch)";
     const size = compact ? 11 : 14;
-    const bh = compact ? 24 : 36;
+    const bh = g.box;
     const bw = textWidth(c, label, size, 500) + (compact ? 20 : 34);
     const ax = snap(c, x0 + gridW / 2) + 0.5;
-    const boxBottom = compact ? m.H - 8 : wallBottom + 2;
-    const by = boxBottom - bh;
-    const ay0 = chainY + chainH + (compact ? 6 : 24);
+    const ay0 = chainY + g.chainH + 16;
+    const by = ay0 + g.arrow;
     const ay1 = lerp(ay0, by - 4, a);
     if (ay1 - ay0 > 6) arrowDown(c, ax, ay0, ay1, clamp01(a * 2));
     const ba = clamp01((a - 0.5) / 0.5);
