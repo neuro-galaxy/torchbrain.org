@@ -37,22 +37,20 @@ function Hero() {
         <h1 className="mt-6 max-w-[1040px] text-[42px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:mt-8 sm:text-[64px] lg:text-[80px] lg:leading-[0.98] short:mt-5 short:text-[64px]">
           Train deep learning models on neural recordings.
         </h1>
-        <div className="mt-7 grid gap-x-12 gap-y-7 sm:mt-9 short:mt-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <p className="max-w-[600px] text-[17px] leading-[1.58] text-[#2b2f36] sm:text-[19px]">
-            TorchBrain is an open-source PyTorch library for training models on
-            brain recordings. It keeps every signal of a recording on one
-            timeline, reads from disk only what each training sample needs, and
-            feeds a standard PyTorch <C>DataLoader</C>.
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <CopyCommand command="pip install torch torch_brain" />
-            <a href={LINKS.docs} className="btn btn-primary">
-              Docs
-            </a>
-            <a href={LINKS.github} className="btn">
-              GitHub
-            </a>
-          </div>
+        <p className="mt-7 max-w-[640px] text-[17px] leading-[1.58] text-[#2b2f36] sm:mt-8 sm:text-[19px] short:mt-5 short:max-w-[740px] short:text-[17px]">
+          TorchBrain is an open-source PyTorch library for training models on
+          brain recordings. It keeps every signal of a recording on one
+          timeline, reads from disk only what each training sample needs, and
+          feeds a standard PyTorch <C>DataLoader</C>.
+        </p>
+        <div className="mt-7 flex flex-wrap items-center gap-2.5 short:mt-5">
+          <CopyCommand command="pip install torch torch_brain" />
+          <a href={LINKS.docs} className="btn btn-primary">
+            Docs
+          </a>
+          <a href={LINKS.github} className="btn">
+            GitHub
+          </a>
         </div>
       </Container>
       <div className="mt-12 sm:mt-14 short:mt-8">
@@ -62,36 +60,36 @@ function Hero() {
   );
 }
 
-const SLICE_PY = `window = data.slice(4.0, 6.0)  # every field, cropped to 4 s to 6 s
-window.spikes.timestamps       # spike times, now from 0 s to 2 s`;
+const SLICE_PY = `window = data.slice(start, end)  # every field, cropped to [start, end)
+window.spikes.timestamps         # spike times, now relative to start`;
 
-/** The data format: the first figure of the page. */
+/** The data format: headline across the page, the figure, then the words. */
 function OneTimeline() {
   return (
     <Section id="data-format">
-      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div>
-          <Eyebrow>Data format</Eyebrow>
-          <Headline>Crop every signal to the same time window.</Headline>
-        </div>
-        <div className="min-w-0 lg:pt-[36px]">
-          <Lead className="max-w-[620px]">
-            <p>
-              A recording is one <C>Data</C> object. Spike times stay spike
-              times, sampled signals keep their own sampling rate, and trials
-              are intervals. Ask for a time window and every signal is cropped
-              to it together.
-            </p>
-          </Lead>
-          <Listing code={SLICE_PY} className="mt-6" />
+      <header>
+        <Eyebrow>Data format</Eyebrow>
+        <Headline>Crop every signal to the same time window.</Headline>
+      </header>
+      <Figure className="slice-fig mt-9 sm:mt-10">
+        <DataFormatFigure />
+      </Figure>
+      <div className="mt-8 grid gap-x-14 gap-y-6 sm:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Lead className="max-w-[520px]">
+          <p>
+            A recording is one <C>Data</C> object. Spike times stay spike times,
+            sampled signals keep their own sampling rate, and trials are
+            intervals. Ask for a time window and every signal is cropped to it
+            together.
+          </p>
+        </Lead>
+        <div className="min-w-0">
+          <Listing code={SLICE_PY} />
           <More href={LINKS.dataGuide} className="mt-4">
             Read the data format guide
           </More>
         </div>
-      </header>
-      <Figure className="slice-fig mt-10 sm:mt-12">
-        <DataFormatFigure />
-      </Figure>
+      </div>
     </Section>
   );
 }

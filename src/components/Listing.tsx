@@ -57,7 +57,7 @@ function Listing({
             {lines.map((tokens, i) => (
               <div
                 key={i}
-                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:normal] sm:pr-5 sm:pl-[18px] sm:indent-0 sm:whitespace-pre ${
+                className={`border-l-2 pr-4 pl-[calc(14px+3ch)] -indent-[3ch] whitespace-pre-wrap [overflow-wrap:normal] sm:pr-6 sm:pl-[18px] sm:indent-0 sm:whitespace-pre ${
                   i === activeLine
                     ? "border-ink bg-[#fbeebf]"
                     : "border-transparent"

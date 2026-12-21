@@ -4,12 +4,10 @@ import { PAPERS } from "../lib/content";
 function Research() {
   return (
     <Section id="research">
-      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div>
-          <Eyebrow>Research</Eyebrow>
-          <Headline>Used in 12 papers and preprints.</Headline>
-        </div>
-        <Lead className="max-w-[600px] lg:pt-[36px]">
+      <header className="max-w-[760px]">
+        <Eyebrow>Research</Eyebrow>
+        <Headline>Used in 12 papers and preprints.</Headline>
+        <Lead className="mt-4">
           <p>
             TorchBrain was developed alongside the POYO family of models and has
             since been used in ten more papers and preprints. Two of them come
@@ -17,19 +15,22 @@ function Research() {
           </p>
         </Lead>
       </header>
-      <ul className="drawn mt-10 grid gap-x-3 gap-y-1.5 p-3 sm:mt-12 sm:p-4 lg:grid-cols-2">
+      {/* A plain list on hairlines, in two columns. */}
+      <ul className="mt-9 grid sm:mt-10 lg:grid-cols-2 lg:gap-x-14">
         {PAPERS.map((p) => (
-          <li key={p.name}>
+          <li key={p.name} className="border-t border-rule">
             <a
               href={p.url}
-              className="group grid h-full gap-x-3 rounded-[5px] border border-ink/80 bg-white/80 px-3 py-[7px] transition-colors hover:bg-white sm:grid-cols-[8.5rem_minmax(0,1fr)]"
+              className="group grid gap-x-4 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]"
             >
-              <span className="font-mono text-[13px] font-bold">{p.name}</span>
+              <span className="font-mono text-[13.5px] font-bold">
+                {p.name}
+              </span>
               <span>
-                <span className="block text-[13.5px] leading-[1.4] text-[#2b2f36] group-hover:text-accent">
+                <span className="block text-[14.5px] leading-[1.4] text-[#2b2f36] underline-offset-[3px] group-hover:text-accent group-hover:underline">
                   {p.title}
                 </span>
-                <span className="block text-[12px] whitespace-nowrap text-mute">
+                <span className="mt-0.5 block text-[12.5px] whitespace-nowrap text-mute">
                   {p.venue}
                 </span>
               </span>

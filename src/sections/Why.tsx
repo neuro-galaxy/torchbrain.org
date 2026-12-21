@@ -21,14 +21,14 @@ function Why() {
   return (
     <section id="why" className="scroll-mt-14 py-12 sm:py-14">
       <Container>
-        <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+        <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
             <Eyebrow>Why TorchBrain</Eyebrow>
             <h2 className="mt-3 text-[32px] leading-[1.06] font-semibold tracking-[-0.03em] text-balance sm:text-[46px] sm:leading-[1.04]">
               Neural data is messy. Training on it shouldn't be.
             </h2>
           </div>
-          <p className="max-w-[600px] text-[17px] leading-[1.65] text-[#2b2f36] sm:text-[19px] lg:pt-[34px]">
+          <p className="max-w-[660px] text-[17px] leading-[1.65] text-[#2b2f36] sm:text-[19px] lg:pt-[34px]">
             One recording mixes very different things:{" "}
             <Mark type="irregular">spikes</Mark> (the moments individual neurons
             fire),{" "}

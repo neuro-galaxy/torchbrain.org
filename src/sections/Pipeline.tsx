@@ -26,28 +26,27 @@ for batch in loader:
 function Pipeline() {
   return (
     <Section id="pytorch">
-      <header className="grid gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div>
+      {/* Words and code in one column, the batch beside them. */}
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+        <div className="min-w-0">
           <Eyebrow>Training</Eyebrow>
           <Headline>From there, it is plain PyTorch.</Headline>
+          <Lead className="mt-4 max-w-[620px]">
+            <p>
+              Samples come in different lengths. <C>collate</C> pads or chains
+              them into a batch, and the batch goes into any <C>nn.Module</C>.
+              The <C>DataLoader</C>, the model and the training loop are the
+              ones you already know.
+            </p>
+          </Lead>
+          <Listing
+            className="mt-8"
+            code={LOADER_PY}
+            file="train.py"
+            caption="Each batch is random one-second windows from 111 motor cortex recordings."
+          />
         </div>
-        <Lead className="max-w-[600px] lg:pt-[36px]">
-          <p>
-            Samples come in different lengths. <C>collate</C> pads or chains
-            them into a batch, and the batch goes into any <C>nn.Module</C>. The{" "}
-            <C>DataLoader</C>, the model and the training loop are the ones you
-            already know.
-          </p>
-        </Lead>
-      </header>
-
-      <div className="mt-10 grid gap-10 sm:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-        <Listing
-          code={LOADER_PY}
-          file="train.py"
-          caption="Each batch is random one-second windows from 111 motor cortex recordings."
-        />
-        <div className="batch-fig">
+        <div className="batch-fig lg:pt-2">
           <BatchFigure />
           <div aria-hidden className="flex flex-col items-center">
             <svg width="12" height="34" viewBox="0 0 12 34" className="block">
@@ -58,9 +57,7 @@ function Pipeline() {
               model(**batch)
             </div>
           </div>
-          <p className="mt-4 text-[13.5px] text-mute">
-            Synthetic spike counts.
-          </p>
+          <p className="mt-4 text-[13.5px] text-mute">Synthetic data.</p>
         </div>
       </div>
     </Section>

@@ -437,7 +437,11 @@ function SamplersFigure() {
   return (
     <div ref={nearRef}>
       <div ref={viewRef}>
-        <div ref={sizeRef} className="w-full">
+        <div
+          ref={sizeRef}
+          className="w-full"
+          style={G ? { height: G.height } : { minHeight: 300 }}
+        >
           {G && rec && (
             <svg
               width={G.width}

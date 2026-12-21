@@ -131,7 +131,7 @@ function computeLayout(W: number, compact = false): Layout {
       y += h + gap;
     }
     const axis = y + 8;
-    const uy = axis + 42;
+    const uy = axis + 30;
     const uh = compact ? 66 : 70;
     const unitsLane = { x: pad, y: uy, w: leftW - 2 * pad, h: uh };
     const unitsLaneR = {
@@ -189,7 +189,7 @@ function computeLayout(W: number, compact = false): Layout {
     y += 18 + h + 6;
   }
   const axisL = y + 8;
-  const uyL = axisL + 42;
+  const uyL = axisL + 30;
   const uh = 72;
   const leftH = uyL + uh + pad + 2;
   const mid = { x: 0, y: leftH, w: W, h: 64 };
@@ -204,7 +204,7 @@ function computeLayout(W: number, compact = false): Layout {
     y += 18 + h + 6;
   }
   const axisR = y + 8;
-  const uyR = axisR + 42;
+  const uyR = axisR + 30;
   const height = uyR + uh + pad + 2;
   const unitsData = (uy: number) => ({
     x: pad + 96,
@@ -902,18 +902,6 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
   const x1 = data0.x + (win.s + win.len) * sx;
   const top = L.lanesL[0].lane.y - 7;
   const bottom = L.axisL + 4;
-  const lx0 = Math.min(x0, (x0 + x1) / 2 - 27);
-  const lx1 = Math.max(x1, (x0 + x1) / 2 + 20);
-  const labels = (
-    <g fontFamily={MONO} fontSize={11.5} fill={INK}>
-      <text x={lx0} y={L.axisL + 32} textAnchor="middle">
-        t_start
-      </text>
-      <text x={lx1} y={L.axisL + 32} textAnchor="middle">
-        t_end
-      </text>
-    </g>
-  );
   if (!L.wide) {
     // On phones, the window is drawn over each lane, leaving the label lines
     // between lanes clear.
@@ -946,7 +934,6 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
             />
           </g>
         ))}
-        {labels}
       </g>
     );
   }
@@ -973,14 +960,6 @@ function WindowOverlay({ L, win }: { L: Layout; win: Win }) {
         pointerEvents="all"
         style={{ cursor: "grab" }}
       />
-      <g fontFamily={MONO} fontSize={11.5} fill={INK}>
-        <text x={lx0} y={L.axisL + 32} textAnchor="middle">
-          t_start
-        </text>
-        <text x={lx1} y={L.axisL + 32} textAnchor="middle">
-          t_end
-        </text>
-      </g>
     </g>
   );
 }

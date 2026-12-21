@@ -15,17 +15,19 @@ sampler = RandomFixedWindowSampler(
     sampling_intervals=dataset.get_sampling_intervals("train"),
     window_length=1.0,
 )
-loader = DataLoader(dataset, sampler=sampler, batch_size=32, collate_fn=collate)`;
+loader = DataLoader(
+    dataset, sampler=sampler, batch_size=32, collate_fn=collate
+)`;
 
 function Nested() {
   return (
     <Section id="multi-dataset">
-      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div>
-          <Eyebrow>Multi-dataset training</Eyebrow>
-          <Headline>Train on many datasets with one DataLoader.</Headline>
-        </div>
-        <Lead className="max-w-[480px] lg:pt-[36px]">
+      <header>
+        <Eyebrow>Multi-dataset training</Eyebrow>
+        <Headline size="lg" className="max-w-[1100px]">
+          Train on many datasets with one DataLoader.
+        </Headline>
+        <Lead className="mt-5 max-w-[640px]">
           <p>
             <C>NestedDataset</C> puts several datasets behind one. The same
             sampler then draws windows from every recording, so one batch can

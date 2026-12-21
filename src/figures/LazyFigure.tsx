@@ -2,7 +2,7 @@
 // turn. Opening and slicing read nothing; each field access reads that field,
 // inside the window only.
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BOX,
   GHOST,
@@ -224,7 +224,8 @@ function geometry(W: number): Geometry {
   };
 }
 
-function LazyFigure() {
+/** `intro` (the section's words) sits above the four lines, beside the file. */
+function LazyFigure({ intro }: { intro?: ReactNode }) {
   const [nearRef, near] = useInView<HTMLDivElement>({
     once: true,
     rootMargin: "800px",
@@ -306,10 +307,11 @@ function LazyFigure() {
   return (
     <div
       ref={nearRef}
-      className="grid gap-6 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-10"
+      className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12"
     >
-      {/* the four lines, run in turn */}
-      <div ref={viewRef} className="flex flex-col justify-center">
+      {/* the section's words, then the four lines, run in turn */}
+      <div ref={viewRef} className="flex flex-col justify-between gap-8">
+        {intro}
         <ol className="drawn flex flex-col gap-1 p-2.5 font-mono text-[12.5px] leading-[1.6]">
           {LAZY_LINES.map((line, i) => {
             const ran = step >= i && !fading;
@@ -333,7 +335,11 @@ function LazyFigure() {
       </div>
 
       {/* the file on disk */}
-      <div ref={sizeRef} className="min-w-0">
+      <div
+        ref={sizeRef}
+        className="min-w-0"
+        style={G ? { height: G.height } : { minHeight: 360 }}
+      >
         {G && rec && (
           <svg
             width={G.width}

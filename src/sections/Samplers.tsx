@@ -9,10 +9,15 @@ import {
 import SamplersFigure from "../figures/SamplersFigure";
 import { LINKS } from "../lib/content";
 
+/** Figure first; the headline and words beneath it. */
 function Samplers() {
   return (
     <Section id="samplers">
-      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <Figure caption="One synthetic 60-second recording; the session id is real.">
+        <SamplersFigure />
+      </Figure>
+
+      <div className="mt-10 grid gap-x-14 gap-y-5 sm:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <Eyebrow>Samplers</Eyebrow>
           <Headline>Pick training windows on the fly.</Headline>
@@ -30,14 +35,7 @@ function Samplers() {
             Read the sampling guide
           </More>
         </div>
-      </header>
-
-      <Figure
-        className="mt-9 sm:mt-10"
-        caption="One synthetic 60-second recording; the session id is real."
-      >
-        <SamplersFigure />
-      </Figure>
+      </div>
     </Section>
   );
 }

@@ -778,6 +778,73 @@ export interface FrameOptions {
   readouts?: boolean;
 }
 
+/**
+ * Phones: crops fly down across the lanes, so the labels they pass are drawn
+ * again on top, each on a plate of its own background.
+ */
+function phoneLabelsOnTop(
+  ctx: CanvasRenderingContext2D,
+  g: Geo,
+  count: string,
+) {
+  for (const lane of g.lanes) {
+    const t = typeOf(lane.group.kind);
+    const lx = lane.box.x + 10;
+    ctx.font = `700 10.5px ${MONO}`;
+    const iw = ctx.measureText(lane.group.id).width;
+    ctx.fillStyle = t.fill;
+    ctx.fillRect(lx - 3, lane.box.y + 3, iw + 6, 30);
+    text(ctx, lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK);
+    const mw = text(
+      ctx,
+      lane.group.modality,
+      lx,
+      lane.box.y + 29,
+      `400 10.5px ${MONO}`,
+      t.ink,
+    );
+    if (lane.group.count)
+      text(
+        ctx,
+        lane.group.count,
+        lx + mw + 8,
+        lane.box.y + 29,
+        `400 11px ${SANS}`,
+        MUTE,
+      );
+  }
+  // the batch's title row
+  ctx.fillStyle = TYPES.interval.fill;
+  ctx.fillRect(
+    g.batch.x + 3,
+    g.batch.y + 3,
+    g.batch.w - 6,
+    g.gridY - g.batch.y - 6,
+  );
+  const bx = g.batch.x + 12;
+  const bw = text(ctx, "batch", bx, g.batch.y + 27, `700 15px ${MONO}`, INK);
+  text(
+    ctx,
+    "one batch, many datasets",
+    bx + bw + 10,
+    g.batch.y + 27,
+    `400 12.5px ${SANS}`,
+    MUTE,
+  );
+  text(
+    ctx,
+    count,
+    g.batch.x + g.batch.w - 12,
+    g.batch.y + 27,
+    `500 12px ${MONO}`,
+    INK,
+    "right",
+  );
+  // the readout's lines
+  ctx.fillStyle = BOX_FILL;
+  ctx.fillRect(g.wall.x + 4, g.readoutY - 28, g.wall.w - 8, 50);
+}
+
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   g: Geo,
@@ -892,10 +959,10 @@ export function drawFrame(
     sim.sentAt !== null && t - sim.sentAt < SEND_S * 0.6
       ? BATCH
       : sim.cells.filter((c) => c && c.batch === sim.batch).length;
-  ctx.font = `400 12px ${MONO}`;
+  const count = `${String(landed).padStart(2, "\u2007")} / ${BATCH}`;
   text(
     ctx,
-    `${String(landed).padStart(2, "\u2007")} / ${BATCH}`,
+    count,
     g.batch.x + g.batch.w - (g.phone ? 12 : 15),
     g.batch.y + 27,
     `500 12px ${MONO}`,
@@ -963,6 +1030,8 @@ export function drawFrame(
     }
   }
 
+  if (g.phone && flights) phoneLabelsOnTop(ctx, g, count);
+
   // The nested id of the newest window.
   if (readouts) {
     const s = newest(sim);
@@ -979,7 +1048,8 @@ export function drawFrame(
       const cls = GROUPS[band.group].cls;
       if (band.group !== 0) {
         // Only Perich's session ids are known here: show the dataset name.
-        text(ctx, `"${cls}"`, x + lw, g.readoutY, `500 ${font}`, INK);
+        const fw = text(ctx, "from ", x + lw, g.readoutY, `400 ${font}`, MUTE);
+        text(ctx, cls, x + lw + fw, g.readoutY, `500 ${font}`, INK);
       } else {
         const dw = text(
           ctx,
