@@ -1,35 +1,163 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-rule, currentcolor);
   }
 }
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+/* A laptop screen with room to breathe (1440x900 and up). The base md: styles
+   are sized for a 1280x720 laptop. */
+@custom-variant tall (@media (min-width: 768px) and (min-height: 820px));
 
-  --w-wide: 1500px;
+/* A short laptop window (under 700 px tall): slides tighten up. */
+@custom-variant short (@media (min-width: 768px) and (max-height: 700px));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Ink and paper. Keep in sync with src/lib/colors.ts. */
+  --color-ink: #111318;
+  --color-body: #2b2f36;
+  --color-mute: #5d6470;
+  --color-faint: #8b919b;
+  --color-rule: #e2e4e8;
+  --color-wash: #f6f7f8;
+  --color-line: #cfd3d9;
+  --color-box: #f8f8f8; /* the figures' outer boxes */
+
+  /* The paper figures' data types: pale lane fill and darker label hue. */
+  --color-irregular: #fdf3d3;
+  --color-irregular-ink: #a07400;
+  --color-regular: #dde9f6;
+  --color-regular-ink: #2c64a0;
+  --color-interval: #fbe0e1;
+  --color-interval-ink: #c23a32;
+  --color-arraydict: #e5f3d9;
+  --color-arraydict-ink: #3b7f27;
+
+  /* The logo's flame, and a deeper tone of it for text links and the one
+     primary action (4.9:1 on white). */
+  --color-flame: #e4552b;
+  --color-accent: #c4431c;
+  --color-accent-deep: #a63815;
+
+  /* A highlighted line of code. */
+  --color-mark: #fbeebf;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: #0e0e0e;
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
-  color: #fff;
+pre,
+code,
+.font-mono {
+  font-variant-ligatures: none;
+}
+
+::selection {
+  background: #fbe7a8;
+}
+
+/* Animations ---------------------------------------------------------------- */
+
+@keyframes nudge-down {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-nudge-down {
+  animation: nudge-down 2.2s ease-in-out infinite;
+}
+
+.animate-caret {
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out backwards;
+}
+
+.animate-slide-in {
+  animation: slide-in 0.3s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A sampler's newest window grows out of its track. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.grow-y {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grow-y 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
 }
