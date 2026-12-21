@@ -1,87 +1,96 @@
 import CopyCommand from "../components/CopyCommand";
-import { ArrowIcon } from "../components/Icons";
+import Listing from "../components/Listing";
 import Nav from "../components/Nav";
-import { C, Container, Figure } from "../components/Prose";
-import { LINKS, PAPER_URL } from "../lib/content";
+import {
+  C,
+  Container,
+  Eyebrow,
+  Figure,
+  Headline,
+  Lead,
+  More,
+  Section,
+} from "../components/Prose";
 import DataFormatFigure from "../figures/DataFormatFigure";
-import Lazy from "../sections/Lazy";
+import HeroStrip from "../figures/HeroStrip";
+import { LINKS } from "../lib/content";
 import Datasets from "../sections/Datasets";
-import { Footer, GetStarted } from "../sections/GetStarted";
+import { Footer, Join } from "../sections/GetStarted";
+import Lazy from "../sections/Lazy";
 import Nested from "../sections/Nested";
-import Research from "../sections/Research";
 import Pipeline from "../sections/Pipeline";
+import Research from "../sections/Research";
 import Samplers from "../sections/Samplers";
 import Why from "../sections/Why";
 
 function Hero() {
   return (
-    <div className="pt-9 pb-14 sm:pt-9 sm:pb-16 short:pt-6">
+    <div className="flex min-h-[calc(100svh-57px)] flex-col justify-between pt-12 pb-10 sm:pt-20 sm:pb-14 short:pt-9 short:pb-8">
       <Container>
-        {PAPER_URL && (
-          <a
-            href={PAPER_URL}
-            className="group mb-3 inline-flex max-w-full items-baseline gap-2 text-[14px] text-mute transition-colors hover:text-ink"
-          >
-            <span className="font-medium text-ink">Paper</span>
-            <span className="truncate">
-              TorchBrain: Deep learning on heterogeneous neural datasets with
-              PyTorch
-            </span>
-            <ArrowIcon className="size-3.5 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
-          </a>
-        )}
-        <h1 className="max-w-[820px] text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[46px] sm:leading-[1.08] short:max-w-[760px] short:text-[40px]">
-          Deep learning on heterogeneous neural datasets, with PyTorch.
+        <img
+          src="/images/torchbrain.svg"
+          alt=""
+          width={64}
+          height={64}
+          className="size-12 sm:size-16 short:size-12"
+        />
+        <h1 className="mt-6 max-w-[1040px] text-[42px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:mt-8 sm:text-[64px] lg:text-[80px] lg:leading-[0.98] short:mt-5 short:text-[64px]">
+          Train deep learning models on neural recordings.
         </h1>
-        <p className="mt-5 max-w-[700px] text-[16px] leading-[1.6] text-[#2b2f36] sm:text-[17px] short:mt-4">
-          TorchBrain is an open-source Python library that provides the missing
-          data-handling layer for deep learning on neural data. Recordings are
-          indexed by time and read lazily, and everything after the data loader
-          is standard PyTorch.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 short:mt-5">
-          <CopyCommand command="pip install torch torch_brain" />
-          <a
-            href={LINKS.docs}
-            className="inline-flex h-11 items-center rounded-md bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-deep"
-          >
-            Docs
-          </a>
-          {PAPER_URL && (
-            <a
-              href={PAPER_URL}
-              className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"
-            >
-              Paper
+        <div className="mt-7 grid gap-x-12 gap-y-7 sm:mt-9 short:mt-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <p className="max-w-[600px] text-[17px] leading-[1.58] text-[#2b2f36] sm:text-[19px]">
+            TorchBrain is an open-source PyTorch library for training models on
+            brain recordings. It keeps every signal of a recording on one
+            timeline, reads from disk only what each training sample needs, and
+            feeds a standard PyTorch <C>DataLoader</C>.
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CopyCommand command="pip install torch torch_brain" />
+            <a href={LINKS.docs} className="btn btn-primary">
+              Docs
             </a>
-          )}
-          <a
-            href={LINKS.github}
-            className="inline-flex h-11 items-center rounded-md border border-[#cfd3d9] px-4 text-[14px] font-medium transition-colors hover:bg-wash"
-          >
-            GitHub
-          </a>
+            <a href={LINKS.github} className="btn">
+              GitHub
+            </a>
+          </div>
         </div>
-
-        <Figure
-          n={1}
-          className="mt-8 sm:mt-9 short:mt-6"
-          wide
-          caption={
-            <>
-              The TorchBrain data format. Left: a recording stored as a{" "}
-              <C>Data</C> object of typed, time-aware fields. Right: one call to{" "}
-              <C>data.slice(t_start, t_end)</C> crops every field to the dashed
-              window, whatever its sampling rate. The window moves on its own
-              (or drag it); the sliced view is recomputed from the synthetic
-              recording on every frame.
-            </>
-          }
-        >
-          <DataFormatFigure />
-        </Figure>
       </Container>
+      <div className="mt-12 sm:mt-14 short:mt-8">
+        <HeroStrip />
+      </div>
     </div>
+  );
+}
+
+const SLICE_PY = `window = data.slice(4.0, 6.0)  # every field, cropped to 4 s to 6 s
+window.spikes.timestamps       # spike times, now from 0 s to 2 s`;
+
+/** The data format: the first figure of the page. */
+function OneTimeline() {
+  return (
+    <Section id="data-format">
+      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+        <div>
+          <Eyebrow>Data format</Eyebrow>
+          <Headline>Crop every signal to the same time window.</Headline>
+        </div>
+        <Lead className="max-w-[560px] lg:pt-[36px]">
+          <p>
+            A recording is one <C>Data</C> object. Spike times stay spike times,
+            sampled signals keep their own sampling rate, and trials are
+            intervals. Ask for a time window and every signal is cropped to it
+            together.
+          </p>
+        </Lead>
+      </header>
+      <Figure className="mt-10 sm:mt-12">
+        <DataFormatFigure />
+      </Figure>
+      <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-10">
+        <Listing code={SLICE_PY} className="lg:max-w-[700px] lg:flex-1" />
+        <More href={LINKS.dataGuide}>Read the data format guide</More>
+      </div>
+    </Section>
   );
 }
 
@@ -91,14 +100,15 @@ function Landing() {
       <Nav />
       <main>
         <Hero />
+        <OneTimeline />
         <Why />
         <Lazy />
         <Samplers />
-        <Pipeline />
         <Nested />
+        <Pipeline />
         <Datasets />
         <Research />
-        <GetStarted />
+        <Join />
       </main>
       <Footer />
     </div>

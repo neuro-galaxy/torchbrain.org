@@ -1,11 +1,13 @@
 import Listing from "../components/Listing";
 import {
   C,
-  CaptionLabel,
+  Eyebrow,
   Figure,
+  Headline,
+  Lead,
   Section,
-  SectionHead,
 } from "../components/Prose";
+import BatchFigure from "../figures/BatchFigure";
 import PipelineFigure from "../figures/PipelineFigure";
 
 // The paper's listing (snippets/loader.py).
@@ -27,58 +29,39 @@ loader = DataLoader(dataset, sampler=sampler, batch_size=32, collate_fn=collate)
 
 # From here on, it's just PyTorch
 for batch in loader:
-    output = model(**batch)
-    ...`;
+    output = model(**batch)`;
 
 function Pipeline() {
   return (
-    <Section id="loading">
-      <SectionHead
-        layout="wide"
-        label="From recordings to batches"
-        title="Everything after the data loader is standard PyTorch."
-      >
-        <p>
-          The <C>Dataset</C> lazily loads and transforms each window, and{" "}
-          <C>collate</C> pads or chains the variable-length results, all inside
-          a plain <C>torch.utils.data.DataLoader</C>.
-        </p>
-      </SectionHead>
+    <Section id="pytorch">
+      <header className="grid gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+          <Eyebrow>Training</Eyebrow>
+          <Headline>From there, it is plain PyTorch.</Headline>
+        </div>
+        <Lead className="max-w-[600px] lg:pt-[36px]">
+          <p>
+            Samples come in different lengths. <C>collate</C> pads or chains
+            them into a batch, and the batch goes into any <C>nn.Module</C>. The{" "}
+            <C>DataLoader</C>, the model and the training loop are the ones you
+            already know.
+          </p>
+        </Lead>
+      </header>
 
-      <Figure
-        n={4}
-        className="mt-12 sm:mt-14"
-        caption={
-          <>
-            Data loading in TorchBrain. A sampler emits <C>DatasetIndex</C>{" "}
-            objects, the <C>Dataset</C> lazily loads and transforms each time
-            slice, and <C>collate</C> batches the results. The result plugs
-            directly into a standard PyTorch <C>DataLoader</C>.
-          </>
-        }
-      >
+      <Figure className="pipeline-fig mt-9 sm:mt-10">
         <PipelineFigure />
       </Figure>
 
-      <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,700px)_minmax(0,1fr)] lg:gap-14">
+      <div className="mt-12 grid gap-10 sm:mt-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
         <Listing
           code={LOADER_PY}
-          file="loader.py"
-          caption={
-            <>
-              <CaptionLabel>Listing 2.</CaptionLabel> Example data loading
-              pipeline. Each batch is composed of random one-second windows from
-              111 motor cortex recordings.
-            </>
-          }
+          file="train.py"
+          caption="Each batch is random one-second windows from 111 motor cortex recordings."
         />
-        <div className="max-w-[420px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:pt-12">
-          <p>
-            <C>transform</C> is yours: it turns the lazy slice into model
-            inputs. For two-second windows, change <C>window_length</C>; the
-            data on disk stays as it is.
-          </p>
-        </div>
+        <Figure caption="Synthetic spike counts." className="batch-fig">
+          <BatchFigure />
+        </Figure>
       </div>
     </Section>
   );

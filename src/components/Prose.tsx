@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ArrowIcon } from "./Icons";
 
 /** Inline code in running text. */
 export function C({ children }: { children: ReactNode }) {
@@ -14,9 +15,25 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-/** "Figure N." / "Listing N." label at the start of a caption. */
-export function CaptionLabel({ children }: { children: ReactNode }) {
-  return <span className="font-semibold text-ink">{children}</span>;
+/** A "Read the ... guide" link that closes a section's text. */
+export function More({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      className={`group inline-flex items-center gap-1.5 text-[15px] font-medium text-accent ${className}`}
+    >
+      {children}
+      <ArrowIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+    </a>
+  );
 }
 
 /** The page's content column. */
@@ -28,64 +45,58 @@ export function Container({
   className?: string;
 }) {
   return (
-    <div className={`mx-auto w-full max-w-[1200px] px-5 sm:px-8 ${className}`}>
+    <div className={`mx-auto w-full max-w-[1200px] px-4 sm:px-8 ${className}`}>
       {children}
     </div>
   );
 }
 
-/**
- * A document section's head: small label, one-sentence headline, short lead.
- * `stack` puts the lead under the headline; `split` sets the lead beside it;
- * `wide` lets the headline run across the page.
- */
-export function SectionHead({
-  label,
-  title,
+/** The small, serious label above a headline. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-[15px] font-medium text-mute">{children}</p>;
+}
+
+/** A section headline: one plain sentence, set large. */
+export function Headline({
   children,
-  layout = "stack",
+  size = "md",
+  className = "",
 }: {
-  label: string;
-  title: ReactNode;
-  children?: ReactNode;
-  layout?: "stack" | "split" | "wide";
+  children: ReactNode;
+  size?: "md" | "lg";
+  className?: string;
 }) {
-  const lead = children && (
-    <div className="space-y-4 text-[16px] leading-[1.65] text-[#2b2f36] sm:text-[17px]">
-      {children}
-    </div>
-  );
-  if (layout === "split") {
-    return (
-      <header className="grid gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div>
-          <p className="text-[14px] font-medium text-mute">{label}</p>
-          <h2 className="mt-2 text-[26px] leading-[1.2] font-semibold tracking-[-0.018em] text-balance sm:text-[32px]">
-            {title}
-          </h2>
-        </div>
-        {lead && <div className="max-w-[640px] lg:pt-[29px]">{lead}</div>}
-      </header>
-    );
-  }
   return (
-    <header className={layout === "wide" ? "" : "max-w-[680px]"}>
-      <p className="text-[14px] font-medium text-mute">{label}</p>
-      <h2
-        className={`mt-2 font-semibold tracking-[-0.018em] text-balance ${
-          layout === "wide"
-            ? "max-w-[980px] text-[28px] leading-[1.15] sm:text-[40px]"
-            : "text-[26px] leading-[1.2] sm:text-[32px]"
-        }`}
-      >
-        {title}
-      </h2>
-      {lead && <div className="mt-4 max-w-[680px]">{lead}</div>}
-    </header>
+    <h2
+      className={`mt-3 font-semibold text-balance ${
+        size === "lg"
+          ? "text-[34px] leading-[1.05] tracking-[-0.03em] sm:text-[56px] sm:leading-[1.02]"
+          : "text-[32px] leading-[1.08] tracking-[-0.028em] sm:text-[46px] sm:leading-[1.04]"
+      } ${className}`}
+    >
+      {children}
+    </h2>
   );
 }
 
-/** A section of the document, separated from the previous by a hairline. */
+/** Body copy under a headline: short, and set large. */
+export function Lead({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`space-y-3 text-[17px] leading-[1.6] text-[#2b2f36] sm:text-[19px] sm:leading-[1.58] ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A screen of the page. Sections are separated by space, not rules. */
 export function Section({
   id,
   children,
@@ -96,37 +107,30 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={`scroll-mt-20 border-t border-rule py-14 sm:py-16 ${className}`}
-    >
+    <section id={id} className={`scroll-mt-14 py-14 sm:py-20 ${className}`}>
       <Container>{children}</Container>
     </section>
   );
 }
 
-/** A numbered figure with a caption. */
+/** A figure, with an optional one-line plain caption. */
 export function Figure({
-  n,
   caption,
   children,
   className = "",
-  wide = false,
 }: {
-  n: number;
-  wide?: boolean;
-  caption: ReactNode;
+  caption?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <figure id={`figure-${n}`} className={`scroll-mt-24 ${className}`}>
+    <figure className={className}>
       {children}
-      <figcaption
-        className={`mt-4 text-[14px] leading-[1.55] text-mute ${wide ? "" : "max-w-[96ch]"}`}
-      >
-        <CaptionLabel>Figure {n}.</CaptionLabel> {caption}
-      </figcaption>
+      {caption && (
+        <figcaption className="mt-3 max-w-[96ch] text-[13.5px] leading-[1.55] text-mute">
+          {caption}
+        </figcaption>
+      )}
     </figure>
   );
 }

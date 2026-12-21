@@ -1,87 +1,52 @@
 import Listing from "../components/Listing";
-import {
-  C,
-  CaptionLabel,
-  Figure,
-  Section,
-  SectionHead,
-} from "../components/Prose";
-import NestedFigure from "../figures/NestedFigure";
+import { C, Eyebrow, Headline, Lead, Section } from "../components/Prose";
+import WallFigure from "../figures/WallFigure";
 
-const NESTED_PY = `from torch_brain.datasets import (
-    AllenVisualCodingOphys2016,
-    KempSleepEDF2013,
-    NestedDataset,
-    PerichMillerPopulation2018,
-    VollanMoserAlternating2025,
-)
-from torch_brain.samplers import RandomFixedWindowSampler
-
-dataset = NestedDataset(
-    {
-        "perich": PerichMillerPopulation2018(root),
-        "vollan": VollanMoserAlternating2025(root),
-        "allen": AllenVisualCodingOphys2016(root),
-        "kemp": KempSleepEDF2013(root),
-    },
-    transform=transform,
-)
+// Checked against torch_brain's main: a list of datasets is named by class
+// name; KochiVisualNamingDS006914 needs a split type.
+const NESTED_PY = `dataset = NestedDataset([
+    PerichMillerPopulation2018(root),
+    ChurchlandShenoyNeural2012(root),
+    OdohertySabesNonhuman2017(root),
+    AllenVisualCodingOphys2016(root),
+    KochiVisualNamingDS006914(root, split_type="intrasession"),
+], transform=transform)
 sampler = RandomFixedWindowSampler(
     sampling_intervals=dataset.get_sampling_intervals("train"),
     window_length=1.0,
-)`;
+)
+loader = DataLoader(dataset, sampler=sampler, batch_size=32, collate_fn=collate)`;
 
 function Nested() {
   return (
     <Section id="multi-dataset">
-      <SectionHead
-        layout="split"
-        label="Many datasets, one loader"
-        title="Train one model on recordings from many labs and modalities."
-      >
-        <p>
-          <C>NestedDataset</C> wraps several datasets into one; recording ids
-          become <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>, so one
-          sampler and one <C>DataLoader</C> draw from all of them.
-        </p>
-      </SectionHead>
+      <header className="max-w-[860px]">
+        <Eyebrow>Multi-dataset training</Eyebrow>
+        <Headline size="lg">
+          Train on many datasets with one DataLoader.
+        </Headline>
+      </header>
 
-      <Figure
-        n={5}
-        className="mt-12 sm:mt-14"
-        caption={
-          <>
-            One sampler over a <C>NestedDataset</C> of four public datasets:
-            five recordings of each are drawn, with their real ids and the
-            dataset sizes given in the library's docs. The sampler draws
-            equal-length windows across all of them, and each one joins the same
-            batch under its nested id. The ids and dataset sizes are real; the
-            signals drawn inside the recordings are synthetic, and recording
-            lengths and window widths are not to scale.
-          </>
-        }
-      >
-        <NestedFigure />
-      </Figure>
+      <div id="wall" className="mt-9 sm:mt-11">
+        <WallFigure />
+      </div>
 
-      <div className="mt-14 grid gap-8 sm:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-14">
-        <div className="order-2 max-w-[420px] space-y-4 text-[15.5px] leading-[1.65] text-[#2b2f36] lg:order-1 lg:pt-12">
-          <p>
-            The transform sees each slice with its own fields, so spikes,
-            fluorescence and EEG can each become the tokens the model expects.
+      <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <div>
+          <Lead className="max-w-[460px]">
+            <p>
+              <C>NestedDataset</C> puts several datasets behind one. The same
+              sampler then draws windows from every recording, so one batch can
+              mix sessions, subjects, labs and recording types.
+            </p>
+          </Lead>
+          <p className="mt-4 max-w-[460px] text-[13.5px] leading-[1.55] text-mute">
+            Recording ids become{" "}
+            <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>. The dataset ids
+            and sizes are real; the signals drawn are synthetic.
           </p>
         </div>
-        <Listing
-          className="order-1 lg:order-2"
-          code={NESTED_PY}
-          file="nested.py"
-          caption={
-            <>
-              <CaptionLabel>Listing 3.</CaptionLabel> Spiking, calcium imaging
-              and EEG recordings behind one <C>Dataset</C> and one sampler.
-            </>
-          }
-        />
+        <Listing code={NESTED_PY} file="train.py" />
       </div>
     </Section>
   );

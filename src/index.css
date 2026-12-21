@@ -23,6 +23,7 @@
   --color-faint: #8b919b;
   --color-rule: #e2e4e8;
   --color-wash: #f6f7f8;
+  --color-box: #f8f8f8; /* the figures' outer box */
 
   /* The paper figures' data types: pale lane fill and darker label hue. */
   --color-irregular: #fdf3d3;
@@ -118,6 +119,36 @@ code,
   transform-box: fill-box;
   transform-origin: center;
   animation: grow-y 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Page chrome drawn like the figures: firm dark strokes, rounded corners,
+   flat fills. */
+.btn {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-ink);
+  background: #fff;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 150ms;
+}
+.btn:hover {
+  background: var(--color-box);
+}
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--color-accent-deep);
+}
+.drawn {
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  background: var(--color-box);
 }
 
 /* Links in lists and tables: quiet until hovered. */
