@@ -10,6 +10,7 @@ import Intro from "../sections/Intro";
 import JoinUs from "../sections/JoinUs";
 import LazyDemo from "../sections/LazyDemo";
 import PipelineDemo from "../sections/PipelineDemo";
+import PlainPyTorch from "../sections/PlainPyTorch";
 import Research from "../sections/Research";
 import SamplerDemo from "../sections/SamplerDemo";
 import SliceDemo from "../sections/SliceDemo";
@@ -27,6 +28,7 @@ function Landing() {
         <LazyDemo />
         <SamplerDemo />
         <PipelineDemo />
+        <PlainPyTorch />
         <Brainsets />
         <Research />
         <JoinUs />

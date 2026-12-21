@@ -159,8 +159,10 @@ function wideGeo(W: number, H: number): Geo {
   const laneGap = 7;
   const n = GROUPS.length;
   const laneH = (H - lanesTop - readoutH - (n - 1) * laneGap) / n;
-  const inner = laneH - 14;
-  const nb = Math.max(2, Math.min(4, Math.floor(inner / 19)));
+  // Tighter lane padding and a smaller pitch on short screens, so a laptop
+  // still shows three recordings per dataset.
+  const inner = laneH - 10;
+  const nb = Math.max(2, Math.min(4, Math.floor(inner / 17)));
   const pitch = inner / nb;
   const bandH = Math.max(12, Math.min(19, Math.round(pitch - 4)));
   const labelCol = 232;
@@ -179,7 +181,7 @@ function wideGeo(W: number, H: number): Geo {
     nb,
     (l) => l.x + labelCol,
     (l) => l.w - labelCol - 14,
-    (l) => l.y + 7 + (pitch - bandH) / 2,
+    (l) => l.y + 5 + (pitch - bandH) / 2,
     pitch,
     bandH,
   );

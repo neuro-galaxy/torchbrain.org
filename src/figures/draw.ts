@@ -105,3 +105,13 @@ export function overlapping(
 ): Interval[] {
   return intervals.filter((iv) => iv.end > t0 && iv.start < t1);
 }
+
+/** Ease in and out (cubic). */
+export function ease(u: number): number {
+  const x = Math.min(1, Math.max(0, u));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+export function clamp(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}
