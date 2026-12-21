@@ -18,9 +18,11 @@ import {
 } from "../lib/colors";
 import { PERICH_SESSIONS } from "../lib/content";
 import {
+  SHORT,
   useElementWidth,
   useInView,
   useInterval,
+  useMediaQuery,
   useShouldAnimate,
 } from "../lib/hooks";
 import { mulberry32 } from "../lib/random";
@@ -143,7 +145,7 @@ interface Geometry {
   height: number;
 }
 
-function geometry(W: number): Geometry {
+function geometry(W: number, compact = false): Geometry {
   const narrow = W < 720;
   const labelW = narrow ? 0 : 262;
   const track = { x: labelW, w: W - labelW - 2 };
@@ -152,14 +154,15 @@ function geometry(W: number): Geometry {
     const trials = { x: track.x, y: 48, w: track.w, h: 22 };
     const splits = { x: track.x, y: 78, w: track.w, h: 22 };
     const axis = 108;
-    let y = 162;
+    // Short laptop windows: the sampler rows sit closer together.
+    let y = compact ? 150 : 162;
     const rows = KINDS.map(() => {
       const r = {
         label: y,
-        track: { x: track.x, y, w: track.w, h: 30 },
-        index: y + 50,
+        track: { x: track.x, y, w: track.w, h: compact ? 26 : 30 },
+        index: y + (compact ? 44 : 50),
       };
-      y += 86;
+      y += compact ? 70 : 86;
       return r;
     });
     return {
@@ -434,7 +437,11 @@ function SamplersFigure() {
     animate && rec ? TICK_MS : null,
   );
 
-  const G = useMemo(() => (width > 0 ? geometry(width) : null), [width]);
+  const short = useMediaQuery(SHORT);
+  const G = useMemo(
+    () => (width > 0 ? geometry(width, short) : null),
+    [width, short],
+  );
 
   return (
     <div ref={nearRef}>

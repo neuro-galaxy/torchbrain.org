@@ -23,7 +23,7 @@ function Research() {
       </div>
 
       {/* the papers, in one drawn box with rows */}
-      <div className="mt-5 rounded-[12px] border-2 border-ink bg-box px-3 pt-2.5 pb-3 tall:mt-10">
+      <div className="mt-5 rounded-[12px] border-2 border-ink bg-box px-3 pt-2.5 pb-3 short:mt-3 short:pt-2 short:pb-2 tall:mt-10">
         <div className="px-1 font-mono text-[19px] font-bold text-ink tall:text-[21px]">
           papers
         </div>
@@ -41,7 +41,7 @@ function Research() {
                   <a
                     href={p.url}
                     title={p.title}
-                    className="group block px-3 py-1.5 transition-colors hover:bg-irregular tall:py-2.5"
+                    className="group block px-3 py-1.5 transition-colors hover:bg-irregular short:py-1 tall:py-2.5"
                   >
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="font-mono text-[13.5px] font-bold text-ink transition-colors group-hover:text-accent">
@@ -51,7 +51,7 @@ function Research() {
                         {p.venue}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[12.5px] leading-[17px] text-pretty text-mute md:min-h-[34px] tall:text-[13px] tall:leading-[18px] tall:min-h-[36px]">
+                    <div className="mt-0.5 text-[12.5px] leading-[17px] text-pretty text-mute md:min-h-[34px] short:min-h-[32px] short:text-[12px] short:leading-[16px] tall:text-[13px] tall:leading-[18px] tall:min-h-[36px]">
                       {p.title}
                     </div>
                   </a>

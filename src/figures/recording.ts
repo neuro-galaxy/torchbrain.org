@@ -155,7 +155,7 @@ export function computeLayout(
   size: 0 | 1 | 2,
   mode: "whole" | "slice",
 ): Layout {
-  const wide = W >= 520;
+  const wide = W >= 440;
   const labelCol = W >= 900 ? 176 : 150;
   if (mode === "whole") {
     const heights = size === 2 ? [56, 46, 42, 32] : [48, 40, 36, 30];

@@ -20,7 +20,7 @@ function PipelineDemo() {
             </Lead>
           </div>
         </div>
-        <div className="mt-6 tall:mt-8">
+        <div className="mt-6 short:mt-4 tall:mt-8">
           <MultiFigure fitTo={slideRef} />
           <p className="mt-2.5 text-[13px] text-mute">
             The signals are synthetic. Dataset names, sizes and the Perich

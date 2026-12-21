@@ -220,7 +220,7 @@ function Brainsets() {
         </div>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 items-stretch gap-x-10 gap-y-8 tall:mt-10 lg:grid-cols-2">
+      <div className="mt-7 grid grid-cols-1 items-stretch gap-x-10 gap-y-8 short:mt-4 tall:mt-10 lg:grid-cols-2">
         {/* On laptops the terminal takes the height of the box beside it. */}
         <div className="relative">
           <Terminal />
@@ -236,13 +236,13 @@ function Brainsets() {
               {NUM_BRAINSETS} pipelines, each with a <C>Dataset</C> class
             </span>
           </div>
-          <div className="mt-2.5 flex flex-col gap-1.5 tall:gap-2">
+          <div className="mt-2.5 flex flex-col gap-1.5 short:mt-2 tall:gap-2">
             {BRAINSET_GROUPS.map((g) => {
               const type = TYPES[GROUP_TYPE[g.name]];
               return (
                 <div
                   key={g.name}
-                  className="grid grid-cols-1 gap-x-3 gap-y-1 rounded-[6px] border-[1.5px] border-ink px-2.5 py-2 sm:grid-cols-[118px_minmax(0,1fr)] sm:px-3"
+                  className="grid grid-cols-1 gap-x-3 gap-y-1 rounded-[6px] border-[1.5px] border-ink px-2.5 py-2 short:py-1.5 sm:grid-cols-[118px_minmax(0,1fr)] sm:px-3"
                   style={{ background: type.fill }}
                 >
                   <div className="font-mono leading-tight">

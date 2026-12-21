@@ -37,7 +37,7 @@ function useFitHeight(
       const top =
         el.getBoundingClientRect().top - slide.getBoundingClientRect().top;
       const fit = window.innerHeight - 52 - top - reserve;
-      setH(Math.round(Math.min(600, Math.max(420, fit))));
+      setH(Math.round(Math.min(600, Math.max(340, fit))));
     };
     measure();
     window.addEventListener("resize", measure);

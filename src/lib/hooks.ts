@@ -165,3 +165,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Matches the `tall:` variant in index.css (a laptop with room to breathe). */
 export const TALL = "(min-width: 768px) and (min-height: 820px)";
+
+/** Matches the `short:` variant in index.css (a short laptop window). */
+export const SHORT = "(min-width: 768px) and (max-height: 700px)";

@@ -20,6 +20,15 @@ const ENABLED =
   "(min-width: 768px) and (prefers-reduced-motion: no-preference)";
 
 /**
+ * Where a slide can rest: from `top` (its top under the nav) to `end` (its
+ * bottom at the bottom of the screen). The two are equal when it fits.
+ */
+interface Rest {
+  top: number;
+  end: number;
+}
+
+/**
  * Slide-by-slide scrolling on laptops and up.
  *
  * One wheel or trackpad gesture moves at most one slide, in its direction,
@@ -27,10 +36,15 @@ const ENABLED =
  * a flick, its momentum, more wheel notches without a pause) is swallowed
  * until the input has been quiet for a moment. Page Up/Down, the arrow keys
  * and Space move one slide too. The footer below the last slide is one more
- * stop. Anything else that scrolls the page (the scrollbar, a link) settles
- * on the nearest stop.
+ * stop.
  *
- * Phones and reduced motion keep native scrolling.
+ * A slide taller than the screen (a short browser window) scrolls normally
+ * inside: a gesture moves on only once that slide's edge has been reached,
+ * and only with a new gesture, so nothing is ever out of reach.
+ *
+ * Anything else that scrolls the page (the scrollbar, a link) settles on the
+ * nearest place a slide can rest. Phones and reduced motion keep native
+ * scrolling.
  */
 export function useSectionSnap() {
   useEffect(() => {
@@ -40,30 +54,32 @@ export function useSectionSnap() {
     let glideTimer = 0;
     let lastWheel = -Infinity;
     let travel = 0; // this gesture's travel so far
-    let spent = false; // this gesture has moved a slide
+    let moved = false; // this gesture has moved a slide
+    let inside = false; // this gesture has scrolled inside a tall slide
 
-    /** Scroll positions at which each slide sits under the nav, plus the end. */
-    const stops = () => {
+    /** Where each slide can rest, measured now (so it follows resizes). */
+    const rests = (): Rest[] => {
       const y = window.scrollY;
-      const maxY = document.documentElement.scrollHeight - window.innerHeight;
-      const tops = [...document.querySelectorAll<HTMLElement>(SELECTOR)].map(
-        (el) =>
-          Math.round(
-            y +
-              el.getBoundingClientRect().top -
-              (parseFloat(getComputedStyle(el).scrollMarginTop) || 0),
-          ),
-      );
-      const out = tops.filter((t) => t <= maxY + 1);
-      if (maxY > out[out.length - 1] + 2) out.push(maxY);
+      const vh = window.innerHeight;
+      const maxY = document.documentElement.scrollHeight - vh;
+      const out: Rest[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(SELECTOR)) {
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        const top = Math.round(y + el.getBoundingClientRect().top - margin);
+        if (top > maxY + 1) break;
+        const over = Math.max(0, el.offsetHeight + margin - vh);
+        out.push({ top, end: Math.min(maxY, top + Math.round(over)) });
+      }
+      const last = out[out.length - 1];
+      if (maxY > last.end + 2) out.push({ top: maxY, end: maxY });
       return out;
     };
 
-    const nearestIndex = (s: number[], y: number) => {
-      let best = 0;
-      for (let j = 1; j < s.length; j++)
-        if (Math.abs(s[j] - y) < Math.abs(s[best] - y)) best = j;
-      return best;
+    /** The slide the page is resting in (or scrolled into). */
+    const current = (r: Rest[], y: number) => {
+      let c = 0;
+      for (let j = 0; j < r.length; j++) if (r[j].top <= y + 2) c = j;
+      return c;
     };
 
     const glideTo = (top: number) => {
@@ -74,16 +90,41 @@ export function useSectionSnap() {
       window.scrollTo({ top, behavior: "smooth" });
     };
 
-    /** Move one slide in `dir` (+1 down, -1 up) from where the page is. */
+    /** Move one slide in `dir` (+1 down, -1 up). */
     const move = (dir: number) => {
-      const s = stops();
+      const r = rests();
       const y = window.scrollY;
-      // From between two stops, go to the next one in that direction.
-      const ahead =
-        dir > 0
-          ? s.find((t) => t > y + 2)
-          : [...s].reverse().find((t) => t < y - 2);
-      if (ahead !== undefined) glideTo(ahead);
+      const c = current(r, y);
+      if (dir > 0) {
+        if (c + 1 < r.length) glideTo(r[c + 1].top);
+      } else if (y > r[c].top + 2) {
+        glideTo(r[c].top);
+      } else if (c > 0) {
+        // Arrive at the previous slide's bottom, as when scrolling up.
+        glideTo(r[c - 1].end);
+      }
+    };
+
+    /**
+     * Scroll by `dy` inside the current slide if it is taller than the screen
+     * and has room in that direction. Returns whether it did.
+     */
+    const scrollInside = (dy: number, smooth = false) => {
+      const r = rests();
+      const y = window.scrollY;
+      const s = r[current(r, y)];
+      const to =
+        dy > 0
+          ? y < s.end - 1
+            ? Math.min(s.end, y + dy)
+            : null
+          : y > s.top + 1
+            ? Math.max(s.top, y + dy)
+            : null;
+      if (to === null) return false;
+      if (smooth) glideTo(to);
+      else window.scrollTo({ top: to, behavior: "instant" });
+      return true;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -97,16 +138,22 @@ export function useSectionSnap() {
             ? e.deltaY * window.innerHeight
             : e.deltaY;
       const now = performance.now();
-      const fresh = now - lastWheel > QUIET_MS;
-      lastWheel = now;
-      if (fresh) {
+      if (now - lastWheel > QUIET_MS) {
         travel = 0;
-        spent = false;
+        moved = false;
+        inside = false;
       }
-      if (spent || gliding) return; // the rest of this gesture, or momentum
+      lastWheel = now;
+      if (moved || gliding) return; // the rest of this gesture, or momentum
+      if (scrollInside(dy)) {
+        inside = true;
+        return;
+      }
+      // At a tall slide's edge, moving on takes a new gesture.
+      if (inside) return;
       travel += dy;
       if (Math.abs(travel) >= THRESHOLD) {
-        spent = true;
+        moved = true;
         move(Math.sign(travel));
       }
     };
@@ -128,10 +175,13 @@ export function useSectionSnap() {
       else if (e.key === " ") dir = e.shiftKey ? -1 : 1;
       if (!dir) return;
       e.preventDefault();
-      if (!gliding) move(dir);
+      if (gliding) return;
+      const step = e.key.startsWith("Arrow") ? 80 : window.innerHeight * 0.8;
+      if (!scrollInside(dir * step, true)) move(dir);
     };
 
-    // Any other scroll that ends between stops settles on the nearest one.
+    // Any other scroll that ends where no slide can rest settles on the
+    // nearest place one can.
     const onScrollEnd = () => {
       if (gliding) {
         gliding = false;
@@ -139,10 +189,14 @@ export function useSectionSnap() {
         return;
       }
       if (!enabled.matches) return;
-      const s = stops();
+      const r = rests();
       const y = window.scrollY;
-      const j = nearestIndex(s, y);
-      if (Math.abs(s[j] - y) > 2) glideTo(s[j]);
+      if (r.some((s) => y >= s.top - 2 && y <= s.end + 2)) return;
+      let best = r[0].top;
+      for (const s of r)
+        for (const p of [s.top, s.end])
+          if (Math.abs(p - y) < Math.abs(best - y)) best = p;
+      glideTo(best);
     };
 
     // Browsers without scrollend: treat 150 ms without scrolling as the end.

@@ -54,13 +54,13 @@ function Code({
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[10px] leading-[16px] whitespace-pre-wrap sm:whitespace-pre ${small ? "sm:text-[11px] sm:leading-[18px]" : "sm:text-[11.5px] sm:leading-[19px] tall:text-[12px] tall:leading-[20px]"} ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[10px] leading-[16px] whitespace-pre-wrap ${small ? "sm:text-[11px] sm:leading-[18px]" : "sm:text-[11.5px] sm:leading-[19px] tall:text-[12px] tall:leading-[20px]"} ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (
             <div
               key={i}
-              className={`-mx-4 border-l-2 px-[14px] max-sm:pl-[calc(14px+6ch)] max-sm:-indent-[6ch] transition-[background-color,border-color,opacity] duration-300 ${
+              className={`-mx-4 border-l-2 px-[14px] pl-[calc(14px+6ch)] -indent-[6ch] transition-[background-color,border-color,opacity] duration-300 ${
                 i === activeLine ? "border-ink bg-mark" : "border-transparent"
               } ${dimFrom !== null && i >= dimFrom ? "opacity-40" : ""}`}
             >
@@ -78,7 +78,7 @@ function Code({
                       >
                         {t.text}
                       </span>
-                      {/* On phones, long lines may wrap only after these. */}
+                      {/* Long lines may wrap only after these (phones, narrow columns). */}
                       {t.kind === "punct" && ",(".includes(t.text) && <wbr />}
                     </Fragment>
                   ))}

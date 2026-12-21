@@ -43,7 +43,7 @@ function PlainPyTorch() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-x-12 gap-y-10 tall:mt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="mt-6 grid grid-cols-1 items-start gap-x-12 gap-y-10 short:mt-4 tall:mt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
           <Code code={TRAIN_PY} title="train.py" />
           <p className="mt-2.5 text-[13px] text-mute">

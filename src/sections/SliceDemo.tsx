@@ -24,6 +24,7 @@ import {
   useInView,
   useMediaQuery,
   usePageVisible,
+  SHORT,
   TALL,
   usePrefersReducedMotion,
 } from "../lib/hooks";
@@ -63,7 +64,9 @@ function SlicePlot({
 }) {
   const [plotRef, width] = useElementWidth<HTMLDivElement>();
   const tall = useMediaQuery(TALL);
-  const size = width > 0 && width < 520 ? 0 : tall ? 2 : 1;
+  const short = useMediaQuery(SHORT);
+  // Phones and short laptop windows use the smallest lane heights.
+  const size = (width > 0 && width < 520) || short ? 0 : tall ? 2 : 1;
   const L = useMemo(
     () => (width > 0 ? computeLayout(width, size, "slice") : null),
     [width, size],

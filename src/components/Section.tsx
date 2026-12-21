@@ -22,8 +22,8 @@ export function Slide({
   className?: string;
 }) {
   const layout = {
-    top: "md:justify-start md:pt-9 md:pb-7 tall:pt-16 tall:pb-10",
-    center: "md:justify-center md:py-7 tall:py-10",
+    top: "md:justify-start md:pt-9 md:pb-7 short:pt-5 short:pb-4 tall:pt-16 tall:pb-10",
+    center: "md:justify-center md:py-7 short:py-4 tall:py-10",
     fill: "md:pt-9 md:pb-10 tall:pt-16 tall:pb-16",
   }[align];
   return (
