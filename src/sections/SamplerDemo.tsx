@@ -3,7 +3,6 @@ import Code from "../components/Code";
 import { Eyebrow, Lead, More, Slide, Title } from "../components/Section";
 import {
   INK,
-  TICK_SOFT,
   TRIAL_FILL,
   TRIAL_LINE,
   WINDOW_TINT,
@@ -144,9 +143,9 @@ const RasterBackdrop = memo(function RasterBackdrop({
     if (!ref.current || width === 0) return;
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
-    const rows = 5; // of the session's units
+    const rows = 4; // of the session's units
     const rowH = height / rows;
-    ctx.fillStyle = withAlpha(TICK_SOFT, 0.7);
+    ctx.fillStyle = "#30343b"; // fine dark ticks, as on the multi-dataset wall
     session.spikes!.slice(0, rows).forEach((times, r) => {
       // Every other spike, so the raster stays a light texture under the
       // windows (the data is synthetic either way).
@@ -154,9 +153,9 @@ const RasterBackdrop = memo(function RasterBackdrop({
         if (k % 2) return;
         ctx.fillRect(
           Math.round((t / DURATION) * width),
-          Math.round(r * rowH + rowH * 0.15),
+          Math.round(r * rowH + rowH * 0.22),
           1,
-          Math.max(1, Math.round(rowH * 0.7)),
+          Math.max(1, Math.round(rowH * 0.56)),
         );
       });
     });
@@ -230,7 +229,7 @@ function SamplerDemo() {
   });
   const split = SAMPLERS[kind].split;
   const pct = (t: number) => `${(t / DURATION) * 100}%`;
-  const rasterH = width > 0 && width < 640 ? 56 : tall ? 72 : 54;
+  const rasterH = width > 0 && width < 640 ? 40 : tall ? 48 : 40;
 
   const label = (name: string, type: string, color: string, inline = false) => (
     <div

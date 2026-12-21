@@ -260,9 +260,9 @@ function Brainsets() {
                     {g.brainsets.map((b) => (
                       <li
                         key={b.id}
-                        className="flex items-baseline justify-between gap-3"
+                        className="flex flex-wrap items-baseline justify-between gap-x-3"
                       >
-                        <span className="truncate">{b.id}</span>
+                        <span>{b.id}</span>
                         {b.benchmark && (
                           <span className="shrink-0 text-[10.5px] text-mute">
                             {b.benchmark}

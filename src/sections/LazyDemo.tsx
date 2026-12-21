@@ -45,7 +45,8 @@ const DURATION = 16; // seconds in the file
 const WIN_LEN = 2;
 
 // Times (ms into each loop) at which each line of code runs, and the loop length.
-const STEP_AT = [500, 2300, 4100, 5900];
+// The first two lines read nothing, so they pass quickly; the reads linger.
+const STEP_AT = [300, 1300, 2300, 4100];
 const LOOP_MS = 9400;
 const READ_MS = 900; // how long reading a field takes in the animation
 
@@ -257,8 +258,11 @@ function LazyDemo() {
     [width, tall],
   );
 
-  const [elapsed, setElapsed] = useState(0);
-  const elapsedRef = useRef(0);
+  // The first view starts just after the spike times were read, so the slide
+  // opens on a colored, read region rather than an empty file.
+  const FIRST = STEP_AT[2] + READ_MS + 300;
+  const [elapsed, setElapsed] = useState(FIRST);
+  const elapsedRef = useRef(FIRST);
   const rng = useRef(mulberry32(5));
   const [start, setStart] = useState(7);
 
@@ -539,12 +543,16 @@ vel = window.hand.vel`;
               <span className="font-bold text-ink">in memory</span>
               <span className="tabular-nums">
                 read from disk:{" "}
-                <span className="font-semibold text-ink">{read.length}</span> of{" "}
-                {FIELDS.length} fields,{" "}
-                <span className="font-semibold text-ink">
-                  {read.length ? WIN_LEN : 0} s
+                <span className="whitespace-nowrap">
+                  <span className="font-semibold text-ink">{read.length}</span>{" "}
+                  of {FIELDS.length} fields,
                 </span>{" "}
-                of {DURATION} s
+                <span className="whitespace-nowrap">
+                  <span className="font-semibold text-ink">
+                    {read.length ? WIN_LEN : 0} s
+                  </span>{" "}
+                  of {DURATION} s
+                </span>
               </span>
             </div>
             <div className="mt-1.5 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-6 gap-y-0.5">
