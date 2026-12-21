@@ -106,6 +106,7 @@ function Terminal() {
   const running = t >= SIM_AT;
 
   const rows: { id: string; status: string }[] = [];
+  const done: Schedule[] = [];
   const summary = new Map<string, number>();
   if (running) {
     for (const item of schedule.items) {
@@ -113,8 +114,17 @@ function Terminal() {
       if (!status) continue;
       summary.set(status, (summary.get(status) ?? 0) + 1);
       if (status !== "DONE") rows.push({ id: item.id, status });
+      else done.push(item);
     }
   }
+  // The sessions that finished last stay listed above the running ones, so
+  // the terminal is full once the run is under way.
+  const recentDone = done
+    .sort(
+      (a, b) => a.bounds[a.bounds.length - 1] - b.bounds[b.bounds.length - 1],
+    )
+    .slice(-10)
+    .map((item) => ({ id: item.id, status: "DONE" }));
   const finished = running && t >= simEnd;
 
   // Like a real terminal: keep the latest lines in view.
@@ -127,7 +137,7 @@ function Terminal() {
   return (
     <div
       ref={viewRef}
-      className="flex h-full flex-col overflow-hidden rounded-[10px] border-[1.5px] border-ink bg-box"
+      className="flex flex-col overflow-hidden rounded-[10px] border-[1.5px] border-ink bg-box lg:absolute lg:inset-0"
     >
       <div className="flex justify-between border-b-[1.5px] border-ink px-4 py-1.5 font-mono text-[11px] text-mute">
         <span className="font-bold text-ink">terminal</span>
@@ -149,7 +159,7 @@ function Terminal() {
         {header.map((line) => (
           <div key={line}>{line}</div>
         ))}
-        {rows.map((r) => (
+        {[...recentDone, ...rows].map((r) => (
           <div key={r.id}>
             {r.id}: <span className={statusClass(r.status)}>{r.status}</span>
           </div>
@@ -204,33 +214,59 @@ function Brainsets() {
             pinned dependencies. Each one comes with a ready-to-use{" "}
             <C>Dataset</C> class.
           </Lead>
+          <More href={LINKS.pipelineGuide} className="mt-3">
+            Read the brainsets guide
+          </More>
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 items-stretch gap-x-12 gap-y-10 tall:mt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Terminal />
+      <div className="mt-7 grid grid-cols-1 items-stretch gap-x-10 gap-y-8 tall:mt-10 lg:grid-cols-2">
+        {/* On laptops the terminal takes the height of the box beside it. */}
+        <div className="relative">
+          <Terminal />
+        </div>
 
-        <div>
-          <div className="flex flex-col gap-3 tall:gap-5">
+        {/* the datasets, drawn like a Data box: one lane per modality */}
+        <div className="rounded-[12px] border-2 border-ink bg-box px-2 pt-2.5 pb-2 sm:px-3 sm:pb-3">
+          <div className="flex items-baseline gap-3 px-1">
+            <span className="font-mono text-[19px] font-bold text-ink tall:text-[21px]">
+              brainsets
+            </span>
+            <span className="text-[13px] text-mute">
+              {NUM_BRAINSETS} pipelines, each with a <C>Dataset</C> class
+            </span>
+          </div>
+          <div className="mt-2.5 flex flex-col gap-1.5 tall:gap-2">
             {BRAINSET_GROUPS.map((g) => {
               const type = TYPES[GROUP_TYPE[g.name]];
               return (
-                <div key={g.name}>
-                  <div className="flex items-baseline gap-2 border-b-[1.5px] border-ink pb-1 text-[14px]">
-                    <span
-                      className="size-2.5 shrink-0 self-center rounded-[2px] border border-ink"
-                      style={{ background: type.fill }}
-                      aria-hidden
-                    />
-                    <span className="font-semibold text-ink">{g.name}</span>
-                    <span className="text-mute">{g.detail}</span>
+                <div
+                  key={g.name}
+                  className="grid grid-cols-1 gap-x-3 gap-y-1 rounded-[6px] border-[1.5px] border-ink px-2.5 py-2 sm:grid-cols-[118px_minmax(0,1fr)] sm:px-3"
+                  style={{ background: type.fill }}
+                >
+                  <div className="font-mono leading-tight">
+                    <div className="text-[12.5px] font-bold text-ink">
+                      {g.name}
+                    </div>
+                    <div
+                      className="mt-0.5 text-[11px]"
+                      style={{ color: type.ink }}
+                    >
+                      {g.detail}
+                    </div>
                   </div>
-                  <ul className="mt-1 font-mono text-[12px] leading-[18px] text-ink tall:mt-1.5 tall:leading-[19px]">
+                  <ul className="font-mono text-[10.5px] leading-[18px] text-ink sm:text-[11.5px] tall:text-[12px] tall:leading-[19px]">
                     {g.brainsets.map((b) => (
-                      <li key={b.id} className="truncate">
-                        {b.id}
+                      <li
+                        key={b.id}
+                        className="flex items-baseline justify-between gap-3"
+                      >
+                        <span className="truncate">{b.id}</span>
                         {b.benchmark && (
-                          <span className="text-faint"> · {b.benchmark}</span>
+                          <span className="shrink-0 text-[10.5px] text-mute">
+                            {b.benchmark}
+                          </span>
                         )}
                       </li>
                     ))}
@@ -239,9 +275,6 @@ function Brainsets() {
               );
             })}
           </div>
-          <More href={LINKS.pipelineGuide} className="mt-4 tall:mt-5">
-            Read the brainsets guide
-          </More>
         </div>
       </div>
     </Slide>

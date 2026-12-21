@@ -22,6 +22,8 @@ interface CodeProps {
   className?: string;
   /** Extra classes for the <pre>. */
   preClassName?: string;
+  /** One step smaller type, for code beside a wide figure. */
+  small?: boolean;
 }
 
 /** A code panel with lightweight syntax highlighting. */
@@ -35,6 +37,7 @@ function Code({
   marks,
   className = "",
   preClassName = "",
+  small = false,
 }: CodeProps) {
   const lines = useMemo(
     () => (lang === "python" ? tokenizePython(code) : tokenizeShell(code)),
@@ -51,7 +54,7 @@ function Code({
         </div>
       )}
       <pre
-        className={`overflow-x-auto px-4 py-3 font-mono text-[10px] leading-[16px] whitespace-pre-wrap sm:text-[11.5px] sm:leading-[19px] sm:whitespace-pre tall:text-[12px] tall:leading-[20px] ${preClassName}`}
+        className={`overflow-x-auto px-4 py-3 font-mono text-[10px] leading-[16px] whitespace-pre-wrap sm:whitespace-pre ${small ? "sm:text-[11px] sm:leading-[18px]" : "sm:text-[11.5px] sm:leading-[19px] tall:text-[12px] tall:leading-[20px]"} ${preClassName}`}
       >
         <code>
           {lines.map((tokens, i) => (

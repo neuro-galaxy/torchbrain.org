@@ -3,7 +3,7 @@ import Code from "../components/Code";
 import { Eyebrow, Lead, More, Slide, Title } from "../components/Section";
 import {
   INK,
-  TICK,
+  TICK_SOFT,
   TRIAL_FILL,
   TRIAL_LINE,
   WINDOW_TINT,
@@ -144,11 +144,14 @@ const RasterBackdrop = memo(function RasterBackdrop({
     if (!ref.current || width === 0) return;
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
-    const rows = 6; // of the session's units
+    const rows = 5; // of the session's units
     const rowH = height / rows;
-    ctx.fillStyle = withAlpha(TICK, 0.8);
+    ctx.fillStyle = withAlpha(TICK_SOFT, 0.7);
     session.spikes!.slice(0, rows).forEach((times, r) => {
-      times.forEach((t) => {
+      // Every other spike, so the raster stays a light texture under the
+      // windows (the data is synthetic either way).
+      times.forEach((t, k) => {
+        if (k % 2) return;
         ctx.fillRect(
           Math.round((t / DURATION) * width),
           Math.round(r * rowH + rowH * 0.15),
@@ -178,7 +181,8 @@ function SamplerDemo() {
 
   const [program, setProgram] = useState(0);
   const [epoch, setEpoch] = useState(0);
-  const [emitted, setEmitted] = useState(0);
+  // Start with a few windows already emitted, so the log is never empty.
+  const [emitted, setEmitted] = useState(6);
   const holdMs = useRef(0);
   const { kind, windowLength } = PROGRAM[program];
 
@@ -213,13 +217,25 @@ function SamplerDemo() {
 
   const shown = reduced ? windows.length : emitted;
   const visible = windows.slice(0, shown);
-  const log = visible.slice(-5).reverse();
+  // The last five windows the sampler yielded, across epochs, so the log
+  // never empties when a new epoch starts.
+  const logTail = useRef<{ w: Interval; key: string }[]>([]);
+  const recent = visible.map((w, i) => ({
+    w,
+    key: `${program}-${epoch}-${i}`,
+  }));
+  const log = [...logTail.current, ...recent].slice(-5).reverse();
+  useEffect(() => {
+    if (recent.length >= 5) logTail.current = recent.slice(-5);
+  });
   const split = SAMPLERS[kind].split;
   const pct = (t: number) => `${(t / DURATION) * 100}%`;
   const rasterH = width > 0 && width < 640 ? 56 : tall ? 72 : 54;
 
-  const label = (name: string, type: string, color: string) => (
-    <div className="font-mono leading-tight">
+  const label = (name: string, type: string, color: string, inline = false) => (
+    <div
+      className={`font-mono leading-tight ${inline ? "flex items-baseline gap-2" : ""}`}
+    >
       <div className="text-[12px] font-bold text-ink tall:text-[13px]">
         {name}
       </div>
@@ -359,7 +375,7 @@ function SamplerDemo() {
               className={`${LANE_GRID} mt-1.5 rounded-[6px] border-ink bg-interval py-1.5`}
             >
               <div className="hidden items-center sm:flex">
-                {label("trials", "Interval", "#c23a32")}
+                {label("trials", "Interval", "#c23a32", true)}
               </div>
               <div className="relative h-[26px]">
                 {TRIALS.map((t, i) => (
@@ -397,10 +413,10 @@ function SamplerDemo() {
             <div className="font-mono text-[12px] font-bold text-ink">
               sampler yields
             </div>
-            <div className="mt-2 flex min-h-[110px] flex-col gap-1">
-              {log.map((w, i) => (
+            <div className="mt-2 flex flex-col gap-1 sm:min-h-[110px]">
+              {log.map(({ w, key }, i) => (
                 <div
-                  key={`${program}-${epoch}-${shown - i}`}
+                  key={key}
                   className={`font-mono text-[11px] sm:text-[12px] ${i === 0 ? "animate-slide-in" : ""}`}
                   style={{
                     opacity: 1 - i * 0.17,

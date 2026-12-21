@@ -55,7 +55,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "111 recordings",
     kind: "spikes",
-    strips: 5,
+    strips: 3,
   },
   {
     id: "churchland_shenoy_neural_2012",
@@ -63,7 +63,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "10 recordings",
     kind: "spikes",
-    strips: 4,
+    strips: 2,
   },
   {
     id: "odoherty_sabes_nonhuman_2017",
@@ -71,7 +71,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "47 recordings",
     kind: "spikes",
-    strips: 3,
+    strips: 2,
   },
   {
     id: "allen_visual_coding_ophys_2016",
@@ -79,14 +79,14 @@ const GROUPS: Group[] = [
     modality: "calcium imaging",
     count: "1,334 sessions",
     kind: "calcium",
-    strips: 3,
+    strips: 2,
   },
   {
     id: "kochi_visualnaming_ds006914",
     cls: "KochiVisualNamingDS006914",
     modality: "iEEG",
     kind: "ieeg",
-    strips: 3,
+    strips: 2,
     args: ', split_type="intrasession"',
   },
 ];
@@ -158,8 +158,9 @@ function computeGeometry(w: number, h: number): Geometry {
   const font = compact ? 10.5 : 11;
   const titleH = compact ? 34 : 40;
   const pad = compact ? 6 : 8; // lane inset from the box
-  const lanePad = compact ? 6 : 8; // strip inset from the lane
-  const labelH = 2 * font + 12; // the id, then modality and count
+  const lanePad = 6; // strip inset from the lane
+  // The id, then modality and count: on one line, or two on phones.
+  const labelH = compact ? 2 * font + 12 : font + 11;
   const laneGap = 6;
   const numStrips = GROUPS.reduce((n, g) => n + g.strips, 0);
 
@@ -169,14 +170,14 @@ function computeGeometry(w: number, h: number): Geometry {
   const rowsN = BATCH / cols;
   const gap = compact ? 3 : 4;
   const boxPad = compact ? 6 : 10;
-  const gridTarget = compact ? w - 2 * boxPad : w * 0.33;
+  const gridTarget = compact ? w - 2 * boxPad : w * 0.28;
   const cellW = Math.floor((gridTarget - (cols - 1) * gap) / cols);
 
   // On phones the wall gets the top of the canvas, the batch the rest.
   const wallH = compact ? h - 214 : h;
   const wallW = compact
     ? w
-    : Math.round(w - gridTarget - 2 * boxPad - w * 0.055);
+    : Math.round(w - gridTarget - 2 * boxPad - w * 0.045);
   const wallBox = { x: 0, y: 0, w: wallW, h: wallH };
   const avail =
     wallH -
@@ -185,9 +186,11 @@ function computeGeometry(w: number, h: number): Geometry {
     (GROUPS.length - 1) * laneGap -
     GROUPS.length * (labelH + lanePad);
   const pitch = avail / numStrips;
-  const bandH = Math.min(14, Math.max(8, Math.round(pitch * 0.72)));
-  const rows = bandH >= 13 ? 4 : 3;
-  const winW = Math.round(bandH * (compact ? 2 : 2.3));
+  const bandH = Math.min(20, Math.max(10, Math.round(pitch * 0.82)));
+  // Unit rows in a spiking band: two, so each tick is tall enough to read as
+  // a tick.
+  const rows = 2;
+  const winW = Math.round(bandH * 2.2);
   const cellH = Math.round((cellW * bandH) / winW);
   const gridW = cols * cellW + (cols - 1) * gap;
   const gridH = rowsN * cellH + (rowsN - 1) * gap;
@@ -332,23 +335,27 @@ function drawSignal(
   scale = 1,
 ) {
   if (w < 1 || h < 2) return;
-  const inset = Math.max(1.5, h * 0.12);
+  const inset =
+    kind === "spikes" ? Math.max(1.5, h * 0.08) : Math.max(1.5, h * 0.12);
   const iy = y + inset;
   const ih = h - 2 * inset;
   if (kind === "spikes") {
     const rowH = ih / rows;
     ctx.fillStyle = tick;
-    const tickH = Math.max(1.5, rowH * 0.72);
+    const tickH = Math.max(1.5, rowH * 0.84);
     const i0 = Math.floor(offset);
     const i1 = Math.ceil(offset + w / scale);
     for (let r = 0; r < rows; r++) {
-      const rate = 0.04 + 0.08 * hash2(seed, r + 50);
+      const rate = 0.02 + 0.04 * hash2(seed, r + 50);
       for (let i = i0; i < i1; i++) {
         const burst = 0.5 + 0.5 * valueNoise(i * 0.045, seed * 7 + r);
-        if (hash2(seed * 131 + r, i) < rate + 0.26 * burst * burst * burst) {
+        if (
+          i % 2 === 0 &&
+          hash2(seed * 131 + r, i) < rate + 0.3 * burst * burst * burst
+        ) {
           const px = Math.round(x + (i - offset) * scale);
-          if (px < x + 1 || px >= x + w - 1) continue;
-          ctx.fillRect(px, iy + r * rowH + (rowH - tickH) / 2, 1, tickH);
+          if (px < x + 1 || px >= x + w - 2) continue;
+          ctx.fillRect(px, iy + r * rowH + (rowH - tickH) / 2, 2, tickH);
         }
       }
     }
@@ -357,7 +364,7 @@ function drawSignal(
   ctx.strokeStyle = trace;
   ctx.lineWidth = 1;
   ctx.lineJoin = "round";
-  const lanes = rows - 1; // rows - 1 traces, each in its own lane
+  const lanes = 2; // two traces, each in its own lane
   const laneH = ih / lanes;
   for (let r = 0; r < lanes; r++) {
     ctx.beginPath();
@@ -434,9 +441,15 @@ function drawStatic(ctx: CanvasRenderingContext2D, g: Geometry) {
     const detail = group.count
       ? `${group.modality} · ${group.count}`
       : group.modality;
-    ctx.font = `400 ${g.font}px ${MONO}`;
     ctx.fillStyle = type.ink;
-    ctx.fillText(detail, lx, ly + g.font + 3);
+    if (g.compact) {
+      ctx.font = `400 ${g.font}px ${MONO}`;
+      ctx.fillText(detail, lx, ly + g.font + 3);
+    } else {
+      const idW = ctx.measureText(group.id).width;
+      ctx.font = `400 ${g.font}px ${MONO}`;
+      ctx.fillText(detail, lx + idW + 10, ly);
+    }
   }
 
   for (const s of g.strips) {
@@ -836,7 +849,7 @@ function DatasetWall() {
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<Sim>(newSim());
-  const height = width < 520 ? 640 : tall ? 640 : 520;
+  const height = width < 520 ? 680 : tall ? 440 : 400;
   const geo = useMemo(
     () => (width === 0 ? null : computeGeometry(width, height)),
     [width, height],
@@ -912,15 +925,15 @@ function DatasetWall() {
           each one is copied into a batch of 32 that then goes to the model.
         </p>
       </div>
-      <p className="mt-3 font-mono text-[11px] break-words text-mute sm:text-[12px]">
+      <p className="mt-2.5 font-mono text-[11px] break-words text-mute sm:text-[12px]">
         newest window:{" "}
         <span ref={newestRef} className="text-ink">
           …
         </span>
       </p>
-      <p className="mt-1.5 text-[13px] text-mute">
-        Recordings differ in length; every window has the same duration.
-        Synthetic signals; the Perich session ids are real.
+      <p className="mt-1 text-[13px] text-mute">
+        Every window has the same duration. Synthetic signals; the Perich
+        session ids are real.
       </p>
     </div>
   );
@@ -946,19 +959,23 @@ for batch in loader:  # from here on, plain PyTorch
 
 function PipelineDemo() {
   return (
-    <Slide id="multi-dataset">
-      <div className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] md:items-center">
-        <div>
+    <Slide id="multi-dataset" align="top">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
+        <div className="md:col-span-6">
           <Eyebrow>Multi-dataset training</Eyebrow>
           <Title>Train on many datasets with one DataLoader.</Title>
-          <Lead className="mt-4">
+        </div>
+        <div className="md:col-span-6">
+          <Lead>
             <C>NestedDataset</C> puts several datasets behind one. The same
             sampler then draws windows from every recording, so one batch can
             mix sessions, subjects, labs and recording types.
           </Lead>
-          <Code code={CODE} className="mt-6" marks={["NestedDataset"]} />
         </div>
+      </div>
+      <div className="mt-6 grid grid-cols-1 items-start gap-x-10 gap-y-8 tall:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DatasetWall />
+        <Code code={CODE} small marks={["NestedDataset"]} />
       </div>
     </Slide>
   );

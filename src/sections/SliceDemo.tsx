@@ -172,7 +172,7 @@ function SlicePlot({
           aria-valuenow={Number(win.a.toFixed(2))}
           aria-valuetext={`from ${win.a.toFixed(2)} to ${win.b.toFixed(2)} seconds`}
           onKeyDown={onKeyDown}
-          className="absolute z-10 cursor-grab touch-none rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
+          className="absolute z-10 cursor-grab touch-pan-y rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
           style={{
             left: r.x0,
             width: Math.max(2, r.x1 - r.x0),
@@ -184,7 +184,7 @@ function SlicePlot({
             <div
               key={side}
               data-role={side}
-              className={`absolute top-0 h-full w-3 cursor-ew-resize touch-none ${
+              className={`absolute top-0 h-full w-3 cursor-ew-resize touch-pan-y ${
                 side === "left" ? "-left-1.5" : "-right-1.5"
               }`}
             />

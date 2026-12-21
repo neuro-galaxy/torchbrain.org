@@ -95,6 +95,7 @@ export function LaneLabel({
   extra,
   nameSize = 13,
   nameColor = INK,
+  inline = false,
 }: {
   x: number;
   y: number; // vertical center of the label block
@@ -104,7 +105,26 @@ export function LaneLabel({
   extra?: string;
   nameSize?: number;
   nameColor?: string;
+  /** Type on the same line as the name (for short lanes). */
+  inline?: boolean;
 }) {
+  if (inline) {
+    return (
+      <text
+        x={x}
+        y={y + 4.5}
+        fontFamily={MONO}
+        fontSize={nameSize}
+        fontWeight={700}
+        fill={nameColor}
+      >
+        {name}
+        <tspan dx={8} fontSize={11} fontWeight={400} fill={TYPES[type].ink}>
+          {typeName}
+        </tspan>
+      </text>
+    );
+  }
   return (
     <g style={{ transition: "fill 300ms" }}>
       <text

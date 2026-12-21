@@ -188,6 +188,7 @@ function Lanes({
                 type={spec.type}
                 typeName={lab.sub}
                 extra={lab.extra}
+                inline={lane.h < 34}
               />
             ) : (
               <text

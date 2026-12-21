@@ -14,7 +14,6 @@ import {
   TRIAL_LINE,
   TYPES,
   WINDOW_TINT,
-  WINDOW_TINT_ALPHA,
   type TypeKey,
 } from "../lib/colors";
 import {
@@ -42,7 +41,7 @@ import {
   type ReachRecording,
 } from "../lib/synth";
 
-const DURATION = 60; // seconds in the file
+const DURATION = 16; // seconds in the file
 const WIN_LEN = 2;
 
 // Times (ms into each loop) at which each line of code runs, and the loop length.
@@ -261,14 +260,14 @@ function LazyDemo() {
   const [elapsed, setElapsed] = useState(0);
   const elapsedRef = useRef(0);
   const rng = useRef(mulberry32(5));
-  const [start, setStart] = useState(30);
+  const [start, setStart] = useState(7);
 
   useInterval(
     () => {
       let next = elapsedRef.current + 50;
       if (next >= LOOP_MS) {
         next = 0;
-        setStart(Math.round(4 + rng.current() * (DURATION - 8)));
+        setStart(Math.round(1 + rng.current() * (DURATION - 4)));
       }
       elapsedRef.current = next;
       setElapsed(next);
@@ -323,6 +322,17 @@ vel = window.hand.vel`;
 
   const winX = (d: Box) => d.x + (start / DURATION) * d.w;
   const winW = (d: Box) => (WIN_LEN / DURATION) * d.w;
+  const win = (() => {
+    if (!L) return { x: 0, w: 0, top: 0, bottom: 0 };
+    const d0 = L.lanes[0].data;
+    const last = L.lanes[L.lanes.length - 1].lane;
+    return {
+      x: winX(d0) - 2,
+      w: winW(d0) + 4,
+      top: L.lanes[0].lane.y - (L.wide ? 3 : 20),
+      bottom: last.y + last.h + 3,
+    };
+  })();
 
   return (
     <Slide id="lazy">
@@ -378,6 +388,20 @@ vel = window.hand.vel`;
                 className="block"
               >
                 <FileLanes L={L} rec={rec} />
+                {/* the recorded window's tint, under the data that is read */}
+                <rect
+                  x={win.x}
+                  y={win.top}
+                  width={win.w}
+                  height={win.bottom - win.top}
+                  fill={WINDOW_TINT}
+                  fillOpacity={0.22}
+                  style={{
+                    mixBlendMode: "multiply",
+                    opacity: step >= 1 ? 1 : 0,
+                    transition: "opacity 400ms",
+                  }}
+                />
                 {FIELDS.map((f, i) => {
                   const at = f.readAt;
                   // How far the read of this field has got through the window.
@@ -415,6 +439,15 @@ vel = window.hand.vel`;
                           width={w}
                           height={lane.h - 3}
                           fill={TYPES[f.type].fill}
+                        />
+                        <rect
+                          x={x + 0.5}
+                          y={lane.y + 2}
+                          width={w - 1}
+                          height={lane.h - 4}
+                          fill="none"
+                          stroke={TYPES[f.type].ink}
+                          strokeWidth={1}
                         />
                         {fieldData(
                           f,
@@ -475,41 +508,21 @@ vel = window.hand.vel`;
                   );
                 })}
 
-                {/* the recorded slice window, across all fields */}
-                {(() => {
-                  const d0 = L.lanes[0].data;
-                  const top = L.lanes[0].lane.y - (L.wide ? 3 : 20);
-                  const last = L.lanes[L.lanes.length - 1].lane;
-                  const bottom = last.y + last.h + 3;
-                  return (
-                    <g
-                      style={{
-                        opacity: step >= 1 ? 1 : 0,
-                        transition: "opacity 400ms",
-                      }}
-                    >
-                      <rect
-                        x={winX(d0) - 2}
-                        y={top}
-                        width={winW(d0) + 4}
-                        height={bottom - top}
-                        fill={WINDOW_TINT}
-                        fillOpacity={WINDOW_TINT_ALPHA}
-                        style={{ mixBlendMode: "multiply" }}
-                      />
-                      <rect
-                        x={winX(d0) - 2}
-                        y={top}
-                        width={winW(d0) + 4}
-                        height={bottom - top}
-                        fill="none"
-                        stroke={INK}
-                        strokeWidth={1.5}
-                        strokeDasharray="4 3"
-                      />
-                    </g>
-                  );
-                })()}
+                {/* the window's outline, on top of everything */}
+                <rect
+                  x={win.x}
+                  y={win.top}
+                  width={win.w}
+                  height={win.bottom - win.top}
+                  fill="none"
+                  stroke={INK}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  style={{
+                    opacity: step >= 1 ? 1 : 0,
+                    transition: "opacity 400ms",
+                  }}
+                />
               </svg>
             )}
             {!L && <div className="h-[230px]" />}
@@ -521,7 +534,7 @@ vel = window.hand.vel`;
           </div>
 
           {/* memory */}
-          <div className="mt-3 rounded-[8px] border-[1.5px] border-ink bg-white px-3 py-2.5 font-mono text-[12px] tall:mt-4 tall:text-[12.5px]">
+          <div className="mt-3 rounded-[8px] border-[1.5px] border-ink bg-white px-3 py-2.5 font-mono text-[11px] sm:text-[12px] tall:mt-4 tall:text-[12.5px]">
             <div className="flex flex-wrap justify-between gap-x-6 text-mute">
               <span className="font-bold text-ink">in memory</span>
               <span className="tabular-nums">
