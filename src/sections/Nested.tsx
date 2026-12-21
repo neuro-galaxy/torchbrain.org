@@ -20,30 +20,33 @@ loader = DataLoader(dataset, sampler=sampler, batch_size=32, collate_fn=collate)
 function Nested() {
   return (
     <Section id="multi-dataset">
-      <header className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
+      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
           <Eyebrow>Multi-dataset training</Eyebrow>
-          <Headline size="lg">
-            Train on many datasets with one DataLoader.
-          </Headline>
-          <Lead className="mt-5 max-w-[480px]">
-            <p>
-              <C>NestedDataset</C> puts several datasets behind one. The same
-              sampler then draws windows from every recording, so one batch can
-              mix sessions, subjects, labs and recording types.
-            </p>
-          </Lead>
+          <Headline>Train on many datasets with one DataLoader.</Headline>
         </div>
-        <Listing code={NESTED_PY} file="train.py" />
+        <Lead className="max-w-[480px] lg:pt-[36px]">
+          <p>
+            <C>NestedDataset</C> puts several datasets behind one. The same
+            sampler then draws windows from every recording, so one batch can
+            mix sessions, subjects, labs and recording types.
+          </p>
+        </Lead>
       </header>
 
-      <div id="wall" className="mt-10 sm:mt-12">
+      <div id="wall" className="mt-9 sm:mt-10">
         <WallFigure />
       </div>
-      <p className="mt-2 text-[13.5px] leading-[1.55] text-mute">
-        Recording ids become <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>.
-        The dataset ids and sizes are real; the signals drawn are synthetic.
-      </p>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+        <Listing code={NESTED_PY} file="train.py" />
+        <p className="max-w-[460px] text-[13.5px] leading-[1.55] text-mute lg:pt-4">
+          Recording ids become{" "}
+          <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>. The signals drawn
+          are synthetic; the dataset names, sizes and Perich session ids are
+          real.
+        </p>
+      </div>
     </Section>
   );
 }

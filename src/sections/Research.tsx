@@ -22,18 +22,16 @@ function Research() {
           <li key={p.name}>
             <a
               href={p.url}
-              className="group grid h-full gap-x-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] rounded-[5px] border border-ink/80 bg-white/80 px-3 py-[7px] transition-colors hover:bg-white"
+              className="group grid h-full gap-x-3 rounded-[5px] border border-ink/80 bg-white/80 px-3 py-[7px] transition-colors hover:bg-white sm:grid-cols-[8.5rem_minmax(0,1fr)]"
             >
+              <span className="font-mono text-[13px] font-bold">{p.name}</span>
               <span>
-                <span className="font-mono text-[13px] font-bold sm:block">
-                  {p.name}
+                <span className="block text-[13.5px] leading-[1.4] text-[#2b2f36] group-hover:text-accent">
+                  {p.title}
                 </span>
-                <span className="ml-2 text-[12px] text-mute sm:ml-0 sm:block">
+                <span className="block text-[12px] whitespace-nowrap text-mute">
                   {p.venue}
                 </span>
-              </span>
-              <span className="text-[13.5px] leading-[1.4] text-[#2b2f36] group-hover:text-accent">
-                {p.title}
               </span>
             </a>
           </li>

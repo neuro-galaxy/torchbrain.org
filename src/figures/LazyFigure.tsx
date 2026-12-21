@@ -32,19 +32,21 @@ import {
 import { MONO, SANS, crisp, spikeTicks, tracePath, type Box } from "./draw";
 
 const DURATION = 20;
-const T0 = 10.0;
-const T1 = 11.0;
+const T0 = 8.0;
+const T1 = 10.5; // an eighth of the recording, so the read region is easy to see
 
 const LAZY_LINES = [
   'data = Data.load("recording.h5")',
-  "window = data.slice(10.0, 11.0)",
+  "window = data.slice(8.0, 10.5)",
   "window.cursor.vel",
   "window.spikes.timestamps",
 ];
 
 // Milliseconds into each loop at which each line runs, and the loop length.
-const STEP_AT = [700, 2500, 4300, 6100];
-const LOOP_MS = 10500;
+// Short first steps, so a field shows its read region most of the time.
+const STEP_AT = [300, 1300, 2300, 3700];
+const LOOP_MS = 10000;
+const START_MS = 2400; // the first frame already shows a field read
 
 type FieldKey = "spikes" | "lfp" | "cursor" | "trials" | "units";
 
@@ -236,8 +238,8 @@ function LazyFigure() {
     [near],
   );
 
-  const [elapsed, setElapsed] = useState(0);
-  const elapsedRef = useRef(0);
+  const [elapsed, setElapsed] = useState(START_MS);
+  const elapsedRef = useRef(START_MS);
   useInterval(
     () => {
       elapsedRef.current = (elapsedRef.current + 100) % LOOP_MS;
@@ -272,7 +274,7 @@ function LazyFigure() {
               {
                 ...data,
                 x: data.x + (T0 - 0.5) * (data.w / DURATION),
-                w: (data.w / DURATION) * 2,
+                w: (data.w / DURATION) * (T1 - T0 + 1),
               },
               field.key === "spikes" ? INK : TRACE,
               TRIAL_FILL,
@@ -339,7 +341,7 @@ function LazyFigure() {
             viewBox={`0 0 ${G.width} ${G.height}`}
             className="block"
             role="img"
-            aria-label="recording.h5 on disk, with fields spikes, lfp, cursor, trials and units drawn in gray. After window.cursor.vel and window.spikes.timestamps run, only those two fields are drawn in color, and only inside the window from 10 to 11 seconds."
+            aria-label="recording.h5 on disk, with fields spikes, lfp, cursor, trials and units drawn in gray. After window.cursor.vel and window.spikes.timestamps run, only those two fields are drawn in color, and only inside the window from 8 to 10.5 seconds."
           >
             <rect
               x={1}
@@ -576,7 +578,7 @@ function LazyFigure() {
                 read from disk{" "}
                 <tspan fill={INK} fontWeight={600} className="tnum">
                   {reads.length} of {NUM_ARRAYS} arrays,{" "}
-                  {reads.length ? "1 s" : "0 s"} of {DURATION} s
+                  {reads.length ? `${T1 - T0} s` : "0 s"} of {DURATION} s
                 </tspan>
               </text>
               {reads.length === 0 ? (
