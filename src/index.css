@@ -1,35 +1,150 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-rule, currentcolor);
   }
 }
 
-@theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+/* Laptops with short screens: the first two screens tighten to fit. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 800px));
 
-  --w-wide: 1500px;
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Ink and paper. Keep in sync with src/lib/colors.ts. */
+  --color-ink: #111318;
+  --color-mute: #5d6470;
+  --color-faint: #8b919b;
+  --color-rule: #e2e4e8;
+  --color-wash: #f6f7f8;
+
+  /* The paper figures' data types: pale lane fill and darker label hue. */
+  --color-irregular: #fdf3d3;
+  --color-irregular-ink: #a07400;
+  --color-regular: #dde9f6;
+  --color-regular-ink: #2c64a0;
+  --color-interval: #fbe0e1;
+  --color-interval-ink: #c23a32;
+  --color-arraydict: #e5f3d9;
+  --color-arraydict-ink: #3b7f27;
+
+  /* The logo's flame, and a deeper tone of it for text links and the one
+     primary action (4.9:1 on white). */
+  --color-flame: #e4552b;
+  --color-accent: #c4431c;
+  --color-accent-deep: #a63815;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: #0e0e0e;
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: 300;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
 
-  color: #fff;
+pre,
+code,
+.font-mono {
+  font-variant-ligatures: none;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: #fbe7a8;
+}
+
+/* Inline links in prose */
+.prose-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 150ms;
+}
+.prose-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Inline code in prose */
+.ic {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Hide scrollbars on code blocks without losing the ability to scroll. */
+.code-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d7dc transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A sampler's newest window grows out of its track. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.grow-y {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grow-y 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Links in lists and tables: quiet until hovered. */
+.quiet-link {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms;
+}
+.quiet-link:hover {
+  text-decoration-color: currentColor;
+}
+.hair-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-accent) 40%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 150ms,
+    text-decoration-color 150ms;
+}
+.hair-link:hover {
+  color: var(--color-accent);
+  text-decoration-color: currentColor;
 }
