@@ -4,19 +4,19 @@
 import type { ReactNode } from "react";
 import Listing from "../components/Listing";
 import { A, C, Container } from "../components/Prose";
-import BatchFigure from "../figures/BatchFigure";
-import DataFormatFigure from "../figures/DataFormatFigure";
-import LazyFigure from "../figures/LazyFigure";
 import Locator, { type Part } from "../figures/picture/Locator";
-import SamplersFigure from "../figures/SamplersFigure";
+import BatchFigure from "../figures/zoom/BatchFigure";
+import LazyFigure from "../figures/zoom/LazyFigure";
+import SamplerFigure from "../figures/zoom/SamplerFigure";
+import SliceFigure from "../figures/zoom/SliceFigure";
 import { LINKS } from "../lib/content";
 
 /** A locator in a small frame, with a plain label under it. */
 function Inset({ part, where }: { part: Part; where: string }) {
   return (
-    <figure className="w-[300px] max-w-full">
-      <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-1.5">
-        <Locator part={part} width={286} />
+    <figure className="w-fit">
+      <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-2">
+        <Locator part={part} />
       </div>
       <figcaption className="mt-2 font-mono text-[12px] text-mute">
         {where}
@@ -31,7 +31,7 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 export function Headline({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.028em] text-balance sm:text-[40px]">
+    <h2 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.028em] text-balance sm:text-[38px]">
       {children}
     </h2>
   );
@@ -59,37 +59,32 @@ function Zoom({
   flip?: boolean;
 }) {
   return (
-    <section id={id} className="scroll-mt-16 py-12 sm:py-16">
+    <section id={id} className="scroll-mt-16 py-8 sm:py-9">
       <Container>
         <div
           className={`grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-7 ${
             flip
-              ? "lg:grid-cols-[minmax(0,680px)_1fr_300px]"
-              : "lg:grid-cols-[300px_minmax(0,680px)]"
+              ? "lg:grid-cols-[minmax(0,1fr)_318px]"
+              : "lg:grid-cols-[318px_minmax(0,1fr)]"
           }`}
         >
-          <div className={flip ? "lg:order-last lg:col-start-3" : ""}>
+          <div className={flip ? "lg:order-last lg:col-start-2" : ""}>
             <Inset part={part} where={where} />
           </div>
           <header className={flip ? "lg:col-start-1 lg:row-start-1" : ""}>
             <Eyebrow>{eyebrow}</Eyebrow>
             <Headline>{title}</Headline>
-            <div className="mt-4 max-w-[620px] space-y-3 text-[17px] leading-[1.6] text-[#2b2f36]">
+            <div className="mt-3 max-w-[680px] space-y-2.5 text-[16.5px] leading-[1.6] text-[#2b2f36]">
               {children}
             </div>
             {aside && <div className="mt-6 max-w-[520px]">{aside}</div>}
           </header>
         </div>
-        <div className="mt-10 sm:mt-12">{figure}</div>
+        <div className="mt-7 sm:mt-8">{figure}</div>
       </Container>
     </section>
   );
 }
-
-const SLICE_PY = `window = data.slice(4.0, 6.0)
-window.spikes.timestamps  # from 0 to 2 s
-window.lfp.voltage        # 2,000 samples
-window.trials             # overlapping trials`;
 
 // The canonical example (the paper's listing).
 const LOADER_PY = `from torch.utils.data import DataLoader
@@ -121,12 +116,7 @@ function Zooms() {
         where="one recording"
         eyebrow="Data format"
         title="Crop every signal to the same time window."
-        aside={
-          <div>
-            <Listing code={SLICE_PY} />
-          </div>
-        }
-        figure={<DataFormatFigure compact />}
+        figure={<SliceFigure />}
       >
         <p>
           A recording is one <C>Data</C> object. Spike times stay spike times,
@@ -164,7 +154,7 @@ function Zooms() {
         where="the sampler"
         eyebrow="Samplers"
         title="Pick training windows on the fly."
-        figure={<SamplersFigure />}
+        figure={<SamplerFigure />}
       >
         <p>
           Recordings are stored whole. While training runs, a sampler decides
@@ -187,13 +177,17 @@ function Zooms() {
         figure={
           <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:gap-12">
             <BatchFigure />
-            <div className="min-w-0">
-              <Listing code={LOADER_PY} file="train.py" />
-              <p className="mt-3 text-[14px] leading-[1.55] text-mute">
+            <figure className="min-w-0">
+              <Listing
+                code={LOADER_PY}
+                file="train.py"
+                preClassName="sm:text-[12px]! sm:leading-[1.62]!"
+              />
+              <figcaption className="mt-2.5 text-[14px] leading-[1.55] text-mute">
                 Each batch is random one-second windows from 111 motor cortex
                 recordings.
-              </p>
-            </div>
+              </figcaption>
+            </figure>
           </div>
         }
       >

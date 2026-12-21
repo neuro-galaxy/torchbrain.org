@@ -6,7 +6,7 @@ import { LINKS, PAPER_URL } from "../lib/content";
 
 export function Join() {
   return (
-    <section id="join" className="scroll-mt-16 py-16 sm:py-24">
+    <section id="join" className="scroll-mt-16 py-10 sm:py-12">
       <Container>
         <h2 className="text-[34px] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-[56px]">
           Come build it with us.

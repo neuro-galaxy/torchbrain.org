@@ -10,9 +10,20 @@
 import { INK, MUTE, TRACE, TYPES, WINDOW_TINT } from "../../lib/colors";
 import { PERICH_SESSIONS } from "../../lib/content";
 import { hash2, mulberry32, uniform, valueNoise } from "../../lib/random";
+import {
+  BOX_FILL,
+  MODEL_FILL,
+  MODEL_LINE,
+  MONO,
+  SANS,
+  SPIKE_INK,
+  arrow,
+  roundRect,
+  text,
+  type Box,
+} from "../ink/canvas";
 
-const MONO = "'JetBrains Mono', ui-monospace, monospace";
-const SANS = "Inter, ui-sans-serif, system-ui, sans-serif";
+export type { Box };
 
 /* -------------------------------------------------------------------------- */
 /* The datasets                                                               */
@@ -72,13 +83,6 @@ export const BATCH = 32;
 /* -------------------------------------------------------------------------- */
 /* Layout                                                                     */
 /* -------------------------------------------------------------------------- */
-
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 export interface Band extends Box {
   group: number;
@@ -193,24 +197,15 @@ function wideGeo(W: number, H: number): Geo {
   const gridRows = 8;
   const gap = 4;
   const cellW = Math.floor((R - 30 - (cols - 1) * gap) / cols);
-  const room = model.y - (sampler.y + sampler.h) - 2 * 30; // arrows
-  const maxGridH = room - 46 - 14;
+  // Sampler, batch and model make one column as tall as the wall; the
+  // batch takes what the arrows leave.
+  const top = sampler.y + sampler.h + 16;
+  const batch = { x: x0, y: top, w: R - 1, h: model.y - 30 - top };
+  const gridH = batch.h - 46 - 14;
   const cellH = Math.max(
     18,
-    Math.min(
-      Math.round(cellW / 1.9),
-      Math.floor((maxGridH - (gridRows - 1) * gap) / gridRows),
-    ),
+    Math.floor((gridH - (gridRows - 1) * gap) / gridRows),
   );
-  const gridH = gridRows * cellH + (gridRows - 1) * gap;
-  const batchH = 46 + gridH + 14;
-  const free = model.y - (sampler.y + sampler.h);
-  const batch = {
-    x: x0,
-    y: Math.round(sampler.y + sampler.h + (free - batchH) / 2),
-    w: R - 1,
-    h: batchH,
-  };
   const winW = Math.round((bandH * cellW) / cellH);
   return {
     w: W,
@@ -334,8 +329,6 @@ function traceValue(kind: Kind, seed: number, t: number): number {
   );
 }
 
-const SPIKE_INK = "#30343b";
-
 /**
  * Draw a stretch of a recording into a box. `offset` is where the stretch
  * starts in the recording (wall px) and `scale` how much it is magnified, so
@@ -396,77 +389,6 @@ function drawSignal(
 /* Drawing helpers                                                            */
 /* -------------------------------------------------------------------------- */
 
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  b: Box,
-  r: number,
-  fill: string | null,
-  stroke: string | null,
-  lw = 1,
-) {
-  // Align odd-width strokes to the pixel grid.
-  const o = lw % 2 === 1 ? 0.5 : 0;
-  ctx.beginPath();
-  ctx.roundRect(b.x + o, b.y + o, b.w - 2 * o, b.h - 2 * o, r);
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.lineWidth = lw;
-    ctx.strokeStyle = stroke;
-    ctx.stroke();
-  }
-}
-
-function arrow(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  color = INK,
-) {
-  const a = Math.atan2(y1 - y0, x1 - x0);
-  const hl = 8;
-  const hw = 4;
-  const bx = x1 - hl * Math.cos(a);
-  const by = y1 - hl * Math.sin(a);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(bx, by);
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(bx - hw * Math.sin(a), by + hw * Math.cos(a));
-  ctx.lineTo(bx + hw * Math.sin(a), by - hw * Math.cos(a));
-  ctx.closePath();
-  ctx.fill();
-}
-
-function text(
-  ctx: CanvasRenderingContext2D,
-  s: string,
-  x: number,
-  y: number,
-  font: string,
-  color: string,
-  align: CanvasTextAlign = "left",
-): number {
-  ctx.font = font;
-  ctx.fillStyle = color;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(s, x, y);
-  return ctx.measureText(s).width;
-}
-
-export const MODEL_FILL = "#efefef";
-export const MODEL_LINE = "#9aa0a8";
-const BOX_FILL = "#f8f8f8";
 const CELL_EMPTY = "rgba(255,255,255,0.55)";
 
 /** Everything that does not move: boxes, lanes, recordings, labels, arrows. */
@@ -662,9 +584,11 @@ function pickWindow(sim: Sim, g: Geo): { band: number; x: number } {
     for (let i = 0; i < room.length; i++) {
       if (r < room[i]) {
         const x = Math.round(r) + 2;
+        // nor next to one on a neighboring recording of the same dataset
         const clash = sim.live.some(
           (s) =>
-            s.band === i &&
+            Math.abs(s.band - i) <= 1 &&
+            g.bands[s.band].group === g.bands[i].group &&
             Math.abs(s.x - x) < g.winW + 6 &&
             sim.t < lands(s) + MARK_S,
         );
@@ -785,8 +709,8 @@ export function drawFrame(
     const open = easeIO(clamp01(age / OPEN_S));
     const w = Math.max(1, Math.round(g.winW * open));
     const x = band.x + s.x + Math.round((g.winW - w) / 2);
-    const y = band.y - 3;
-    const h = band.h + 6;
+    const y = band.y - 2;
+    const h = band.h + 4;
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.globalCompositeOperation = "multiply";
@@ -962,16 +886,37 @@ export function drawFrame(
     if (s) {
       const band = g.bands[s.band];
       const cls = GROUPS[band.group].cls;
-      const dw = text(ctx, `"${cls}/`, x + lw, g.readoutY, `500 ${font}`, INK);
-      // On phones the recording id goes on the next line.
-      text(
-        ctx,
-        `${band.id}"`,
-        g.phone ? x : x + lw + dw,
-        g.phone ? g.readoutY + 14 : g.readoutY,
-        `400 ${font}`,
-        MUTE,
-      );
+      if (band.id === "…") {
+        // Only Perich's recording ids are known here: name the dataset.
+        text(ctx, "from ", x + lw, g.readoutY, `400 ${font}`, MUTE);
+        ctx.font = `400 ${font}`;
+        text(
+          ctx,
+          cls,
+          x + lw + ctx.measureText("from ").width,
+          g.readoutY,
+          `500 ${font}`,
+          INK,
+        );
+      } else {
+        const dw = text(
+          ctx,
+          `"${cls}/`,
+          x + lw,
+          g.readoutY,
+          `500 ${font}`,
+          INK,
+        );
+        // On phones the recording id goes on the next line.
+        text(
+          ctx,
+          `${band.id}"`,
+          g.phone ? x : x + lw + dw,
+          g.phone ? g.readoutY + 14 : g.readoutY,
+          `400 ${font}`,
+          MUTE,
+        );
+      }
     }
   }
 }
