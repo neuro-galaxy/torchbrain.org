@@ -43,10 +43,10 @@ function Code({
 
   return (
     <div
-      className={`min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-panel ${className}`}
+      className={`min-w-0 overflow-hidden rounded-[10px] border-[1.5px] border-ink bg-box ${className}`}
     >
       {title && (
-        <div className="border-b border-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-gray-500">
+        <div className="border-b-[1.5px] border-ink px-4 py-1.5 font-mono text-[11px] font-bold text-ink">
           {title}
         </div>
       )}
@@ -57,9 +57,9 @@ function Code({
           {lines.map((tokens, i) => (
             <div
               key={i}
-              className={`-mx-2 rounded-[3px] px-2 max-sm:pl-[calc(0.5rem+6ch)] max-sm:-indent-[6ch] transition-[background-color,opacity] duration-300 ${
-                i === activeLine ? "bg-white/[0.07]" : ""
-              } ${dimFrom !== null && i >= dimFrom ? "opacity-35" : ""}`}
+              className={`-mx-4 border-l-2 px-[14px] max-sm:pl-[calc(14px+6ch)] max-sm:-indent-[6ch] transition-[background-color,border-color,opacity] duration-300 ${
+                i === activeLine ? "border-ink bg-mark" : "border-transparent"
+              } ${dimFrom !== null && i >= dimFrom ? "opacity-40" : ""}`}
             >
               {tokens.length === 0
                 ? " "
@@ -71,7 +71,7 @@ function Code({
                           TYPE_CLASS[t.text]
                             ? TYPE_CLASS[t.text]
                             : TOKEN_CLASS[t.kind]
-                        } ${marks?.includes(t.text) ? "rounded-[2px] bg-white/[0.1] text-white" : ""}`}
+                        } ${marks?.includes(t.text) ? "rounded-[2px] bg-mark font-semibold" : ""}`}
                       >
                         {t.text}
                       </span>

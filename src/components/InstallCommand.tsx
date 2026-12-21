@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "./Icons";
 
+/** A shell command in a hairline box, with a copy button. */
 function InstallCommand({
   command,
   className = "",
@@ -10,30 +11,34 @@ function InstallCommand({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard?.writeText(command);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const copy = () => {
+    navigator.clipboard?.writeText(command).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      },
+      () => {},
+    );
   };
 
   return (
-    <button
-      onClick={handleCopy}
-      title="Copy to clipboard"
-      className={`group flex cursor-pointer items-center gap-4 rounded-md border border-white/[0.12] bg-white/[0.04] py-2.5 pr-3.5 pl-4 font-mono text-[13px] text-gray-100 transition hover:border-white/20 hover:bg-white/[0.07] sm:text-sm ${className}`}
+    <div
+      className={`inline-flex h-11 max-w-full items-center rounded-[8px] border-[1.5px] border-ink bg-white font-mono text-[13px] sm:text-[14px] ${className}`}
     >
-      <span>
-        <span className="text-gray-500 select-none">$ </span>
+      <code className="truncate pr-3 pl-4">
+        <span className="text-faint select-none">$ </span>
         {command}
-      </span>
-      <span className="text-gray-500 transition group-hover:text-gray-300">
-        {copied ? (
-          <CheckIcon className="size-4 text-arraydict" />
-        ) : (
-          <CopyIcon />
-        )}
-      </span>
-    </button>
+      </code>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? "Copied" : "Copy command"}
+        title="Copy"
+        className="flex h-full shrink-0 cursor-pointer items-center rounded-r-[7px] border-l-[1.5px] border-ink px-3 text-ink transition-colors hover:bg-irregular"
+      >
+        {copied ? <CheckIcon /> : <CopyIcon />}
+      </button>
+    </div>
   );
 }
 

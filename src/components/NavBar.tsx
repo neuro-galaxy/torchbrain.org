@@ -36,7 +36,7 @@ function NavBar() {
   return (
     <nav
       aria-label="Page sections"
-      className={`fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-ink/85 backdrop-blur-md transition-[translate,opacity] duration-300 ${
+      className={`fixed inset-x-0 top-0 z-50 border-b border-rule bg-white/90 backdrop-blur-md transition-[translate,opacity] duration-300 ${
         shown
           ? "translate-y-0 opacity-100"
           : "pointer-events-none -translate-y-full opacity-0"
@@ -51,17 +51,17 @@ function NavBar() {
             tabIndex={shown ? 0 : -1}
           >
             <img className="h-7" src="/images/torchbrain.svg" alt="" />
-            <span className="font-mono text-sm font-bold sm:text-base">
+            <span className="font-mono text-[15px] font-bold tracking-[-0.01em]">
               torch_brain
             </span>
           </a>
 
-          <div className="hidden items-center gap-7 text-sm text-gray-400 md:flex">
+          <div className="hidden items-center gap-7 text-[14px] text-mute md:flex">
             {SECTIONS.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className="transition hover:text-white"
+                className="transition hover:text-ink"
                 tabIndex={shown ? 0 : -1}
               >
                 {s.label}
@@ -69,11 +69,11 @@ function NavBar() {
             ))}
           </div>
 
-          <div className="flex items-center gap-4 text-gray-300 sm:gap-5">
+          <div className="flex items-center gap-4 text-mute sm:gap-5">
             {PAPER_URL && (
               <a
                 href={PAPER_URL}
-                className="hidden text-sm transition hover:text-white sm:inline"
+                className="hidden text-sm transition hover:text-ink sm:inline"
                 tabIndex={shown ? 0 : -1}
               >
                 Paper
@@ -81,7 +81,7 @@ function NavBar() {
             )}
             <a
               href={LINKS.docs}
-              className="flex items-center gap-2 text-sm transition hover:text-white"
+              className="flex items-center gap-2 text-sm transition hover:text-ink"
               tabIndex={shown ? 0 : -1}
             >
               <DocsIcon />
@@ -89,7 +89,7 @@ function NavBar() {
             </a>
             <a
               href={LINKS.github}
-              className="flex items-center gap-2 text-sm transition hover:text-white"
+              className="flex items-center gap-2 text-sm transition hover:text-ink"
               tabIndex={shown ? 0 : -1}
             >
               <GitHubIcon />

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { C, Eyebrow, Lead, More, Slide, Title } from "../components/Section";
-import { COLORS } from "../lib/colors";
+import { TYPES } from "../lib/colors";
 import {
   BRAINSET_GROUPS,
   LINKS,
@@ -70,11 +70,12 @@ function statusAt(item: Schedule, t: number): string | null {
   return i === -1 ? "DONE" : STAGES[i][0];
 }
 
+// Status words in neutral tones: data-type colors mean data types only.
 function statusClass(status: string) {
-  if (status.includes("DONE")) return "text-[#8fbf96]";
-  if (status.includes("FAILED")) return "text-[#e58b80]";
-  if (status.includes("DOWNLOADING")) return "text-[#8aa9d6]";
-  return "text-[#d6c48a]";
+  if (status.includes("DONE")) return "text-faint";
+  if (status.includes("FAILED")) return "text-ink font-bold";
+  if (status.includes("DOWNLOADING")) return "text-mute italic";
+  return "text-ink font-semibold";
 }
 
 function Terminal() {
@@ -126,19 +127,20 @@ function Terminal() {
   return (
     <div
       ref={viewRef}
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-panel"
+      className="flex h-full flex-col overflow-hidden rounded-[10px] border-[1.5px] border-ink bg-box"
     >
-      <div className="border-b border-white/[0.06] px-4 py-1.5 font-mono text-[11px] text-gray-500">
-        terminal
+      <div className="flex justify-between border-b-[1.5px] border-ink px-4 py-1.5 font-mono text-[11px] text-mute">
+        <span className="font-bold text-ink">terminal</span>
+        <span className="text-faint">brainsets CLI</span>
       </div>
       <pre
         ref={preRef}
-        className="h-[340px] overflow-hidden px-4 whitespace-pre-wrap py-3 lg:h-0 lg:min-h-0 lg:flex-1 font-mono text-[11px] leading-5 text-gray-300 tall:text-[12px] tall:leading-[21px]"
+        className="h-[340px] overflow-hidden px-4 whitespace-pre-wrap py-3 lg:h-0 lg:min-h-0 lg:flex-1 font-mono text-[11px] leading-5 text-body tall:text-[12px] tall:leading-[21px]"
         aria-label={`Terminal running: ${COMMAND}`}
       >
         <div>
-          <span className="text-gray-500 select-none">$ </span>
-          <span className="text-white">{typed.split(" ")[0]}</span>
+          <span className="text-faint select-none">$ </span>
+          <span className="font-semibold text-ink">{typed.split(" ")[0]}</span>
           {typed.includes(" ") && (
             <span>{typed.slice(typed.indexOf(" "))}</span>
           )}
@@ -165,7 +167,7 @@ function Terminal() {
         )}
         {finished && (
           <div>
-            <span className="text-gray-500 select-none">$ </span>
+            <span className="text-faint select-none">$ </span>
             <span className="animate-caret">▌</span>
           </div>
         )}
@@ -180,28 +182,27 @@ function Terminal() {
 
 // Data type of each group's main signal: spikes are IrregularTimeSeries, the
 // rest are RegularTimeSeries.
-const GROUP_COLOR: Record<string, string> = {
-  Spiking: COLORS.irregular,
-  "Calcium imaging": COLORS.regular,
-  iEEG: COLORS.regular,
-  EEG: COLORS.regular,
+const GROUP_TYPE: Record<string, keyof typeof TYPES> = {
+  Spiking: "irregular",
+  "Calcium imaging": "regular",
+  iEEG: "regular",
+  EEG: "regular",
 };
 
 function Brainsets() {
   return (
     <Slide id="brainsets" align="top">
-      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-start">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-12 md:items-end">
         <div className="md:col-span-6">
-          <Eyebrow>brainsets</Eyebrow>
+          <Eyebrow>Brainsets</Eyebrow>
           <Title>{`${NUM_BRAINSETS} public datasets, one command away.`}</Title>
         </div>
         <div className="md:col-span-6">
           <Lead>
-            Each pipeline downloads a public dataset from archives such as DANDI
-            and OpenNeuro and converts it to the TorchBrain format. It runs in a
-            fresh environment built with uv from pinned dependencies, processes
-            sessions in parallel with <C>--cores</C>, and comes with a
-            ready-to-use <C>Dataset</C> class.
+            <C>brainsets prepare</C> downloads a public dataset and converts it
+            to the TorchBrain format, inside an isolated environment built from
+            pinned dependencies. Each one comes with a ready-to-use{" "}
+            <C>Dataset</C> class.
           </Lead>
         </div>
       </div>
@@ -211,29 +212,32 @@ function Brainsets() {
 
         <div>
           <div className="flex flex-col gap-3 tall:gap-5">
-            {BRAINSET_GROUPS.map((g) => (
-              <div key={g.name}>
-                <div className="flex items-baseline gap-2 border-b border-white/[0.1] pb-1 text-sm">
-                  <span
-                    className="size-2 shrink-0 self-center"
-                    style={{ background: GROUP_COLOR[g.name] }}
-                    aria-hidden
-                  />
-                  <span className="font-semibold text-white">{g.name}</span>
-                  <span className="text-gray-500">{g.detail}</span>
+            {BRAINSET_GROUPS.map((g) => {
+              const type = TYPES[GROUP_TYPE[g.name]];
+              return (
+                <div key={g.name}>
+                  <div className="flex items-baseline gap-2 border-b-[1.5px] border-ink pb-1 text-[14px]">
+                    <span
+                      className="size-2.5 shrink-0 self-center rounded-[2px] border border-ink"
+                      style={{ background: type.fill }}
+                      aria-hidden
+                    />
+                    <span className="font-semibold text-ink">{g.name}</span>
+                    <span className="text-mute">{g.detail}</span>
+                  </div>
+                  <ul className="mt-1 font-mono text-[12px] leading-[18px] text-ink tall:mt-1.5 tall:leading-[19px]">
+                    {g.brainsets.map((b) => (
+                      <li key={b.id} className="truncate">
+                        {b.id}
+                        {b.benchmark && (
+                          <span className="text-faint"> · {b.benchmark}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="mt-1 font-mono text-xs leading-[18px] text-gray-300 tall:mt-1.5 tall:leading-[19px]">
-                  {g.brainsets.map((b) => (
-                    <li key={b.id} className="truncate">
-                      {b.id}
-                      {b.benchmark && (
-                        <span className="text-gray-500"> · {b.benchmark}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <More href={LINKS.pipelineGuide} className="mt-4 tall:mt-5">
             Read the brainsets guide

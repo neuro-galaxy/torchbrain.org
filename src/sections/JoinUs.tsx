@@ -4,17 +4,17 @@ import { Slide } from "../components/Section";
 import { LINKS, PAPER_URL } from "../lib/content";
 
 const secondary =
-  "flex items-center gap-2 rounded-md border border-white/[0.14] px-4 py-2.5 text-[15px] text-gray-200 transition hover:border-white/25 hover:text-white";
+  "flex h-11 items-center gap-2 rounded-[8px] border-[1.5px] border-ink bg-white px-4 text-[15px] font-medium text-ink transition-colors hover:bg-box";
 
 function JoinUs() {
   return (
     <Slide id="contribute">
       <div className="flex flex-col items-center text-center">
-        <img className="h-20 tall:h-24" src="/images/torchbrain.svg" alt="" />
-        <h2 className="mt-8 text-[32px] leading-tight font-semibold tracking-[-0.02em] text-white md:text-[40px] tall:text-[48px]">
+        <img className="h-24 tall:h-28" src="/images/torchbrain.svg" alt="" />
+        <h2 className="mt-7 text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink md:text-[42px] tall:text-[50px]">
           Come build it with us.
         </h2>
-        <p className="mt-4 max-w-xl text-base text-pretty text-gray-300">
+        <p className="mt-4 max-w-xl text-[16px]/[1.65] text-pretty text-body tall:text-[17px]/[1.65]">
           We welcome any and all contributions! New datasets, modalities and
           benchmarks are invaluable for growing the NeuroAI community.
         </p>
@@ -22,7 +22,7 @@ function JoinUs() {
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a
             href={LINKS.discord}
-            className="flex items-center gap-2 rounded-md bg-flame px-4 py-2.5 text-[15px] font-semibold text-ink transition hover:bg-orange-300"
+            className="flex h-11 items-center gap-2 rounded-[8px] border-[1.5px] border-ink bg-accent px-4 text-[15px] font-semibold text-white transition-colors hover:bg-accent-deep"
           >
             <DiscordIcon /> Join our Discord community
           </a>
@@ -41,7 +41,7 @@ function JoinUs() {
 
         <InstallCommand
           command="pip install torch torch_brain"
-          className="mt-8"
+          className="mt-6"
         />
       </div>
     </Slide>

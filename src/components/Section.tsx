@@ -30,7 +30,7 @@ export function Slide({
     <section
       id={id}
       data-snap
-      className={`relative scroll-mt-13 px-4 py-10 max-md:border-t max-md:border-white/[0.07] sm:px-8 md:flex md:min-h-[calc(100svh-52px)] md:flex-col ${layout} ${className}`}
+      className={`relative scroll-mt-13 px-5 py-12 max-md:border-t max-md:border-rule sm:px-8 md:flex md:min-h-[calc(100svh-52px)] md:flex-col ${layout} ${className}`}
     >
       <div
         className={`mx-auto w-full max-w-[1200px] ${align === "fill" ? "md:flex md:flex-1 md:flex-col" : ""}`}
@@ -41,9 +41,10 @@ export function Slide({
   );
 }
 
+/** A small, serious line above a headline. */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <div className="font-mono text-[12px] tracking-[0.04em] text-gray-400 uppercase">
+    <div className="text-[14px] leading-5 font-medium text-mute tall:text-[15px]">
       {children}
     </div>
   );
@@ -58,7 +59,7 @@ export function Title({
 }) {
   return (
     <h2
-      className={`mt-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-white md:text-[34px] tall:text-[40px] ${className}`}
+      className={`mt-2.5 text-[28px] leading-[1.12] font-semibold tracking-[-0.025em] text-balance text-ink md:text-[34px] tall:text-[40px] ${className}`}
     >
       {children}
     </h2>
@@ -74,7 +75,7 @@ export function Lead({
 }) {
   return (
     <p
-      className={`text-[15px]/6 text-pretty text-gray-300 tall:text-base/7 ${className}`}
+      className={`text-[15px]/[1.65] text-pretty text-body tall:text-[16px]/[1.65] ${className}`}
     >
       {children}
     </p>
@@ -94,24 +95,28 @@ export function More({
   return (
     <a
       href={href}
-      className={`inline-flex items-center gap-1.5 text-sm text-flame transition hover:text-orange-300 ${className}`}
+      className={`group inline-flex items-center gap-1.5 text-[14px] font-medium text-accent transition-colors hover:text-accent-deep ${className}`}
     >
-      {children}
+      <span className="underline decoration-accent/35 decoration-1 underline-offset-[3px] transition-colors group-hover:decoration-current">
+        {children}
+      </span>
       <ArrowRightIcon />
     </a>
   );
 }
 
-/** Inline code in prose. `color` replaces the default text color. */
+/** Inline code in prose. `className` replaces the default text color. */
 export function C({
   children,
-  className: color = "text-gray-100",
+  className: color = "text-ink",
 }: {
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <code className={`font-mono whitespace-nowrap text-[0.86em] ${color}`}>
+    <code
+      className={`font-mono text-[0.86em] tracking-[-0.01em] whitespace-nowrap ${color}`}
+    >
       {children}
     </code>
   );

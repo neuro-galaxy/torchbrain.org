@@ -4,6 +4,7 @@ export const LINKS = {
   github: "https://github.com/neuro-galaxy/torch_brain",
   docs: "https://torch-brain.readthedocs.io/en/latest/",
   discord: "https://discord.gg/kQNKA6B8ZC",
+  pypi: "https://pypi.org/project/torch_brain/",
   dataGuide:
     "https://torch-brain.readthedocs.io/en/latest/guides/data/index.html",
   ioGuide: "https://torch-brain.readthedocs.io/en/latest/guides/data/io.html",

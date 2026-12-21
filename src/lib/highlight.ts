@@ -109,27 +109,29 @@ export function tokenizeShell(code: string): Token[][] {
   });
 }
 
+// A near-monochrome scheme: structure through weight and gray, color only for
+// torch_brain's data types (the same hues as in the figures).
 export const TOKEN_CLASS: Record<TokenKind, string> = {
-  plain: "text-gray-100",
-  keyword: "text-[#a9a3c9]",
-  string: "text-[#c6bfa6]",
-  number: "text-[#c6bfa6]",
-  comment: "text-gray-500 italic",
-  class: "text-white",
-  function: "text-gray-100",
-  module: "text-gray-400",
-  param: "text-[#a8b3c4]",
-  self: "text-[#a8b3c4] italic",
-  punct: "text-gray-500",
-  prompt: "text-gray-500 select-none",
-  command: "text-white",
-  flag: "text-gray-400",
+  plain: "text-ink",
+  keyword: "text-ink font-semibold",
+  string: "text-[#4a5565]",
+  number: "text-ink",
+  comment: "text-faint italic",
+  class: "text-ink",
+  function: "text-ink",
+  module: "text-ink",
+  param: "text-mute",
+  self: "text-mute italic",
+  punct: "text-mute",
+  prompt: "text-faint select-none",
+  command: "text-ink font-semibold",
+  flag: "text-mute",
 };
 
 // torch_brain's data types keep their color everywhere, code included.
 export const TYPE_CLASS: Record<string, string> = {
-  IrregularTimeSeries: "text-irregular",
-  RegularTimeSeries: "text-regular",
-  Interval: "text-interval",
-  ArrayDict: "text-arraydict",
+  IrregularTimeSeries: "text-irregular-ink",
+  RegularTimeSeries: "text-regular-ink",
+  Interval: "text-interval-ink",
+  ArrayDict: "text-arraydict-ink",
 };
