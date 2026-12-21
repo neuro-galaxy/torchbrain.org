@@ -286,12 +286,6 @@ function LazyFigure() {
     ? countSamples(rec.handRate, rec.handVel[0].length, T0, T1)
     : 0;
 
-  const effects = [
-    "opens the file, reads no signals",
-    "records the window, still reads nothing",
-    `reads ${nCursor} samples of cursor.vel in [10, 11)`,
-    `reads ${nSpikes} spike times in [10, 11)`,
-  ];
   const reads = [
     {
       at: 2,
@@ -313,30 +307,23 @@ function LazyFigure() {
       className="grid gap-6 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-10"
     >
       {/* the four lines, run in turn */}
-      <div ref={viewRef} className="flex flex-col lg:pt-[52px]">
-        <ol className="flex flex-col gap-1 font-mono text-[12.5px] leading-[1.6]">
+      <div ref={viewRef} className="flex flex-col justify-center">
+        <ol className="drawn flex flex-col gap-1 p-2.5 font-mono text-[12.5px] leading-[1.6]">
           {LAZY_LINES.map((line, i) => {
             const ran = step >= i && !fading;
             const active = step === i && !fading;
             return (
               <li
                 key={line}
-                className={`border-l-2 py-1.5 pl-3 transition-[color,border-color,background-color] duration-300 ${
+                className={`rounded-[5px] border px-3 py-2 transition-[color,border-color,background-color] duration-300 ${
                   active
                     ? "border-ink bg-[#fbeebf] text-ink"
                     : ran
-                      ? "border-[#cfd3d9] text-ink"
-                      : "border-rule text-faint"
+                      ? "border-transparent text-ink"
+                      : "border-transparent text-faint"
                 }`}
               >
                 <div className="truncate">{line}</div>
-                <div
-                  className={`font-sans text-[12.5px] italic transition-opacity duration-300 ${
-                    ran ? "text-mute opacity-100" : "opacity-0"
-                  }`}
-                >
-                  {effects[i]}
-                </div>
               </li>
             );
           })}
@@ -414,7 +401,7 @@ function LazyFigure() {
                       fontSize={11}
                       fill={MUTE}
                     >
-                      no time axis: id, region
+                      id, region
                     </text>
                   )}
                   <clipPath id={clipId}>
@@ -586,7 +573,7 @@ function LazyFigure() {
                 fontSize={13}
                 fill={MUTE}
               >
-                Read from disk:{" "}
+                read from disk{" "}
                 <tspan fill={INK} fontWeight={600} className="tnum">
                   {reads.length} of {NUM_ARRAYS} arrays,{" "}
                   {reads.length ? "1 s" : "0 s"} of {DURATION} s

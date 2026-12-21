@@ -18,7 +18,7 @@ function Lane({ modality, type, cls }: (typeof LANES)[number]) {
   const t = TYPES[type];
   return (
     <div
-      className="rounded-[8px] border-[1.5px] border-ink p-3 sm:p-3.5"
+      className="flex flex-col rounded-[8px] border-[1.5px] border-ink p-3 sm:p-3.5"
       style={{ background: t.fill }}
     >
       <div className="flex items-baseline justify-between gap-3 px-1">
@@ -35,7 +35,7 @@ function Lane({ modality, type, cls }: (typeof LANES)[number]) {
           {rows.length}
         </span>
       </div>
-      <ul className="mt-2.5 space-y-1.5">
+      <ul className="mt-2.5 flex flex-1 flex-col justify-between gap-1.5">
         {rows.map((b) => (
           <li
             key={b.id}
@@ -94,9 +94,9 @@ function Datasets() {
           </span>
           <More href={LINKS.pipelineGuide}>Read the brainsets guide</More>
         </div>
-        <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2">
           <Lane {...LANES[0]} />
-          <div className="grid content-start gap-3">
+          <div className="grid gap-3 lg:grid-rows-[auto_auto_1fr]">
             {LANES.slice(1).map((l) => (
               <Lane key={l.modality} {...l} />
             ))}

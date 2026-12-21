@@ -20,34 +20,30 @@ loader = DataLoader(dataset, sampler=sampler, batch_size=32, collate_fn=collate)
 function Nested() {
   return (
     <Section id="multi-dataset">
-      <header className="max-w-[860px]">
-        <Eyebrow>Multi-dataset training</Eyebrow>
-        <Headline size="lg">
-          Train on many datasets with one DataLoader.
-        </Headline>
-      </header>
-
-      <div id="wall" className="mt-9 sm:mt-11">
-        <WallFigure />
-      </div>
-
-      <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+      <header className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
         <div>
-          <Lead className="max-w-[460px]">
+          <Eyebrow>Multi-dataset training</Eyebrow>
+          <Headline size="lg">
+            Train on many datasets with one DataLoader.
+          </Headline>
+          <Lead className="mt-5 max-w-[480px]">
             <p>
               <C>NestedDataset</C> puts several datasets behind one. The same
               sampler then draws windows from every recording, so one batch can
               mix sessions, subjects, labs and recording types.
             </p>
           </Lead>
-          <p className="mt-4 max-w-[460px] text-[13.5px] leading-[1.55] text-mute">
-            Recording ids become{" "}
-            <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>. The dataset ids
-            and sizes are real; the signals drawn are synthetic.
-          </p>
         </div>
         <Listing code={NESTED_PY} file="train.py" />
+      </header>
+
+      <div id="wall" className="mt-10 sm:mt-12">
+        <WallFigure />
       </div>
+      <p className="mt-2 text-[13.5px] leading-[1.55] text-mute">
+        Recording ids become <C>"&lt;dataset_name&gt;/&lt;recording_id&gt;"</C>.
+        The dataset ids and sizes are real; the signals drawn are synthetic.
+      </p>
     </Section>
   );
 }

@@ -38,6 +38,7 @@ import {
 } from "./draw";
 
 const DURATION = 12; // seconds of recording drawn on the left
+const COUNT_COL = 96; // the sliced view's column of per-field counts
 const NUM_UNITS = 5;
 const LFP_RATE = 1000;
 
@@ -95,8 +96,8 @@ function computeLayout(W: number, compact = false): Layout {
   if (wide) {
     const pad = 14;
     // The middle keeps the room its labels need; the boxes share the rest.
-    const midW = Math.max(232, Math.round(W * 0.2));
-    const leftW = Math.round((W - midW) * 0.69);
+    const midW = Math.max(150, Math.round(W * 0.14));
+    const leftW = Math.round((W - midW) * 0.64);
     const rightW = W - midW - leftW;
     const labelCol = 152;
     // On short laptop screens the lanes are a little shorter (labels keep
@@ -120,7 +121,12 @@ function computeLayout(W: number, compact = false): Layout {
       const laneR = { x: W - rightW + pad, y, w: rightW - 2 * pad, h };
       lanesR.push({
         lane: laneR,
-        data: { x: laneR.x + 14, y: y + 8, w: laneR.w - 28, h: h - 16 },
+        data: {
+          x: laneR.x + COUNT_COL,
+          y: y + 8,
+          w: laneR.w - COUNT_COL - 14,
+          h: h - 16,
+        },
       });
       y += h + gap;
     }
@@ -158,9 +164,9 @@ function computeLayout(W: number, compact = false): Layout {
       unitsR: {
         lane: unitsLaneR,
         data: {
-          x: unitsLaneR.x + 14,
+          x: unitsLaneR.x + COUNT_COL,
           y: uy + 9,
-          w: unitsLaneR.w - 28,
+          w: unitsLaneR.w - COUNT_COL - 14,
           h: uh - 18,
         },
       },
@@ -186,16 +192,16 @@ function computeLayout(W: number, compact = false): Layout {
   const uyL = axisL + 42;
   const uh = 72;
   const leftH = uyL + uh + pad + 2;
-  const mid = { x: 0, y: leftH, w: W, h: 112 };
+  const mid = { x: 0, y: leftH, w: W, h: 64 };
   const top = mid.y + mid.h;
-  y = top + 46;
-  for (const h of [48, 42, 40, 36]) {
-    const lane = { x: pad, y, w: W - 2 * pad, h };
+  y = top + 44;
+  for (const h of [46, 40, 38, 32]) {
+    const lane = { x: pad, y: y + 18, w: W - 2 * pad, h };
     lanesR.push({
       lane,
-      data: { x: pad + 10, y: y + 6, w: lane.w - 20, h: h - 12 },
+      data: { x: pad + 10, y: lane.y + 6, w: lane.w - 20, h: h - 12 },
     });
-    y += h + 7;
+    y += 18 + h + 6;
   }
   const axisR = y + 8;
   const uyR = axisR + 42;
@@ -622,7 +628,7 @@ const RecordingSide = memo(function RecordingSide({
           fontWeight={400}
           fill={MUTE}
         >
-          one recording, stored once (HDF5)
+          one recording
         </tspan>
       </text>
       {LANES.map((spec, i) => {
@@ -675,16 +681,15 @@ const RecordingSide = memo(function RecordingSide({
   );
 });
 
-/** The middle: the call, and what it does. */
+/** The middle: one call, with the window's real bounds. */
 function Middle({ L, win }: { L: Layout; win: Win }) {
-  const t0 = win.s.toFixed(2);
-  const t1 = (win.s + win.len).toFixed(2);
+  const call = `data.slice(${win.s.toFixed(1)}, ${(win.s + win.len).toFixed(1)})`;
   if (L.wide) {
     const cx = L.mid.x + L.mid.w / 2;
-    const ay = L.lanesL[1].lane.y + L.lanesL[1].lane.h - 4;
-    const x0 = L.mid.x + 14;
-    const x1 = L.mid.x + L.mid.w - 14;
-    const uy = L.unitsL.lane.y + L.unitsL.lane.h / 2 + 4;
+    const ay = L.lanesL[1].lane.y + L.lanesL[1].lane.h + 4;
+    const x0 = L.mid.x + 12;
+    const x1 = L.mid.x + L.mid.w - 12;
+    const uy = L.unitsL.lane.y + L.unitsL.lane.h / 2;
     return (
       <g>
         <text
@@ -692,11 +697,12 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
           y={ay - 12}
           textAnchor="middle"
           fontFamily={MONO}
-          fontSize={12.5}
+          fontSize={L.mid.w < 170 ? 11.5 : 12.5}
           fontWeight={700}
           fill={INK}
+          className="tnum"
         >
-          data.slice(t_start, t_end)
+          {call}
         </text>
         <path
           d={`M${x0} ${crisp(ay)}H${x1 - 8}`}
@@ -704,50 +710,6 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
           strokeWidth={2}
         />
         <Arrowhead x={x1} y={crisp(ay)} dir="right" />
-        <text
-          x={cx}
-          y={ay + 22}
-          textAnchor="middle"
-          fontFamily={MONO}
-          fontSize={11.5}
-          fill={MUTE}
-          className="tnum"
-          style={{ whiteSpace: "pre" }}
-        >
-          {`t_start = ${t0.padStart(5)} s`}
-        </text>
-        <text
-          x={cx}
-          y={ay + 37}
-          textAnchor="middle"
-          fontFamily={MONO}
-          fontSize={11.5}
-          fill={MUTE}
-          className="tnum"
-          style={{ whiteSpace: "pre" }}
-        >
-          {`t_end   = ${t1.padStart(5)} s`}
-        </text>
-        <g fontFamily={SANS} textAnchor="middle">
-          <text x={cx} y={ay + 67} fontSize={13.5} fill={INK}>
-            All fields cropped to
-          </text>
-          <text x={cx} y={ay + 85} fontSize={13.5} fill={INK}>
-            the same window
-          </text>
-          <text x={cx} y={ay + 111} fontSize={13} fill={MUTE}>
-            Lazily read from disk:
-          </text>
-          <text x={cx} y={ay + 128} fontSize={13} fill={MUTE}>
-            only the window and fields
-          </text>
-          <text x={cx} y={ay + 145} fontSize={13} fill={MUTE}>
-            accessed by the user
-          </text>
-          <text x={cx} y={uy - 9} fontSize={12.5} fill={MUTE}>
-            Static data carries over unchanged
-          </text>
-        </g>
         <path
           d={`M${x0} ${crisp(uy)}H${x1 - 8}`}
           stroke={MUTE}
@@ -769,39 +731,37 @@ function Middle({ L, win }: { L: Layout; win: Win }) {
       />
       <Arrowhead x={crisp(ax)} y={y + h - 7} dir="down" />
       <text
-        x={ax + 22}
-        y={y + 28}
+        x={ax + 20}
+        y={y + h / 2 + 4}
         fontFamily={MONO}
-        fontSize={12.5}
+        fontSize={13}
         fontWeight={700}
         fill={INK}
-      >
-        data.slice(t_start, t_end)
-      </text>
-      <text
-        x={ax + 22}
-        y={y + 47}
-        fontFamily={MONO}
-        fontSize={11}
-        fill={MUTE}
         className="tnum"
       >
-        t_start = {t0} s, t_end = {t1} s
-      </text>
-      <text x={ax + 22} y={y + 72} fontFamily={SANS} fontSize={13} fill={INK}>
-        All fields cropped to the same window.
-      </text>
-      <text
-        x={ax + 22}
-        y={y + 90}
-        fontFamily={SANS}
-        fontSize={12.5}
-        fill={MUTE}
-      >
-        Read lazily, only for the fields you access.
+        {call}
       </text>
     </g>
   );
+}
+
+/** How much of each field the window holds, as `slice` returns it. */
+function counts(rec: ReachRecording, t0: number, t1: number): string[][] {
+  let spikes = 0;
+  for (let i = 0; i < rec.spikeTimes.length; i++) {
+    const t = rec.spikeTimes[i];
+    if (t >= t0 && t < t1) spikes++;
+  }
+  const samples = (rate: number) =>
+    Math.ceil(t1 * rate - 1e-9) - Math.ceil(t0 * rate - 1e-9);
+  const trials = overlapping(rec.trials, t0, t1).length;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return [
+    [n(spikes), "spikes"],
+    [n(samples(rec.lfpRate)), "samples"],
+    [n(samples(rec.handRate)), "samples"],
+    [String(trials), trials === 1 ? "trial" : "trials"],
+  ];
 }
 
 /** The sliced view: recomputed from the recording for the current window. */
@@ -821,6 +781,7 @@ function SlicedSide({
   const ax = L.axisR;
   const sx = data0.w / len;
   const ticks = Math.floor(len / 0.5 + 1e-6);
+  const n = counts(rec, t0, t1);
   return (
     <g>
       <rect
@@ -849,14 +810,51 @@ function SlicedSide({
           fontWeight={400}
           fill={MUTE}
         >
-          sliced view
+          the window
         </tspan>
       </text>
       {LANES.map((spec, i) => {
         const { lane, data } = L.lanesR[i];
+        const [num, unit] = n[i];
         return (
           <g key={spec.key}>
             <LaneFrame lane={lane} type={spec.type} />
+            {L.wide ? (
+              <g fontFamily={MONO} className="tnum">
+                <text
+                  x={lane.x + 14}
+                  y={lane.y + lane.h / 2 - 1}
+                  fontSize={15}
+                  fontWeight={700}
+                  fill={INK}
+                >
+                  {num}
+                </text>
+                <text
+                  x={lane.x + 14}
+                  y={lane.y + lane.h / 2 + 14}
+                  fontSize={11}
+                  fill={TYPES[spec.type].ink}
+                >
+                  {unit}
+                </text>
+              </g>
+            ) : (
+              <text
+                x={lane.x + 2}
+                y={lane.y - 6}
+                fontFamily={MONO}
+                fontSize={12.5}
+                fontWeight={700}
+                fill={INK}
+                className="tnum"
+              >
+                {spec.key}
+                <tspan dx={8} fontWeight={400} fill={TYPES[spec.type].ink}>
+                  {num} {unit}
+                </tspan>
+              </text>
+            )}
             <clipPath id={`f1-clip-${i}`}>
               <rect x={data.x} y={lane.y} width={data.w} height={lane.h} />
             </clipPath>
@@ -888,10 +886,10 @@ function SlicedSide({
           0
         </text>
         <text x={data0.x + data0.w} y={ax + 16} textAnchor="end">
-          t_end − t_start = {len.toFixed(2)} s
+          {len.toFixed(1)} s
         </text>
       </g>
-      <UnitsTable units={L.unitsR} labels={false} wide={L.wide} />
+      <UnitsTable units={L.unitsR} labels={L.wide} wide={L.wide} />
     </g>
   );
 }

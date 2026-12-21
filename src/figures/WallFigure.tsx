@@ -43,7 +43,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "111 recordings",
     kind: "spikes",
-    shown: 5,
+    shown: 3,
     ids: [0, 13, 27, 41, 58, 77].map((i) => PERICH_SESSIONS[i]),
   },
   {
@@ -52,7 +52,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "10 recordings",
     kind: "spikes",
-    shown: 4,
+    shown: 2,
   },
   {
     id: "odoherty_sabes_nonhuman_2017",
@@ -60,7 +60,7 @@ const GROUPS: Group[] = [
     modality: "spiking",
     count: "47 recordings",
     kind: "spikes",
-    shown: 4,
+    shown: 2,
   },
   {
     id: "allen_visual_coding_ophys_2016",
@@ -68,7 +68,7 @@ const GROUPS: Group[] = [
     modality: "calcium imaging",
     count: "1,334 sessions",
     kind: "calcium",
-    shown: 4,
+    shown: 2,
     ids: ["501574836", "501729039", "502254330", "507691735"],
   },
   {
@@ -76,7 +76,7 @@ const GROUPS: Group[] = [
     cls: "KochiVisualNamingDS006914",
     modality: "iEEG",
     kind: "ieeg",
-    shown: 3,
+    shown: 2,
   },
 ];
 
@@ -87,7 +87,7 @@ const KIND_TYPE = {
 } as const;
 
 const TICK = "#2b2f36"; // spikes in a crop
-const WALL_TICK = "#6a7079"; // ... and on the wall: lighter, so it stays airy
+const WALL_TICK = "#3b4048"; // ... and on the wall
 const PINK = TYPES.interval.fill;
 const GRAY_FILL = "#efefef";
 const GRAY_LINE = "#9aa0a8";
@@ -147,14 +147,14 @@ interface Geo {
 
 function computeGeo(w: number): Geo {
   const stacked = w < 820;
-  const bandH = stacked ? 9 : 10;
-  const pitch = bandH + (stacked ? 4 : 5);
+  const bandH = stacked ? 16 : 18;
+  const pitch = bandH + (stacked ? 5 : 6);
   const rows = 3;
   const winW = Math.round(bandH * 2.3);
   const pad = stacked ? 10 : 14;
   const labelH = stacked ? 36 : 26;
 
-  const outerW = stacked ? w : Math.round(w * 0.6);
+  const outerW = stacked ? w : Math.round(w * 0.62);
   const laneX = pad;
   const laneW = outerW - 2 * pad;
   const bandX = laneX + 12;
@@ -197,7 +197,7 @@ function computeGeo(w: number): Geo {
   const gridH = ROWS * cellH + (ROWS - 1) * gap;
   const batchH = head + gridH + bpad;
   const modelH = 40;
-  const arrowLen = stacked ? 30 : 34;
+  const arrowLen = stacked ? 26 : 28;
   const rightH = batchH + arrowLen + modelH;
 
   let batchX: number;
@@ -297,24 +297,27 @@ function drawSignal(
 ) {
   if (w < 2 || h < 3) return;
   if (kind === "spikes") {
+    // Spike times on a grid of 4 px bins (at wall scale), at most one per
+    // bin and row, so 2 px ticks never merge and rows stay clear.
     ctx.fillStyle = scale > 1.5 ? TICK : WALL_TICK;
+    const BIN = 4;
     const rowH = h / rows;
-    const tickH = Math.max(2, rowH * 0.72);
+    const tickH = Math.max(3, Math.round(rowH * 0.82));
     const t0 = offset;
     const t1 = offset + w / scale;
+    const tw = 2;
     for (let r = 0; r < rows; r++) {
-      const base = 0.05 + 0.08 * hash2(seed, r + 50);
-      for (let i = Math.floor(t0); i < Math.ceil(t1); i++) {
-        const burst = Math.max(0, valueNoise(i * 0.05, seed * 7 + r));
-        if (hash2(seed * 131 + r, i) >= base + 0.4 * burst * burst) continue;
-        const t = i + hash2(seed * 37 + r, i); // a spike time inside bin i
-        if (t < t0 || t >= t1) continue;
+      const base = 0.1 + 0.12 * hash2(seed, r + 50);
+      for (let b = Math.floor(t0 / BIN); b <= Math.ceil(t1 / BIN); b++) {
+        const burst = Math.max(0, valueNoise(b * 0.2, seed * 7 + r));
+        if (hash2(seed * 131 + r, b) >= base + 0.55 * burst * burst) continue;
+        const t = b * BIN + 2 * hash2(seed * 37 + r, b); // spike time in bin b
+        if (t < t0 || t >= t1 - 1) continue;
         const px = x + (t - t0) * scale;
-        const sx = scale > 1.5 ? px : Math.round(px);
         ctx.fillRect(
-          sx,
-          y + r * rowH + (rowH - tickH) / 2,
-          scale > 1.5 ? 1.2 : 1,
+          Math.round(px * 2) / 2,
+          Math.round(y + r * rowH + (rowH - tickH) / 2),
+          tw,
           tickH,
         );
       }
@@ -410,23 +413,18 @@ function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
   });
 
   for (const s of g.strips) {
-    roundRect(
-      ctx,
-      { x: s.x + 0.5, y: s.y + 0.5, w: s.len - 1, h: g.bandH - 1 },
-      2,
-      "rgba(255,255,255,0.8)",
-      "rgba(17,19,24,0.85)",
-      0.9,
-    );
+    // a white band on the pastel lane; its ragged right end is where the
+    // recording stops
+    roundRect(ctx, { x: s.x, y: s.y, w: s.len, h: g.bandH }, 3, "#fff", null);
     drawSignal(
       ctx,
       s.kind,
       s.seed,
       g.rows,
       s.x + 2,
-      s.y + 1.5,
+      s.y + 2,
       s.len - 4,
-      g.bandH - 3,
+      g.bandH - 4,
     );
   }
 
@@ -534,7 +532,7 @@ function drawCrop(ctx: CanvasRenderingContext2D, g: Geo, s: Sample, r: Rect) {
   const strip = g.strips[s.strip];
   ctx.fillStyle = KIND_TYPE[strip.kind].fill;
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  const inset = Math.max(1.5, r.h * 0.1);
+  const inset = r.h * 0.125; // as in the wall bands
   ctx.save();
   ctx.beginPath();
   ctx.rect(r.x, r.y, r.w, r.h);

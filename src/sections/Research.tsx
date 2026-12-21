@@ -12,29 +12,27 @@ function Research() {
         <Lead className="max-w-[600px] lg:pt-[36px]">
           <p>
             TorchBrain was developed alongside the POYO family of models and has
-            since been used in ten more papers and preprints, on self-supervised
-            and behavioral pretraining, real-time decoding, multimodal modeling
-            and benchmarks. Two of them come from groups outside the development
-            team.
+            since been used in ten more papers and preprints. Two of them come
+            from groups outside the development team.
           </p>
         </Lead>
       </header>
-      <ul className="drawn mt-10 grid gap-2 p-3 sm:mt-12 sm:p-4 md:grid-cols-2 md:gap-x-2 lg:grid-cols-3">
+      <ul className="drawn mt-10 grid gap-x-3 gap-y-1.5 p-3 sm:mt-12 sm:p-4 lg:grid-cols-2">
         {PAPERS.map((p) => (
           <li key={p.name}>
             <a
               href={p.url}
-              className="group block h-full rounded-[6px] border border-ink/80 bg-white px-3.5 py-2.5 transition-colors hover:bg-[#fff8f5]"
+              className="group grid h-full gap-x-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] rounded-[5px] border border-ink/80 bg-white/80 px-3 py-[7px] transition-colors hover:bg-white"
             >
-              <span className="flex items-baseline justify-between gap-4">
-                <span className="font-mono text-[13.5px] font-bold">
+              <span>
+                <span className="font-mono text-[13px] font-bold sm:block">
                   {p.name}
                 </span>
-                <span className="shrink-0 text-[12px] text-mute">
+                <span className="ml-2 text-[12px] text-mute sm:ml-0 sm:block">
                   {p.venue}
                 </span>
               </span>
-              <span className="mt-1 block text-[14px] leading-[1.4] text-[#2b2f36] group-hover:text-accent">
+              <span className="text-[13.5px] leading-[1.4] text-[#2b2f36] group-hover:text-accent">
                 {p.title}
               </span>
             </a>

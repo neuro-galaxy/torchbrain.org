@@ -107,7 +107,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={`scroll-mt-14 py-14 sm:py-[68px] ${className}`}>
+    <section id={id} className={`scroll-mt-14 py-12 sm:py-14 ${className}`}>
       <Container>{children}</Container>
     </section>
   );

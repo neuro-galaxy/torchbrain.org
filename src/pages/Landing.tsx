@@ -89,7 +89,7 @@ function OneTimeline() {
           </More>
         </div>
       </header>
-      <Figure className="mt-10 sm:mt-12">
+      <Figure className="slice-fig mt-10 sm:mt-12">
         <DataFormatFigure />
       </Figure>
     </Section>
@@ -102,8 +102,8 @@ function Landing() {
       <Nav />
       <main>
         <Hero />
-        <OneTimeline />
         <Why />
+        <OneTimeline />
         <Lazy />
         <Samplers />
         <Nested />

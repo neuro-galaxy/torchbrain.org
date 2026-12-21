@@ -19,16 +19,16 @@ function Mark({ type, children }: { type: TypeKey; children: ReactNode }) {
 
 function Why() {
   return (
-    <section id="why" className="scroll-mt-14 py-14 sm:py-[68px]">
+    <section id="why" className="scroll-mt-14 py-12 sm:py-14">
       <Container>
-        <Eyebrow>Why TorchBrain</Eyebrow>
-        <h2 className="mt-3 max-w-[980px] text-[32px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[52px] sm:leading-[1.04]">
-          Neural data is messy.{" "}
-          <span className="sm:block">Training on it shouldn't be.</span>
-        </h2>
-        <div className="mt-8 grid sm:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-          <div aria-hidden className="hidden lg:block" />
-          <p className="max-w-[640px] text-[18px] leading-[1.7] text-[#2b2f36] sm:text-[20px] sm:leading-[1.65]">
+        <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+          <div>
+            <Eyebrow>Why TorchBrain</Eyebrow>
+            <h2 className="mt-3 text-[32px] leading-[1.06] font-semibold tracking-[-0.03em] text-balance sm:text-[46px] sm:leading-[1.04]">
+              Neural data is messy. Training on it shouldn't be.
+            </h2>
+          </div>
+          <p className="max-w-[600px] text-[17px] leading-[1.65] text-[#2b2f36] sm:text-[19px] lg:pt-[34px]">
             One recording mixes very different things:{" "}
             <Mark type="irregular">spikes</Mark> (the moments individual neurons
             fire),{" "}
