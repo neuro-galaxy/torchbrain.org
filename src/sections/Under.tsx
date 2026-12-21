@@ -23,7 +23,7 @@ export function MultiDataset() {
   return (
     <section id="multi-dataset" className="scroll-mt-16 pt-6 pb-16 sm:pb-20">
       <Container>
-        <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:items-center">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:items-center">
           <p className="max-w-[440px] text-[19px] leading-[1.55] text-[#2b2f36] sm:text-[21px]">
             <C>NestedDataset</C> puts several datasets behind one. The same
             sampler then draws windows from every recording, so one batch can
@@ -40,7 +40,7 @@ export function Why() {
   return (
     <section id="why" className="scroll-mt-16 py-14 sm:py-20">
       <Container>
-        <div className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-end">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-end">
           <header>
             <Eyebrow>Why TorchBrain</Eyebrow>
             <h2 className="mt-2 max-w-[520px] text-[34px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-[52px]">

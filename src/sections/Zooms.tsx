@@ -15,8 +15,8 @@ import { LINKS } from "../lib/content";
 function Inset({ part, where }: { part: Part; where: string }) {
   return (
     <figure className="w-[300px] max-w-full">
-      <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-2.5">
-        <Locator part={part} width={278} />
+      <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-1.5">
+        <Locator part={part} width={286} />
       </div>
       <figcaption className="mt-2 font-mono text-[12px] text-mute">
         {where}
@@ -59,10 +59,10 @@ function Zoom({
   flip?: boolean;
 }) {
   return (
-    <section id={id} className="scroll-mt-16 py-14 sm:py-20">
+    <section id={id} className="scroll-mt-16 py-12 sm:py-16">
       <Container>
         <div
-          className={`grid items-start gap-x-12 gap-y-7 ${
+          className={`grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-7 ${
             flip
               ? "lg:grid-cols-[minmax(0,680px)_1fr_300px]"
               : "lg:grid-cols-[300px_minmax(0,680px)]"
@@ -185,7 +185,7 @@ function Zooms() {
         title="From there, it is plain PyTorch."
         flip
         figure={
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:gap-12">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:gap-12">
             <BatchFigure />
             <div className="min-w-0">
               <Listing code={LOADER_PY} file="train.py" />

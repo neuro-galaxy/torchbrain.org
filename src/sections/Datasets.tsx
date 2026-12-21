@@ -38,7 +38,7 @@ function Lane({ name, label, type, typeName }: (typeof MODALITIES)[number]) {
   const t = TYPES[type];
   return (
     <div
-      className="grid gap-x-6 gap-y-2 rounded-[10px] border-[1.5px] border-ink px-4 py-3.5 sm:grid-cols-[190px_minmax(0,1fr)] sm:px-5"
+      className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 rounded-[10px] border-[1.5px] border-ink px-4 py-3.5 sm:grid-cols-[190px_minmax(0,1fr)] sm:px-5"
       style={{ background: t.fill }}
     >
       <div>
@@ -47,12 +47,12 @@ function Lane({ name, label, type, typeName }: (typeof MODALITIES)[number]) {
           {typeName}
         </div>
       </div>
-      <ul className="grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-1.5 md:grid-cols-2">
         {rows.map((b) => (
           <li key={b.id} className="flex min-w-0 items-baseline gap-2.5">
             <a
               href={b.source.href}
-              className="quiet-link truncate font-mono text-[12.5px]"
+              className="quiet-link min-w-0 font-mono text-[12px] [overflow-wrap:anywhere] sm:text-[12.5px]"
               title={`${b.id}: ${b.source.label}`}
             >
               {b.id}
@@ -73,7 +73,7 @@ function Datasets() {
   return (
     <section id="brainsets" className="scroll-mt-16 py-14 sm:py-20">
       <Container>
-        <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:items-end">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:items-end">
           <header>
             <Eyebrow>Brainsets</Eyebrow>
             <Headline>14 public datasets, one command away.</Headline>

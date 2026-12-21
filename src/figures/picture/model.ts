@@ -583,14 +583,13 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
   roundRect(ctx, g.batch, 10, TYPES.interval.fill, INK, 2);
   const bx = g.batch.x + (g.phone ? 12 : 15);
   const bw = text(ctx, "batch", bx, g.batch.y + 27, `700 15px ${MONO}`, INK);
-  text(
-    ctx,
-    "one batch, many datasets",
-    bx + bw + 10,
-    g.batch.y + 27,
-    `400 12.5px ${SANS}`,
-    MUTE,
+  // The subtitle, shortened when the counter needs the room.
+  ctx.font = `400 12.5px ${SANS}`;
+  const room = g.batch.x + g.batch.w - 15 - 64 - (bx + bw + 10);
+  const sub = ["one batch, many datasets", "one batch"].find(
+    (t) => ctx.measureText(t).width <= room,
   );
+  if (sub) text(ctx, sub, bx + bw + 10, g.batch.y + 27, ctx.font, MUTE);
 
   // Arrows
   if (g.phone) {

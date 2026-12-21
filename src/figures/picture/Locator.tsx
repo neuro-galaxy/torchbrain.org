@@ -22,6 +22,7 @@ export type Part = "recording" | "window" | "sampler" | "batch";
 // The picture as drawn on a 1440-wide screen.
 const REF_W = 1136;
 const REF_H = 500;
+const M = 4; // room for outlines at the edges
 
 /** A still: a few windows open on the wall and a full batch. */
 function stillSim(g: Geo): Sim {
@@ -108,8 +109,8 @@ function Locator({
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
-  const s = width / REF_W;
-  const height = Math.round(REF_H * s);
+  const s = (width - 2 * M) / REF_W;
+  const height = Math.round(REF_H * s) + 2 * M;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -124,15 +125,15 @@ function Locator({
       if (!ctx) return;
       const g = computeGeo(REF_W, REF_H);
       const sim = stillSim(g);
-      ctx.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * M, dpr * M);
       drawStatic(ctx, g);
       drawFrame(ctx, g, sim, { flights: false, readouts: false });
 
       // Dim everything but the part, then outline it.
       const rs = regions(g, sim, part);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, dpr * M, dpr * M);
       ctx.beginPath();
-      ctx.rect(0, 0, width, height);
+      ctx.rect(-M, -M, width, height);
       for (const r of rs) {
         ctx.roundRect(r.x * s, r.y * s, r.w * s, r.h * s, 3);
       }
