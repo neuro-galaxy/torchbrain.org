@@ -290,8 +290,8 @@ function draw(
     const p = ease(sendP);
     const y = a0 + (a1 - a0 - 12) * p;
     ctx.save();
-    ctx.globalAlpha = 1 - clamp01((p - 0.75) / 0.25);
-    rr(ctx, cx - 12.5, y, 25, 10, 2, TYPES.interval.fill, INK, 1);
+    ctx.globalAlpha = 1 - clamp01((p - 0.45) / 0.35);
+    rr(ctx, cx - 10.5, y, 21, 8, 2, TYPES.interval.fill, INK, 1);
     ctx.restore();
   }
   const glow = sendP > 0 && sendP < 1 ? Math.sin(Math.PI * sendP) : 0;

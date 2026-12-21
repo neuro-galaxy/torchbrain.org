@@ -52,7 +52,7 @@ function Lane({ name, label, type, typeName }: (typeof MODALITIES)[number]) {
           <li key={b.id} className="flex min-w-0 items-baseline gap-2.5">
             <a
               href={b.source.href}
-              className="quiet-link min-w-0 font-mono text-[12px] [overflow-wrap:anywhere] sm:text-[12.5px]"
+              className="quiet-link min-w-0 font-mono text-[11.5px] [overflow-wrap:anywhere] sm:text-[12.5px]"
               title={`${b.id}: ${b.source.label}`}
             >
               {b.id}
