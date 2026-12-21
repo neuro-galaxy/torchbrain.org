@@ -7,6 +7,8 @@ import {
   TRIAL_FILL,
   TRIAL_LINE,
   TYPES,
+  WINDOW_TINT,
+  WINDOW_TINT_ALPHA,
 } from "../lib/colors";
 import {
   setupCanvas,
@@ -24,6 +26,7 @@ import { hash2, valueNoise } from "../lib/random";
 const PX_PER_S = 70; // scroll speed and time scale
 const PERIOD = 2.3; // seconds between trial starts
 const NUM_UNITS = 6;
+const DRIFT = 26; // px per second the dashed window moves to the right
 
 /** Hand velocity: a reach and a return movement per trial. */
 function velocity(t: number): [number, number] {
@@ -170,6 +173,23 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
       ctx.stroke();
     }
   }
+  ctx.restore();
+
+  // One dashed warm window drifting slowly across, a hint of sampling.
+  const winW = Math.round(PX_PER_S * 1.2);
+  const travel = w + winW;
+  const wx = Math.round(((t * DRIFT) % travel) - winW) + 0.5;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = WINDOW_TINT;
+  ctx.globalAlpha = WINDOW_TINT_ALPHA;
+  ctx.fillRect(wx, 0, winW, h);
+  ctx.restore();
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(wx, 0.75, winW, h - 1.5);
   ctx.restore();
 }
 

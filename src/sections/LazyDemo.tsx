@@ -327,15 +327,17 @@ vel = window.hand.vel`;
   const winX = (d: Box) => d.x + (start / DURATION) * d.w;
   const winW = (d: Box) => (WIN_LEN / DURATION) * d.w;
   const win = (() => {
-    if (!L) return { x: 0, w: 0, top: 0, bottom: 0 };
+    if (!L) return { x: 0, w: 0, spans: [] as [number, number][] };
     const d0 = L.lanes[0].data;
     const last = L.lanes[L.lanes.length - 1].lane;
-    return {
-      x: winX(d0) - 2,
-      w: winW(d0) + 4,
-      top: L.lanes[0].lane.y - (L.wide ? 3 : 20),
-      bottom: last.y + last.h + 3,
-    };
+    const top = L.lanes[0].lane.y - 3;
+    const bottom = last.y + last.h + 3;
+    // On phones the labels sit between lanes: one span per lane keeps
+    // them clear.
+    const spans: [number, number][] = L.wide
+      ? [[top, bottom]]
+      : L.lanes.map(({ lane }) => [lane.y - 3, lane.y + lane.h + 3]);
+    return { x: winX(d0) - 2, w: winW(d0) + 4, spans };
   })();
 
   return (
@@ -393,19 +395,22 @@ vel = window.hand.vel`;
               >
                 <FileLanes L={L} rec={rec} />
                 {/* the recorded window's tint, under the data that is read */}
-                <rect
-                  x={win.x}
-                  y={win.top}
-                  width={win.w}
-                  height={win.bottom - win.top}
-                  fill={WINDOW_TINT}
-                  fillOpacity={0.22}
-                  style={{
-                    mixBlendMode: "multiply",
-                    opacity: step >= 1 ? 1 : 0,
-                    transition: "opacity 400ms",
-                  }}
-                />
+                {win.spans.map(([y0, y1]) => (
+                  <rect
+                    key={y0}
+                    x={win.x}
+                    y={y0}
+                    width={win.w}
+                    height={y1 - y0}
+                    fill={WINDOW_TINT}
+                    fillOpacity={0.22}
+                    style={{
+                      mixBlendMode: "multiply",
+                      opacity: step >= 1 ? 1 : 0,
+                      transition: "opacity 400ms",
+                    }}
+                  />
+                ))}
                 {FIELDS.map((f, i) => {
                   const at = f.readAt;
                   // How far the read of this field has got through the window.
@@ -513,20 +518,23 @@ vel = window.hand.vel`;
                 })}
 
                 {/* the window's outline, on top of everything */}
-                <rect
-                  x={win.x}
-                  y={win.top}
-                  width={win.w}
-                  height={win.bottom - win.top}
-                  fill="none"
-                  stroke={INK}
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                  style={{
-                    opacity: step >= 1 ? 1 : 0,
-                    transition: "opacity 400ms",
-                  }}
-                />
+                {win.spans.map(([y0, y1]) => (
+                  <rect
+                    key={y0}
+                    x={win.x}
+                    y={y0}
+                    width={win.w}
+                    height={y1 - y0}
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={1.5}
+                    strokeDasharray="4 3"
+                    style={{
+                      opacity: step >= 1 ? 1 : 0,
+                      transition: "opacity 400ms",
+                    }}
+                  />
+                ))}
               </svg>
             )}
             {!L && <div className="h-[230px]" />}

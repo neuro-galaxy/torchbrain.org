@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LINKS, PAPER_URL } from "../lib/content";
-import { DocsIcon, GitHubIcon } from "./Icons";
+import { DiscordIcon, DocsIcon, GitHubIcon } from "./Icons";
 
 const SECTIONS = [
   { id: "data", label: "Data" },
@@ -69,7 +69,7 @@ function NavBar() {
             ))}
           </div>
 
-          <div className="flex items-center gap-4 text-mute sm:gap-5">
+          <div className="flex items-center gap-3.5 text-mute sm:gap-5">
             {PAPER_URL && (
               <a
                 href={PAPER_URL}
@@ -84,16 +84,24 @@ function NavBar() {
               className="flex items-center gap-2 text-sm transition hover:text-ink"
               tabIndex={shown ? 0 : -1}
             >
-              <DocsIcon />
-              <span className="hidden sm:inline">Docs</span>
+              <DocsIcon className="size-4 max-sm:hidden" />
+              <span>Docs</span>
             </a>
             <a
               href={LINKS.github}
               className="flex items-center gap-2 text-sm transition hover:text-ink"
               tabIndex={shown ? 0 : -1}
             >
-              <GitHubIcon />
-              <span className="hidden sm:inline">GitHub</span>
+              <GitHubIcon className="size-4 max-sm:hidden" />
+              <span>GitHub</span>
+            </a>
+            <a
+              href={LINKS.discord}
+              className="flex items-center gap-2 text-sm transition hover:text-ink"
+              tabIndex={shown ? 0 : -1}
+            >
+              <DiscordIcon className="size-4 max-sm:hidden" />
+              <span>Discord</span>
             </a>
           </div>
         </div>

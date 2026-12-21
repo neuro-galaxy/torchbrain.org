@@ -448,6 +448,9 @@ function arrow(
   ctx.fill();
 }
 
+/** The current halo color: labels drawn over moving crops get one. */
+let halo: string | null = null;
+
 function text(
   ctx: CanvasRenderingContext2D,
   s: string,
@@ -458,9 +461,17 @@ function text(
   align: CanvasTextAlign = "left",
 ): number {
   ctx.font = font;
-  ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = "alphabetic";
+  if (halo) {
+    ctx.save();
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = "round";
+    ctx.strokeText(s, x, y);
+    ctx.restore();
+  }
+  ctx.fillStyle = color;
   ctx.fillText(s, x, y);
   return ctx.measureText(s).width;
 }
@@ -469,6 +480,69 @@ export const MODEL_FILL = "#efefef";
 export const MODEL_LINE = "#9aa0a8";
 const BOX_FILL = "#f8f8f8";
 const CELL_EMPTY = "rgba(255,255,255,0.55)";
+
+/** The batch box's title and subtitle. */
+function batchTitle(ctx: CanvasRenderingContext2D, g: Geo) {
+  const bx = g.batch.x + (g.phone ? 12 : 15);
+  const bw = text(ctx, "batch", bx, g.batch.y + 27, `700 15px ${MONO}`, INK);
+  // The subtitle, shortened when the counter needs the room.
+  ctx.font = `400 12.5px ${SANS}`;
+  const room = g.batch.x + g.batch.w - 15 - 64 - (bx + bw + 10);
+  const sub = ["one batch, many datasets", "one batch"].find(
+    (t) => ctx.measureText(t).width <= room,
+  );
+  if (sub) text(ctx, sub, bx + bw + 10, g.batch.y + 27, ctx.font, MUTE);
+}
+
+/** A dataset lane's label: brainset id, modality and count. */
+function laneLabel(ctx: CanvasRenderingContext2D, g: Geo, lane: Lane) {
+  const t = typeOf(lane.group.kind);
+  const lx = lane.box.x + (g.phone ? 10 : 12);
+  if (g.phone) {
+    text(ctx, lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK);
+    const mw = text(
+      ctx,
+      lane.group.modality,
+      lx,
+      lane.box.y + 29,
+      `400 10.5px ${MONO}`,
+      t.ink,
+    );
+    if (lane.group.count)
+      text(
+        ctx,
+        lane.group.count,
+        lx + mw + 8,
+        lane.box.y + 29,
+        `400 11px ${SANS}`,
+        MUTE,
+      );
+  } else {
+    const tight = lane.box.h < 62;
+    const y1 = lane.box.y + (tight ? 20 : 21);
+    text(ctx, lane.group.id, lx, y1, `700 12px ${MONO}`, INK);
+    const mw = text(
+      ctx,
+      lane.group.modality,
+      lx,
+      y1 + 16,
+      `400 11px ${MONO}`,
+      t.ink,
+    );
+    if (lane.group.count) {
+      if (tight)
+        text(
+          ctx,
+          lane.group.count,
+          lx + mw + 10,
+          y1 + 16,
+          `400 11.5px ${SANS}`,
+          MUTE,
+        );
+      else text(ctx, lane.group.count, lx, y1 + 32, `400 11.5px ${SANS}`, MUTE);
+    }
+  }
+}
 
 /** Everything that does not move: boxes, lanes, recordings, labels, arrows. */
 export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
@@ -498,52 +572,7 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
   for (const lane of g.lanes) {
     const t = typeOf(lane.group.kind);
     roundRect(ctx, lane.box, 6, t.fill, INK, 1.5);
-    const lx = lane.box.x + (g.phone ? 10 : 12);
-    if (g.phone) {
-      text(ctx, lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK);
-      const mw = text(
-        ctx,
-        lane.group.modality,
-        lx,
-        lane.box.y + 29,
-        `400 10.5px ${MONO}`,
-        t.ink,
-      );
-      if (lane.group.count)
-        text(
-          ctx,
-          lane.group.count,
-          lx + mw + 8,
-          lane.box.y + 29,
-          `400 11px ${SANS}`,
-          MUTE,
-        );
-    } else {
-      const tight = lane.box.h < 62;
-      const y1 = lane.box.y + (tight ? 20 : 21);
-      text(ctx, lane.group.id, lx, y1, `700 12px ${MONO}`, INK);
-      const mw = text(
-        ctx,
-        lane.group.modality,
-        lx,
-        y1 + 16,
-        `400 11px ${MONO}`,
-        t.ink,
-      );
-      if (lane.group.count) {
-        if (tight)
-          text(
-            ctx,
-            lane.group.count,
-            lx + mw + 10,
-            y1 + 16,
-            `400 11.5px ${SANS}`,
-            MUTE,
-          );
-        else
-          text(ctx, lane.group.count, lx, y1 + 32, `400 11.5px ${SANS}`, MUTE);
-      }
-    }
+    laneLabel(ctx, g, lane);
     for (const b of lane.bands) {
       roundRect(ctx, b, 2.5, "rgba(255,255,255,0.78)", null);
       drawSignal(ctx, b.kind, b.seed, g.rows, {
@@ -582,15 +611,7 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
 
   // Batch (its title row; the cells are drawn every frame)
   roundRect(ctx, g.batch, 10, TYPES.interval.fill, INK, 2);
-  const bx = g.batch.x + (g.phone ? 12 : 15);
-  const bw = text(ctx, "batch", bx, g.batch.y + 27, `700 15px ${MONO}`, INK);
-  // The subtitle, shortened when the counter needs the room.
-  ctx.font = `400 12.5px ${SANS}`;
-  const room = g.batch.x + g.batch.w - 15 - 64 - (bx + bw + 10);
-  const sub = ["one batch, many datasets", "one batch"].find(
-    (t) => ctx.measureText(t).width <= room,
-  );
-  if (sub) text(ctx, sub, bx + bw + 10, g.batch.y + 27, ctx.font, MUTE);
+  batchTitle(ctx, g);
 
   // Arrows
   if (g.phone) {
@@ -878,16 +899,17 @@ export function drawFrame(
 
   // How full the batch being filled is.
   const landed = sim.cells.filter((c) => c && c.batch === sim.batch).length;
-  ctx.font = `400 12px ${MONO}`;
-  text(
-    ctx,
-    `${String(landed).padStart(2, "\u2007")} / ${BATCH}`,
-    g.batch.x + g.batch.w - (g.phone ? 12 : 15),
-    g.batch.y + 27,
-    `500 12px ${MONO}`,
-    INK,
-    "right",
-  );
+  const counter = () =>
+    text(
+      ctx,
+      `${String(landed).padStart(2, "\u2007")} / ${BATCH}`,
+      g.batch.x + g.batch.w - (g.phone ? 12 : 15),
+      g.batch.y + 27,
+      `500 12px ${MONO}`,
+      INK,
+      "right",
+    );
+  counter();
 
   // Crops in flight: the crop itself, easing from its window into its cell.
   if (flights) {
@@ -949,6 +971,18 @@ export function drawFrame(
     }
   }
 
+  // Labels stay readable over the crops that fly across them.
+  if (flights) {
+    for (const lane of g.lanes) {
+      halo = typeOf(lane.group.kind).fill;
+      laneLabel(ctx, g, lane);
+    }
+    halo = TYPES.interval.fill;
+    batchTitle(ctx, g);
+    counter();
+  }
+  halo = BOX_FILL;
+
   // The nested id of the newest window.
   if (readouts) {
     const s = newest(sim);
@@ -963,7 +997,8 @@ export function drawFrame(
     if (s && g.bands[s.band].id === "…") {
       // Only Perich's session ids are known here: name just the dataset.
       const cls = GROUPS[g.bands[s.band].group].cls;
-      text(ctx, cls, x + lw, g.readoutY, `500 ${font}`, INK);
+      const fw = text(ctx, "from ", x + lw, g.readoutY, `400 ${font}`, MUTE);
+      text(ctx, cls, x + lw + fw, g.readoutY, `500 ${font}`, INK);
     } else if (s) {
       const band = g.bands[s.band];
       const cls = GROUPS[band.group].cls;
@@ -979,6 +1014,7 @@ export function drawFrame(
       );
     }
   }
+  halo = null;
 }
 
 function mix(a: string, b: string, u: number): string {

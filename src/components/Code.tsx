@@ -74,12 +74,12 @@ function Code({
                           TYPE_CLASS[t.text]
                             ? TYPE_CLASS[t.text]
                             : TOKEN_CLASS[t.kind]
-                        } ${marks?.includes(t.text) ? "rounded-[2px] bg-mark font-semibold" : ""}`}
+                        } whitespace-pre ${marks?.includes(t.text) ? "rounded-[2px] bg-mark font-semibold" : ""}`}
                       >
                         {t.text}
                       </span>
                       {/* On phones, long lines may wrap only after these. */}
-                      {t.kind === "punct" && ",(=".includes(t.text) && <wbr />}
+                      {t.kind === "punct" && ",(".includes(t.text) && <wbr />}
                     </Fragment>
                   ))}
               {annotations?.[i]}

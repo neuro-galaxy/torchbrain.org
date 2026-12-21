@@ -313,8 +313,8 @@ window = data.slice(${win.a.toFixed(2)}, ${win.b.toFixed(2)})`;
             <div style={{ height: computeLayout(600, 1, "slice").height }} />
           )}
           <p className="mt-3 text-[13px] text-mute">
-            In the slice, time starts at zero, so every sample looks the same to
-            your model. Synthetic data; drag the window to try another slice.
+            Timestamps in the window start at 0. Synthetic data; drag the window
+            to try another slice.
           </p>
         </div>
       </div>

@@ -87,7 +87,7 @@ function Hero() {
       <div className="grow" />
 
       <div className="px-5 sm:px-8">
-        <NeuralBand className="mx-auto mt-10 h-[76px] max-w-[1200px] tall:h-[96px]" />
+        <NeuralBand className="mx-auto mt-8 h-[96px] max-w-[1200px] tall:h-[124px]" />
       </div>
 
       <a

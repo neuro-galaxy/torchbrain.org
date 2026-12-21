@@ -3,115 +3,167 @@ import { useEffect } from "react";
 /** Snap targets are elements with this attribute (the hero and each section). */
 const SELECTOR = "[data-snap]";
 
-/** A scroll smaller than this (a trackpad nudge) does not change slides. */
-const NUDGE_PX = 80;
+/** Travel (px) a gesture needs before it changes slides. */
+const THRESHOLD = 24;
 
-/** How long the wheel must be quiet before we decide where to settle. */
-const QUIET_MS = 50;
+/**
+ * Input must be quiet this long before a new gesture can start. A trackpad
+ * flick's momentum arrives as a stream of small events a few ms apart, so it
+ * stays one gesture and moves one slide.
+ */
+const QUIET_MS = 160;
+
+/** Longest a glide may take before we stop waiting for its scrollend. */
+const GLIDE_MAX_MS = 1000;
 
 const ENABLED =
   "(min-width: 768px) and (prefers-reduced-motion: no-preference)";
 
 /**
- * Directional section snapping. Scrolling is never blocked: once a scroll
- * gesture has ended, we glide to the nearest section top in its direction.
- * A tiny nudge settles back where it was, and the footer rests freely.
+ * Slide-by-slide scrolling on laptops and up.
  *
- * CSS `scroll-snap-type: y mandatory` snaps to the *nearest* target instead,
- * so a deliberate small scroll off a section bounces back, which feels broken.
+ * One wheel or trackpad gesture moves at most one slide, in its direction,
+ * once it has travelled a little. Everything else in the gesture (the rest of
+ * a flick, its momentum, more wheel notches without a pause) is swallowed
+ * until the input has been quiet for a moment. Page Up/Down, the arrow keys
+ * and Space move one slide too. The footer below the last slide is one more
+ * stop. Anything else that scrolls the page (the scrollbar, a link) settles
+ * on the nearest stop.
+ *
+ * Phones and reduced motion keep native scrolling.
  */
 export function useSectionSnap() {
   useEffect(() => {
     const enabled = window.matchMedia(ENABLED);
-    let restY = window.scrollY;
-    let ours = false; // the scroll that just ended was our own glide
-    let timer = 0;
 
-    const glide = (top: number) => {
+    let gliding = false;
+    let glideTimer = 0;
+    let lastWheel = -Infinity;
+    let travel = 0; // this gesture's travel so far
+    let spent = false; // this gesture has moved a slide
+
+    /** Scroll positions at which each slide sits under the nav, plus the end. */
+    const stops = () => {
+      const y = window.scrollY;
       const maxY = document.documentElement.scrollHeight - window.innerHeight;
-      top = Math.max(0, Math.min(maxY, Math.round(top)));
+      const tops = [...document.querySelectorAll<HTMLElement>(SELECTOR)].map(
+        (el) =>
+          Math.round(
+            y +
+              el.getBoundingClientRect().top -
+              (parseFloat(getComputedStyle(el).scrollMarginTop) || 0),
+          ),
+      );
+      const out = tops.filter((t) => t <= maxY + 1);
+      if (maxY > out[out.length - 1] + 2) out.push(maxY);
+      return out;
+    };
+
+    const nearestIndex = (s: number[], y: number) => {
+      let best = 0;
+      for (let j = 1; j < s.length; j++)
+        if (Math.abs(s[j] - y) < Math.abs(s[best] - y)) best = j;
+      return best;
+    };
+
+    const glideTo = (top: number) => {
       if (Math.abs(top - window.scrollY) < 2) return;
-      ours = true;
+      gliding = true;
+      window.clearTimeout(glideTimer);
+      glideTimer = window.setTimeout(() => (gliding = false), GLIDE_MAX_MS);
       window.scrollTo({ top, behavior: "smooth" });
     };
 
-    // A wheel gesture is often several notches, each with its own scrollend.
-    // Decide only once the gesture has gone quiet.
-    let pending = 0;
-    let lastWheel = 0;
-    const onWheel = () => {
-      lastWheel = performance.now();
-      // Push a pending decision back (a notch may not scroll at all, e.g. at
-      // the bottom of the page, so it must not be dropped).
-      if (pending) {
-        window.clearTimeout(pending);
-        pending = window.setTimeout(decide, QUIET_MS);
-      }
-    };
-    const onScrollEnd = () => {
-      window.clearTimeout(pending);
-      if (ours) {
-        ours = false;
-        restY = window.scrollY;
-        return;
-      }
-      const wait = Math.max(0, QUIET_MS - (performance.now() - lastWheel));
-      pending = window.setTimeout(decide, wait);
-    };
-
-    const decide = () => {
-      pending = 0;
+    /** Move one slide in `dir` (+1 down, -1 up) from where the page is. */
+    const move = (dir: number) => {
+      const s = stops();
       const y = window.scrollY;
-      const dy = y - restY;
-      restY = y;
-      if (!enabled.matches || Math.abs(dy) < 2) return;
+      // From between two stops, go to the next one in that direction.
+      const ahead =
+        dir > 0
+          ? s.find((t) => t > y + 2)
+          : [...s].reverse().find((t) => t < y - 2);
+      if (ahead !== undefined) glideTo(ahead);
+    };
 
-      const els = [...document.querySelectorAll<HTMLElement>(SELECTOR)];
-      // Where the page must be scrolled to for section j to sit under the nav.
-      const snapAt = els.map(
-        (el) =>
-          y +
-          el.getBoundingClientRect().top -
-          (parseFloat(getComputedStyle(el).scrollMarginTop) || 0),
-      );
-      const last = els.length - 1;
-      // Below the last section's top (the footer), the page rests freely.
-      if (y > snapAt[last] + 2) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!enabled.matches || e.ctrlKey) return; // pinch zoom
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const dy =
+        e.deltaMode === 1
+          ? e.deltaY * 16
+          : e.deltaMode === 2
+            ? e.deltaY * window.innerHeight
+            : e.deltaY;
+      const now = performance.now();
+      const fresh = now - lastWheel > QUIET_MS;
+      lastWheel = now;
+      if (fresh) {
+        travel = 0;
+        spent = false;
+      }
+      if (spent || gliding) return; // the rest of this gesture, or momentum
+      travel += dy;
+      if (Math.abs(travel) >= THRESHOLD) {
+        spent = true;
+        move(Math.sign(travel));
+      }
+    };
 
-      // The section the gesture started from.
-      const prevY = y - dy;
-      let from = 0;
-      for (let j = 0; j <= last; j++) if (snapAt[j] <= prevY + 2) from = j;
+    const onKey = (e: KeyboardEvent) => {
+      if (!enabled.matches || e.defaultPrevented) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) ||
+          t.getAttribute("role") === "slider")
+      )
+        return;
+      let dir = 0;
+      if (e.key === "PageDown" || e.key === "ArrowDown") dir = 1;
+      else if (e.key === "PageUp" || e.key === "ArrowUp") dir = -1;
+      else if (e.key === " ") dir = e.shiftKey ? -1 : 1;
+      if (!dir) return;
+      e.preventDefault();
+      if (!gliding) move(dir);
+    };
 
-      // A small nudge inside a slide goes nowhere: settle back.
-      if (Math.abs(dy) < NUDGE_PX && Math.abs(prevY - snapAt[from]) < 3) {
-        glide(snapAt[from]);
+    // Any other scroll that ends between stops settles on the nearest one.
+    const onScrollEnd = () => {
+      if (gliding) {
+        gliding = false;
+        window.clearTimeout(glideTimer);
         return;
       }
-
-      // Otherwise go to the nearest section top in the direction of the scroll.
-      const ahead = snapAt
-        .map((at, j) => ({ at, j }))
-        .filter(({ at }) => (dy > 0 ? at > prevY + 2 : at < prevY - 2));
-      if (ahead.length === 0) return;
-      ahead.sort((a, b) => Math.abs(a.at - y) - Math.abs(b.at - y));
-      glide(ahead[0].at);
+      if (!enabled.matches) return;
+      const s = stops();
+      const y = window.scrollY;
+      const j = nearestIndex(s, y);
+      if (Math.abs(s[j] - y) > 2) glideTo(s[j]);
     };
 
-    const hasScrollEnd = "onscrollend" in window;
+    // Browsers without scrollend: treat 150 ms without scrolling as the end.
+    let scrollTimer = 0;
     const onScroll = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(onScrollEnd, 150);
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(onScrollEnd, 150);
     };
-    window.addEventListener("wheel", onWheel, { passive: true });
+    const hasScrollEnd = "onscrollend" in window;
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
     if (hasScrollEnd) window.addEventListener("scrollend", onScrollEnd);
     else window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("scrollend", onScrollEnd);
-      window.clearTimeout(pending);
       window.removeEventListener("scroll", onScroll);
-      window.clearTimeout(timer);
+      window.clearTimeout(glideTimer);
+      window.clearTimeout(scrollTimer);
     };
   }, []);
 }

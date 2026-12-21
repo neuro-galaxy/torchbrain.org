@@ -140,3 +140,21 @@ code,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A sampler's newest window grows out of its track. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.grow-y {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grow-y 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

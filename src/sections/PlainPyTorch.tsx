@@ -62,9 +62,7 @@ function PlainPyTorch() {
               model(**batch)
             </div>
           </div>
-          <p className="mt-2.5 text-[13px] text-mute">
-            Synthetic spike counts.
-          </p>
+          <p className="mt-2.5 text-[13px] text-mute">Synthetic data.</p>
         </div>
       </div>
     </Slide>
