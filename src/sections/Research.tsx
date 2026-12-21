@@ -1,41 +1,43 @@
-import { Section, SectionHead } from "../components/Prose";
+import { Container } from "../components/Prose";
 import { PAPERS } from "../lib/content";
 
 function Research() {
   return (
-    <Section id="research">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-16">
-        <SectionHead
-          label="Research using TorchBrain"
-          title="Developed alongside the POYO models, and used in ten further papers."
-        >
-          <p className="text-[15.5px]">
-            The work spans self-supervised and behavioral pretraining, real-time
-            decoding, multimodal modeling and benchmarks. Two of these papers,
-            iMINDBench and NTT, come from groups outside the TorchBrain team.
-          </p>
-        </SectionHead>
-        <ol className="border-t border-ink lg:mt-1">
-          {PAPERS.map((p, i) => (
-            <li
-              key={p.name}
-              className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 border-b border-rule py-3 text-[15px] leading-[1.5]"
-            >
-              <span className="pt-px font-mono text-[12.5px] text-faint tnum">
-                [{i + 1}]
-              </span>
-              <span>
-                <span className="font-semibold">{p.name}.</span>{" "}
-                <a className="hair-link" href={p.url}>
-                  {p.title}.
-                </a>{" "}
-                <span className="text-mute italic">{p.venue}.</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </Section>
+    <section id="research" className="scroll-mt-16 border-t border-rule py-12 sm:py-14">
+      <Container>
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <header>
+            <p className="text-[14px] font-medium text-mute">Research</p>
+            <h2 className="mt-1.5 text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance sm:text-[30px]">
+              Used in 12 papers and preprints.
+            </h2>
+            <p className="mt-3 text-[16px] leading-[1.6] text-[#2b2f36]">
+              TorchBrain was developed alongside the POYO family of models and
+              has since been used in ten more papers and preprints, on
+              self-supervised and behavioral pretraining, real-time decoding,
+              multimodal modeling and benchmarks. Two of them come from groups
+              outside the development team.
+            </p>
+          </header>
+          <ul className="grid gap-x-10 sm:grid-cols-2 lg:pt-2">
+            {PAPERS.map((p) => (
+              <li
+                key={p.name}
+                className="border-t border-rule py-3 text-[14.5px] leading-[1.45]"
+              >
+                <a href={p.url} className="group block">
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="ml-2 text-[13px] text-mute">{p.venue}</span>
+                  <span className="mt-0.5 block text-[#2b2f36] transition-colors group-hover:text-accent">
+                    {p.title}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Container>
+    </section>
   );
 }
 

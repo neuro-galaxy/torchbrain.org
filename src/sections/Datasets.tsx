@@ -1,119 +1,91 @@
-import { A, C, Section, SectionHead } from "../components/Prose";
+import { A, C, Container } from "../components/Prose";
 import { BRAINSETS, type BrainsetRow } from "../lib/brainsets";
 import { TYPES } from "../lib/colors";
 import { LINKS } from "../lib/content";
 
-const MODALITY_TYPE: Record<BrainsetRow["modality"], keyof typeof TYPES> = {
-  Spiking: "irregular",
-  "Calcium imaging": "regular",
-  iEEG: "regular",
-  EEG: "regular",
-};
+const MODALITIES: {
+  name: BrainsetRow["modality"];
+  type: keyof typeof TYPES;
+}[] = [
+  { name: "Spiking", type: "irregular" },
+  { name: "Calcium imaging", type: "regular" },
+  { name: "iEEG", type: "regular" },
+  { name: "EEG", type: "regular" },
+];
 
-/** A small swatch in the figures' color for the modality's data type. */
-function Swatch({ modality }: { modality: BrainsetRow["modality"] }) {
-  const t = TYPES[MODALITY_TYPE[modality]];
+function Group({ name, type }: (typeof MODALITIES)[number]) {
+  const rows = BRAINSETS.filter((b) => b.modality === name);
   return (
-    <span
-      aria-hidden
-      className="inline-block size-2.5 shrink-0 rounded-[2px] border border-ink"
-      style={{ background: t.fill }}
-    />
+    <div className="min-w-0">
+      <h3 className="flex items-center gap-2 border-b border-ink pb-2 text-[14px] font-semibold">
+        <span
+          aria-hidden
+          className="inline-block size-2.5 shrink-0 rounded-[2px] border border-ink"
+          style={{ background: TYPES[type].fill }}
+        />
+        {name}
+      </h3>
+      <ul>
+        {rows.map((b) => (
+          <li
+            key={b.id}
+            className="flex items-baseline justify-between gap-3 border-b border-rule py-[7px]"
+          >
+            <a
+              href={b.source.href}
+              className="quiet-link min-w-0 truncate font-mono text-[12.5px]"
+              title={`${b.id} (${b.source.label})`}
+            >
+              {b.id}
+            </a>
+            {b.benchmark && (
+              <span className="shrink-0 text-[12.5px] text-mute">
+                {b.benchmark}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 function Datasets() {
   return (
-    <Section id="brainsets">
-      <SectionHead
-        layout="split"
-        label="Public datasets"
-        title="Fourteen public datasets ship as preprocessing pipelines."
-      >
-        <p>
-          One command downloads a dataset and converts it, inside an isolated,
-          temporary environment built with <C>uv</C> from the pipeline's pinned
-          dependencies. Each brainset comes with a ready <C>Dataset</C> class.
-        </p>
-        <div className="inline-flex max-w-full items-center overflow-x-auto rounded-md border border-rule bg-wash px-4 py-2.5 font-mono text-[13px]">
-          <span className="text-faint select-none">$&nbsp;</span>
-          <span className="font-semibold">brainsets</span>
-          &nbsp;prepare&nbsp;
-          <span className="text-mute">&lt;brainset_id&gt;</span>
+    <section id="brainsets" className="scroll-mt-16 border-t border-rule py-12 sm:py-14">
+      <Container>
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <header>
+            <p className="text-[14px] font-medium text-mute">Brainsets</p>
+            <h2 className="mt-1.5 text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance sm:text-[30px]">
+              14 public datasets, one command away.
+            </h2>
+            <p className="mt-3 text-[16px] leading-[1.6] text-[#2b2f36]">
+              <C>brainsets prepare</C> downloads a public dataset and converts
+              it to the TorchBrain format, inside an isolated environment built
+              from pinned dependencies. Each one comes with a ready-to-use{" "}
+              <C>Dataset</C> class.
+            </p>
+            <div className="mt-5 inline-flex max-w-full items-center overflow-x-auto rounded-md border border-rule bg-wash px-4 py-2.5 font-mono text-[13px]">
+              <span className="text-faint select-none">$&nbsp;</span>
+              brainsets&nbsp;prepare&nbsp;
+              <span className="text-mute">perich_miller_population_2018</span>
+            </div>
+            <p className="mt-4 text-[15px]">
+              <A href={LINKS.pipelineGuide}>Read the brainsets guide</A>
+            </p>
+          </header>
+          <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:pt-2">
+            <Group {...MODALITIES[0]} />
+            <div className="flex flex-col gap-8">
+              {MODALITIES.slice(1).map((m) => (
+                <Group key={m.name} {...m} />
+              ))}
+            </div>
+          </div>
         </div>
-      </SectionHead>
-
-      {/* table, from md up */}
-      <table className="mt-10 hidden w-full border-collapse text-left text-[14px] lg:table">
-        <thead>
-          <tr className="border-y border-ink text-[13px] text-mute">
-            <th className="py-2.5 pr-4 font-medium">Brainset id</th>
-            <th className="py-2.5 pr-4 font-medium">Modality</th>
-            <th className="py-2.5 pr-4 font-medium">
-              <span className="font-mono text-[12px]">Dataset</span> class
-            </th>
-            <th className="py-2.5 pr-4 font-medium">Benchmark</th>
-            <th className="py-2.5 font-medium">Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {BRAINSETS.map((b, i) => {
-            const groupStart =
-              i > 0 && BRAINSETS[i - 1].modality !== b.modality;
-            return (
-              <tr
-                key={b.id}
-                className={`border-b ${groupStart ? "border-t border-t-[#bfc4cb]" : ""} border-rule`}
-              >
-                <td className="py-2 pr-4 font-mono text-[12.5px]">{b.id}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">
-                  <span className="flex items-center gap-2">
-                    <Swatch modality={b.modality} />
-                    {b.modality}
-                  </span>
-                </td>
-                <td className="py-2 pr-4 font-mono text-[12.5px] text-mute">
-                  {b.cls}
-                </td>
-                <td className="py-2 pr-4">{b.benchmark ?? ""}</td>
-                <td className="py-2 whitespace-nowrap">
-                  <a className="hair-link" href={b.source.href}>
-                    {b.source.label}
-                  </a>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {/* list, on phones */}
-      <ul className="mt-8 border-t border-ink lg:hidden">
-        {BRAINSETS.map((b) => (
-          <li key={b.id} className="border-b border-rule py-3">
-            <div className="font-mono text-[12.5px] break-all">{b.id}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px] text-mute">
-              <Swatch modality={b.modality} />
-              <span className="text-ink">{b.modality}</span>
-              {b.benchmark && <span>· {b.benchmark} benchmark</span>}
-              <span>
-                ·{" "}
-                <a className="hair-link" href={b.source.href}>
-                  {b.source.label}
-                </a>
-              </span>
-            </div>
-            <div className="mt-0.5 font-mono text-[12px] text-mute">
-              {b.cls}
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <p className="mt-6 text-[15px]">
-        <A href={LINKS.pipelineGuide}>Read the brainsets guide</A>
-      </p>
-    </Section>
+      </Container>
+    </section>
   );
 }
 

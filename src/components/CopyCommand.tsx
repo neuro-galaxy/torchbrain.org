@@ -23,7 +23,7 @@ function CopyCommand({
 
   return (
     <div
-      className={`inline-flex h-11 max-w-full items-center rounded-md border border-[#cfd3d9] bg-white font-mono text-[14px] ${className}`}
+      className={`inline-flex h-11 max-w-full items-center rounded-[10px] border-2 border-ink bg-[#f8f8f8] font-mono text-[14px] ${className}`}
     >
       <code className="truncate pr-3 pl-4">
         <span className="text-faint select-none">$ </span>
@@ -34,7 +34,7 @@ function CopyCommand({
         onClick={copy}
         aria-label={copied ? "Copied" : "Copy command"}
         title="Copy"
-        className="flex h-full shrink-0 cursor-pointer items-center border-l border-[#cfd3d9] px-3 text-mute transition-colors hover:bg-wash hover:text-ink"
+        className="flex h-full shrink-0 cursor-pointer items-center rounded-r-[8px] border-l-2 border-ink px-3 text-mute transition-colors hover:bg-white hover:text-ink"
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
       </button>

@@ -1021,7 +1021,7 @@ function slowLfp(seed: number, rate: number): Float32Array {
 
 /* -------------------------------------------------------------------------- */
 
-function DataFormatFigure() {
+function DataFormatFigure({ compact: forceCompact }: { compact?: boolean } = {}) {
   const [sizeRef, width] = useElementWidth<HTMLDivElement>();
   const [viewRef, animate] = useShouldAnimate<HTMLDivElement>({
     threshold: 0.05,
@@ -1064,7 +1064,8 @@ function DataFormatFigure() {
     setWin({ s: clamp(next.s, 0, DURATION - next.len), len: next.len });
   }, animate);
 
-  const compact = useShortViewport();
+  const short = useShortViewport();
+  const compact = forceCompact ?? short;
   const L = useMemo(
     () => (width > 0 ? computeLayout(width, compact) : null),
     [width, compact],

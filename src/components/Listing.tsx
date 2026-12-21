@@ -44,14 +44,14 @@ function Listing({
 
   return (
     <figure className={`min-w-0 ${className}`}>
-      <div className="overflow-hidden rounded-md border border-rule bg-wash">
+      <div className="overflow-hidden rounded-[12px] border-2 border-ink bg-[#f8f8f8]">
         {file && (
-          <div className="border-b border-rule px-4 py-2 font-mono text-[12px] text-mute">
+          <div className="px-4 pt-3 font-mono text-[13px] font-bold text-ink">
             {file}
           </div>
         )}
         <pre
-          className={`code-scroll overflow-x-auto py-3 font-mono text-[11px] leading-[1.65] sm:text-[12.5px] sm:leading-[1.7] ${preClassName}`}
+          className={`code-scroll overflow-x-auto py-3.5 font-mono text-[11px] leading-[1.65] sm:text-[12.5px] sm:leading-[1.7] ${preClassName}`}
         >
           <code className="block sm:min-w-max">
             {lines.map((tokens, i) => (
