@@ -12,6 +12,8 @@ import {
 import { LINKS } from "../lib/content";
 import {
   setupCanvas,
+  TALL,
+  useMediaQuery,
   useElementWidth,
   useInView,
   useInterval,
@@ -168,6 +170,7 @@ function SamplerDemo() {
     threshold: 0.3,
   });
   const [plotRef, width] = useElementWidth<HTMLDivElement>();
+  const tall = useMediaQuery(TALL);
   const session = useMemo(
     () => (near ? makeSession("spikes", 3, DURATION) : null),
     [near],
@@ -213,7 +216,7 @@ function SamplerDemo() {
   const log = visible.slice(-5).reverse();
   const split = SAMPLERS[kind].split;
   const pct = (t: number) => `${(t / DURATION) * 100}%`;
-  const rasterH = width > 0 && width < 640 ? 56 : 72;
+  const rasterH = width > 0 && width < 640 ? 56 : tall ? 72 : 54;
 
   const label = (name: string, type: string, color: string) => (
     <div className="font-mono leading-tight">
@@ -246,7 +249,7 @@ function SamplerDemo() {
 
         <div
           ref={viewRef}
-          className="mt-7 rounded-[12px] border-2 border-ink bg-[#f8f8f8] px-3 pt-2.5 pb-3 tall:mt-10 tall:px-3.5 tall:pt-3"
+          className="mt-5 rounded-[12px] border-2 border-ink bg-box px-3 pt-2.5 pb-2.5 tall:mt-10 tall:pb-3 tall:px-3.5 tall:pt-3"
         >
           {/* which sampler is playing: a status line, not tabs */}
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 px-1 font-mono text-[12px] sm:text-[13px]">
@@ -385,7 +388,7 @@ function SamplerDemo() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 items-start gap-x-8 gap-y-4 tall:mt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="mt-4 grid grid-cols-1 items-start gap-x-8 gap-y-4 tall:mt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <Code
             code={samplerCode(kind, windowLength)}
             marks={[windowLength.toFixed(1), SAMPLERS[kind].cls]}
