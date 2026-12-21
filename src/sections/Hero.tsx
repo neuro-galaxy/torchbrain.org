@@ -19,7 +19,7 @@ function Hero() {
         <h1 className="mt-6 max-w-[1100px] text-[42px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:mt-8 sm:text-[72px] short:mt-5 short:text-[60px]">
           Train one model on recordings from many labs.
         </h1>
-        <p className="mt-5 max-w-[680px] text-[17px] leading-[1.55] text-[#2b2f36] sm:mt-7 sm:text-[19px] short:mt-5 short:text-[17.5px]">
+        <p className="mt-5 max-w-[760px] text-[17px] leading-[1.55] text-[#2b2f36] sm:mt-7 sm:text-[19px] short:mt-5 short:max-w-[700px] short:text-[17.5px]">
           TorchBrain is an open-source PyTorch library for training models on
           brain recordings. It keeps every signal of a recording on one
           timeline, reads from disk only what each training sample needs, and

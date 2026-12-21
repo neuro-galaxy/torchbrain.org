@@ -11,6 +11,32 @@ import Locator, { type Part } from "../figures/picture/Locator";
 import SamplersFigure from "../figures/SamplersFigure";
 import { LINKS } from "../lib/content";
 
+/** A locator in a small frame, with a plain label under it. */
+function Inset({ part, where }: { part: Part; where: string }) {
+  return (
+    <figure className="w-[300px] max-w-full">
+      <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-2.5">
+        <Locator part={part} width={278} />
+      </div>
+      <figcaption className="mt-2 font-mono text-[12px] text-mute">
+        {where}
+      </figcaption>
+    </figure>
+  );
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-[15px] font-medium text-mute">{children}</p>;
+}
+
+export function Headline({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.028em] text-balance sm:text-[40px]">
+      {children}
+    </h2>
+  );
+}
+
 function Zoom({
   id,
   part,
@@ -33,46 +59,37 @@ function Zoom({
   flip?: boolean;
 }) {
   return (
-    <section id={id} className="scroll-mt-16 border-t border-rule py-12 sm:py-14">
+    <section id={id} className="scroll-mt-16 py-14 sm:py-20">
       <Container>
         <div
-          className={`grid gap-x-12 gap-y-6 ${
-            aside
-              ? "lg:grid-cols-[280px_minmax(0,1fr)_minmax(0,1fr)]"
-              : flip
-                ? "lg:grid-cols-[minmax(0,640px)_1fr_280px]"
-                : "lg:grid-cols-[280px_minmax(0,640px)]"
+          className={`grid items-start gap-x-12 gap-y-7 ${
+            flip
+              ? "lg:grid-cols-[minmax(0,680px)_1fr_300px]"
+              : "lg:grid-cols-[300px_minmax(0,680px)]"
           }`}
         >
-          <figure
-            className={`w-[280px] max-w-full ${flip ? "lg:order-last lg:col-start-3" : ""}`}
-          >
-            <Locator part={part} width={280} />
-            <figcaption className="mt-2 font-mono text-[11.5px] text-mute">
-              {where}
-            </figcaption>
-          </figure>
+          <div className={flip ? "lg:order-last lg:col-start-3" : ""}>
+            <Inset part={part} where={where} />
+          </div>
           <header className={flip ? "lg:col-start-1 lg:row-start-1" : ""}>
-            <p className="text-[14px] font-medium text-mute">{eyebrow}</p>
-            <h2 className="mt-1.5 text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance sm:text-[30px]">
-              {title}
-            </h2>
-            <div className="mt-3 max-w-[600px] space-y-3 text-[16px] leading-[1.6] text-[#2b2f36]">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <Headline>{title}</Headline>
+            <div className="mt-4 max-w-[620px] space-y-3 text-[17px] leading-[1.6] text-[#2b2f36]">
               {children}
             </div>
+            {aside && <div className="mt-6 max-w-[520px]">{aside}</div>}
           </header>
-          {aside && <div className="min-w-0 lg:pt-1">{aside}</div>}
         </div>
-        <div className="mt-9 sm:mt-10">{figure}</div>
+        <div className="mt-10 sm:mt-12">{figure}</div>
       </Container>
     </section>
   );
 }
 
 const SLICE_PY = `window = data.slice(4.0, 6.0)
-window.spikes.timestamps  # spike times, now from 0 to 2 s
-window.lfp.voltage        # 2,000 samples at 1 kHz
-window.trials             # the trials that overlap the window`;
+window.spikes.timestamps  # from 0 to 2 s
+window.lfp.voltage        # 2,000 samples
+window.trials             # overlapping trials`;
 
 // The canonical example (the paper's listing).
 const LOADER_PY = `from torch.utils.data import DataLoader
@@ -107,9 +124,6 @@ function Zooms() {
         aside={
           <div>
             <Listing code={SLICE_PY} />
-            <p className="mt-3 text-[15px]">
-              <A href={LINKS.dataGuide}>Read the data format guide</A>
-            </p>
           </div>
         }
         figure={<DataFormatFigure compact />}
@@ -119,6 +133,9 @@ function Zooms() {
           sampled signals keep their own sampling rate, and trials are
           intervals. Ask for a time window and every signal is cropped to it
           together.
+        </p>
+        <p className="text-[15.5px]">
+          <A href={LINKS.dataGuide}>Read the data format guide</A>
         </p>
       </Zoom>
 
@@ -133,10 +150,10 @@ function Zooms() {
       >
         <p>
           Opening a recording loads no signals. Data is read from the file when
-          your code asks for a field, and only for the window you asked for.
-          You can train on datasets far bigger than your memory.
+          your code asks for a field, and only for the window you asked for. You
+          can train on datasets far bigger than your memory.
         </p>
-        <p className="text-[15px]">
+        <p className="text-[15.5px]">
           <A href={LINKS.ioGuide}>Read about saving and loading data</A>
         </p>
       </Zoom>
@@ -155,7 +172,7 @@ function Zooms() {
           for evaluation, or one per trial. Trying a new window length is one
           argument, not a new preprocessing run.
         </p>
-        <p className="text-[15px]">
+        <p className="text-[15.5px]">
           <A href={LINKS.samplingGuide}>Read the sampling guide</A>
         </p>
       </Zoom>

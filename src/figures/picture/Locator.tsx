@@ -76,7 +76,12 @@ function regions(g: Geo, sim: Sim, part: Part): Box[] {
     const last = lanes[lanes.length - 1].box;
     const bandsX = top.x + (g.bands[0].x - top.x) - 6;
     return [
-      { x: bandsX, y: top.y + 2, w: top.x + top.w - bandsX - 4, h: last.y + last.h - top.y - 4 },
+      {
+        x: bandsX,
+        y: top.y + 2,
+        w: top.x + top.w - bandsX - 4,
+        h: last.y + last.h - top.y - 4,
+      },
       pad(g.sampler, 5),
     ];
   }
@@ -131,7 +136,7 @@ function Locator({
       for (const r of rs) {
         ctx.roundRect(r.x * s, r.y * s, r.w * s, r.h * s, 3);
       }
-      ctx.fillStyle = "rgba(255,255,255,0.74)";
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
       ctx.fill("evenodd");
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.5;

@@ -19,7 +19,7 @@ import { MODEL_FILL, MODEL_LINE } from "./picture/model";
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 const SANS = "Inter, ui-sans-serif, system-ui, sans-serif";
 const B = 32;
-const UNITS = 20;
+const UNITS = 9;
 
 /** Each sample: the unit index of each spike, in time order. */
 function makeBatches(): Uint8Array[][] {
@@ -198,18 +198,13 @@ function draw(
     `400 12.5px ${SANS}`,
     MUTE,
   );
-  text(
-    ctx,
-    'batch["spike_times"]',
-    tx,
-    g.rowsY - 12,
-    `500 12px ${MONO}`,
-    INK,
-  );
+  text(ctx, 'batch["spike_times"]', tx, g.rowsY - 12, `500 12px ${MONO}`, INK);
   const arrived = Math.min(B, Math.floor(local / ROW_S) + 1);
   text(
     ctx,
-    padP > 0.5 ? `shape (${B}, ${max})` : `${arrived} samples, different lengths`,
+    padP > 0.5
+      ? `shape (${B}, ${max})`
+      : `${arrived} samples, different lengths`,
     g.box.x + g.box.w - 15,
     g.rowsY - 12,
     `400 12px ${MONO}`,
@@ -253,12 +248,7 @@ function draw(
     ctx.globalAlpha = padP * fade;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
-    ctx.strokeRect(
-      g.rowsX - 2.5,
-      g.rowsY - 2.5,
-      g.rowsW + 5,
-      B * g.pitch + 3,
-    );
+    ctx.strokeRect(g.rowsX - 2.5, g.rowsY - 2.5, g.rowsW + 5, B * g.pitch + 3);
     ctx.restore();
   }
   text(
@@ -378,9 +368,9 @@ function BatchFigure() {
         <canvas ref={canvasRef} aria-hidden className="block" />
       </div>
       <p className="sr-only">
-        Thirty-two one-second windows with different numbers of spikes arrive
-        in collate, which pads them to the longest, forming a rectangle that
-        goes into the model as model(**batch).
+        Thirty-two one-second windows with different numbers of spikes arrive in
+        collate, which pads them to the longest, forming a rectangle that goes
+        into the model as model(**batch).
       </p>
     </div>
   );

@@ -310,16 +310,16 @@ export const cellY = (g: Geo, k: number) =>
 function traceValue(kind: Kind, seed: number, t: number): number {
   if (kind === "calcium") {
     // sparse transients: fast rise, slow decay
-    let v = 0.04;
-    for (let k = Math.floor(t / 22) - 4; k <= Math.floor(t / 22); k++) {
-      if (hash2(seed * 17 + 3, k) > 0.5) continue;
-      const te = (k + hash2(seed * 17 + 4, k)) * 22;
+    let v = 0.05 + 0.04 * valueNoise(t * 0.3, seed);
+    for (let k = Math.floor(t / 16) - 6; k <= Math.floor(t / 16); k++) {
+      if (hash2(seed * 17 + 3, k) > 0.3) continue;
+      const te = (k + hash2(seed * 17 + 4, k)) * 16;
       const dt = t - te;
       if (dt < 0) continue;
       v +=
-        (0.55 + 0.45 * hash2(seed, k)) *
-        Math.exp(-dt / 14) *
-        Math.min(1, dt / 2);
+        (0.3 + 0.7 * hash2(seed, k)) *
+        Math.exp(-dt / (10 + 12 * hash2(seed + 9, k))) *
+        Math.min(1, dt / 1.5);
     }
     return Math.min(1, v);
   }
@@ -360,9 +360,13 @@ function drawSignal(
     for (let r = 0; r < rows; r++) {
       const rate = 0.035 + 0.08 * hash2(seed, r + 50);
       const ty = b.y + r * rowH + (rowH - tickH) / 2;
-      for (let i = i0; i < i1; i++) {
+      const fires = (i: number) => {
         const burst = 0.5 + 0.5 * valueNoise(i * 0.05, seed * 7 + r);
-        if (hash2(seed * 131 + r, i) < rate + 0.28 * burst * burst * burst) {
+        return hash2(seed * 131 + r, i) < rate + 0.28 * burst * burst * burst;
+      };
+      for (let i = i0; i < i1; i++) {
+        // a refractory period: never two spikes a pixel apart
+        if (fires(i) && !fires(i - 1)) {
           const px = Math.round(b.x + (i - offset) * scale);
           if (px < b.x || px >= b.x + b.w) continue;
           ctx.fillRect(px, ty, 1, tickH);
@@ -481,7 +485,9 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
   );
   text(
     ctx,
-    g.phone ? "recordings, stored whole" : "five datasets, recordings stored whole",
+    g.phone
+      ? "recordings, stored whole"
+      : "five datasets, recordings stored whole",
     tx + tw + 12,
     ty - (g.phone ? 0 : 1),
     `400 ${g.phone ? 12 : 13.5}px ${SANS}`,
@@ -493,14 +499,7 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
     roundRect(ctx, lane.box, 6, t.fill, INK, 1.5);
     const lx = lane.box.x + (g.phone ? 10 : 12);
     if (g.phone) {
-      text(
-        ctx,
-        lane.group.id,
-        lx,
-        lane.box.y + 15,
-        `700 10.5px ${MONO}`,
-        INK,
-      );
+      text(ctx, lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK);
       const mw = text(
         ctx,
         lane.group.modality,
@@ -613,8 +612,8 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
 const SPAWN_S = 0.36; // a new window about this often
 const OPEN_S = 0.35; // a window opens on its recording
 const FLY_S = 1.35; // ... then its crop travels to its cell
-const MARK_S = 1.0; // the window stays marked on the wall this long
-const HOLD_S = 0.7; // a full batch waits this long
+const MARK_S = 1.7; // the window stays marked on the wall this long
+const HOLD_S = 0.35; // a full batch waits this long
 const SEND_S = 1.1; // ... then goes to the model
 
 export interface Sample {
@@ -710,7 +709,7 @@ export function step(sim: Sim, g: Geo, dt: number) {
       sim.sentAt = t;
       sim.batch++;
       sim.filled = 0;
-      sim.nextSpawn = t + 0.2;
+      sim.nextSpawn = t + 0.05;
     }
   }
   if (sim.sentAt !== null && t > sim.sentAt + SEND_S) sim.sentAt = null;
@@ -815,9 +814,9 @@ export function drawFrame(
       continue;
     }
     const current = s.batch === sim.batch;
-    let alpha = current ? 1 : 0.3;
+    let alpha = current ? 1 : 0.38;
     if (!current && sim.sentAt !== null && s.batch === sim.batch - 1)
-      alpha = 1 - 0.7 * easeIO(sendP);
+      alpha = 1 - 0.62 * easeIO(sendP);
     if (alpha < 1) roundRect(ctx, b, 2, CELL_EMPTY, null);
     drawCrop(ctx, g, s, b, alpha);
   }
@@ -908,7 +907,11 @@ export function drawFrame(
       if (g.phone) {
         // vertical start and end tangents
         const dy = y1 - y0;
-        x = v * v * v * x0 + 3 * v * v * u * x0 + 3 * v * u * u * x1 + u * u * u * x1;
+        x =
+          v * v * v * x0 +
+          3 * v * v * u * x0 +
+          3 * v * u * u * x1 +
+          u * u * u * x1;
         y =
           v * v * v * y0 +
           3 * v * v * u * (y0 + dy * 0.45) +
@@ -921,13 +924,28 @@ export function drawFrame(
           3 * v * v * u * (x0 + dx * 0.45) +
           3 * v * u * u * (x1 - dx * 0.35) +
           u * u * u * x1;
-        y = v * v * v * y0 + 3 * v * v * u * y0 + 3 * v * u * u * y1 + u * u * u * y1;
+        y =
+          v * v * v * y0 +
+          3 * v * v * u * y0 +
+          3 * v * u * u * y1 +
+          u * u * u * y1;
       }
       // grow early, so the crop is recognizable for most of its trip
       const grow = 1 - Math.pow(1 - clamp01(age / (FLY_S * 0.55)), 3);
       const w = g.winW + (g.cellW - g.winW) * grow;
       const h = band.h + (g.cellH - band.h) * grow;
-      drawCrop(ctx, g, s, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, 1);
+      drawCrop(
+        ctx,
+        g,
+        s,
+        {
+          x: Math.round(x),
+          y: Math.round(y),
+          w: Math.round(w),
+          h: Math.round(h),
+        },
+        1,
+      );
     }
   }
 
@@ -945,14 +963,7 @@ export function drawFrame(
     if (s) {
       const band = g.bands[s.band];
       const cls = GROUPS[band.group].cls;
-      const dw = text(
-        ctx,
-        `"${cls}/`,
-        x + lw,
-        g.readoutY,
-        `500 ${font}`,
-        INK,
-      );
+      const dw = text(ctx, `"${cls}/`, x + lw, g.readoutY, `500 ${font}`, INK);
       // On phones the recording id goes on the next line.
       text(
         ctx,

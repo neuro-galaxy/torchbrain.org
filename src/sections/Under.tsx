@@ -2,6 +2,7 @@
 
 import Listing from "../components/Listing";
 import { C, Container } from "../components/Prose";
+import { Eyebrow } from "./Zooms";
 
 // Verified against torch_brain's main branch (see the site's brief).
 const NESTED_PY = `dataset = NestedDataset([
@@ -37,16 +38,16 @@ export function MultiDataset() {
 
 export function Why() {
   return (
-    <section id="why" className="scroll-mt-16 border-t border-rule bg-wash py-12 sm:py-14">
+    <section id="why" className="scroll-mt-16 py-14 sm:py-20">
       <Container>
-        <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,700px)]">
+        <div className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-end">
           <header>
-            <p className="text-[14px] font-medium text-mute">Why TorchBrain</p>
-            <h2 className="mt-1.5 max-w-[440px] text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance sm:text-[30px]">
+            <Eyebrow>Why TorchBrain</Eyebrow>
+            <h2 className="mt-2 max-w-[520px] text-[34px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-[52px]">
               Neural data is messy. Training on it shouldn't be.
             </h2>
           </header>
-          <p className="text-[16px] leading-[1.65] text-[#2b2f36] sm:text-[17px] lg:pt-7">
+          <p className="text-[17px] leading-[1.6] text-[#2b2f36] sm:text-[18px] lg:pb-1.5">
             One recording mixes very different things: spikes (the moments
             individual neurons fire), signals sampled hundreds or thousands of
             times a second, what the animal or person was doing, and labels for
