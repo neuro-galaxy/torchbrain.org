@@ -13,6 +13,7 @@ import {
   drawFrame,
   drawStatic,
   step,
+  stillSim,
   warmSim,
   type Geo,
   type Sim,
@@ -65,6 +66,7 @@ function PictureFigure({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const staticRef = useRef<HTMLCanvasElement | null>(null);
+  const labelsRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<Sim | null>(null);
 
   const paint = useCallback(() => {
@@ -77,7 +79,7 @@ function PictureFigure({
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
-    drawFrame(ctx, geo, sim);
+    drawFrame(ctx, geo, sim, { labels: labelsRef.current ?? undefined });
   }, [geo]);
 
   useEffect(() => {
@@ -85,19 +87,24 @@ function PictureFigure({
     let cancelled = false;
     const build = () => {
       if (cancelled || !canvasRef.current) return;
-      const layer = document.createElement("canvas");
-      const lctx = setupCanvas(layer, geo.w, geo.h);
-      if (lctx) drawStatic(lctx, geo);
-      staticRef.current = layer;
+      const layer = (kind: "base" | "labels") => {
+        const c = document.createElement("canvas");
+        const lctx = setupCanvas(c, geo.w, geo.h);
+        if (lctx) drawStatic(lctx, geo, kind);
+        return c;
+      };
+      staticRef.current = layer("base");
+      labelsRef.current = layer("labels");
       ctxRef.current = setupCanvas(canvasRef.current, geo.w, geo.h);
-      simRef.current = warmSim(geo);
+      // Without motion: a designed still, not a frozen moment.
+      simRef.current = reduced ? stillSim(geo) : warmSim(geo);
       paint();
     };
     document.fonts.ready.then(build);
     return () => {
       cancelled = true;
     };
-  }, [geo, paint]);
+  }, [geo, paint, reduced]);
 
   useAnimationFrame(
     (dt) => {

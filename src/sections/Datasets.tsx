@@ -1,4 +1,4 @@
-import { A, C, Container } from "../components/Prose";
+import { ArrowLink, C, Container } from "../components/Prose";
 import { BRAINSETS, type BrainsetRow } from "../lib/brainsets";
 import { TYPES } from "../lib/colors";
 import { LINKS } from "../lib/content";
@@ -87,8 +87,10 @@ function Datasets() {
               <span className="text-faint select-none">$&nbsp;</span>
               brainsets prepare perich_miller_population_2018
             </div>
-            <p className="mt-2.5 text-[15.5px]">
-              <A href={LINKS.pipelineGuide}>Read the brainsets guide</A>
+            <p className="mt-2.5">
+              <ArrowLink href={LINKS.pipelineGuide}>
+                Read the brainsets guide
+              </ArrowLink>
             </p>
           </div>
         </div>

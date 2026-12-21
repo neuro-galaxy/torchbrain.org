@@ -19,21 +19,16 @@ function Research() {
             team.
           </p>
         </header>
-        <ul className="mt-6 overflow-hidden rounded-[12px] border-2 border-ink bg-[#f8f8f8]">
-          {PAPERS.map((p, i) => (
-            <li key={p.name} className={i ? "border-t border-[#d9dce1]" : ""}>
-              <a
-                href={p.url}
-                className="group grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-0.5 px-5 py-2 transition-colors hover:bg-white sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-baseline"
-              >
+        <ul className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-x-12 md:grid-cols-2">
+          {PAPERS.map((p) => (
+            <li key={p.name} className="border-t border-rule">
+              <a href={p.url} className="group block py-2.5">
                 <span className="font-mono text-[13.5px] font-bold">
                   {p.name}
                 </span>
-                <span className="text-[14px] leading-[1.45] text-[#2b2f36] group-hover:text-accent">
+                <span className="ml-2.5 text-[13px] text-mute">{p.venue}</span>
+                <span className="mt-0.5 block text-[14.5px] leading-[1.45] text-[#2b2f36] group-hover:text-accent">
                   {p.title}
-                </span>
-                <span className="text-[13px] whitespace-nowrap text-mute">
-                  {p.venue}
                 </span>
               </a>
             </li>

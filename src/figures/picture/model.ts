@@ -392,21 +392,54 @@ function drawSignal(
 const CELL_EMPTY = "rgba(255,255,255,0.55)";
 
 /** Everything that does not move: boxes, lanes, recordings, labels, arrows. */
-export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
+/**
+ * Everything that does not move. `layer` splits it in two, so the labels can
+ * be drawn above the crops in flight: "base" (boxes, lanes, recordings,
+ * arrows), "labels" (all text, on a halo of its background) or "all".
+ */
+export function drawStatic(
+  ctx: CanvasRenderingContext2D,
+  g: Geo,
+  layer: "base" | "labels" | "all" = "all",
+) {
+  const base = layer !== "labels";
+  const labels = layer !== "base";
+  // Text: always measured, drawn only in the labels layer.
+  const T = (
+    s: string,
+    x: number,
+    y: number,
+    font: string,
+    color: string,
+    bg: string,
+    align: CanvasTextAlign = "left",
+  ): number => {
+    ctx.font = font;
+    const w = ctx.measureText(s).width;
+    if (!labels) return w;
+    ctx.textAlign = align;
+    ctx.textBaseline = "alphabetic";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = bg;
+    ctx.strokeText(s, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(s, x, y);
+    return w;
+  };
   // NestedDataset
-  roundRect(ctx, g.wall, 14, BOX_FILL, INK, 2);
+  if (base) roundRect(ctx, g.wall, 14, BOX_FILL, INK, 2);
   const tx = g.wall.x + (g.phone ? 12 : 16);
   const ty = g.wall.y + (g.phone ? 27 : 31);
-  const tw = text(
-    ctx,
+  const tw = T(
     "NestedDataset",
     tx,
     ty,
     `700 ${g.phone ? 16 : 19}px ${MONO}`,
     INK,
+    BOX_FILL,
   );
-  text(
-    ctx,
+  T(
     g.phone
       ? "recordings, stored whole"
       : "five datasets, recordings stored whole",
@@ -414,58 +447,59 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
     ty - (g.phone ? 0 : 1),
     `400 ${g.phone ? 12 : 13.5}px ${SANS}`,
     MUTE,
+    BOX_FILL,
   );
 
   for (const lane of g.lanes) {
     const t = typeOf(lane.group.kind);
-    roundRect(ctx, lane.box, 6, t.fill, INK, 1.5);
+    if (base) roundRect(ctx, lane.box, 6, t.fill, INK, 1.5);
     const lx = lane.box.x + (g.phone ? 10 : 12);
     if (g.phone) {
-      text(ctx, lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK);
-      const mw = text(
-        ctx,
+      T(lane.group.id, lx, lane.box.y + 15, `700 10.5px ${MONO}`, INK, t.fill);
+      const mw = T(
         lane.group.modality,
         lx,
         lane.box.y + 29,
         `400 10.5px ${MONO}`,
         t.ink,
+        t.fill,
       );
       if (lane.group.count)
-        text(
-          ctx,
+        T(
           lane.group.count,
           lx + mw + 8,
           lane.box.y + 29,
           `400 11px ${SANS}`,
           MUTE,
+          t.fill,
         );
     } else {
       const tight = lane.box.h < 62;
       const y1 = lane.box.y + (tight ? 20 : 21);
-      text(ctx, lane.group.id, lx, y1, `700 12px ${MONO}`, INK);
-      const mw = text(
-        ctx,
+      T(lane.group.id, lx, y1, `700 12px ${MONO}`, INK, t.fill);
+      const mw = T(
         lane.group.modality,
         lx,
         y1 + 16,
         `400 11px ${MONO}`,
         t.ink,
+        t.fill,
       );
       if (lane.group.count) {
         if (tight)
-          text(
-            ctx,
+          T(
             lane.group.count,
             lx + mw + 10,
             y1 + 16,
             `400 11.5px ${SANS}`,
             MUTE,
+            t.fill,
           );
         else
-          text(ctx, lane.group.count, lx, y1 + 32, `400 11.5px ${SANS}`, MUTE);
+          T(lane.group.count, lx, y1 + 32, `400 11.5px ${SANS}`, MUTE, t.fill);
       }
     }
-    for (const b of lane.bands) {
+    for (const b of base ? lane.bands : []) {
       roundRect(ctx, b, 2.5, "rgba(255,255,255,0.78)", null);
       drawSignal(ctx, b.kind, b.seed, g.rows, {
         x: b.x + 2,
@@ -478,42 +512,58 @@ export function drawStatic(ctx: CanvasRenderingContext2D, g: Geo) {
   }
 
   // Sampler
-  roundRect(ctx, g.sampler, 10, TYPES.irregular.fill, INK, 2);
+  if (base) roundRect(ctx, g.sampler, 10, TYPES.irregular.fill, INK, 2);
   const sx = g.sampler.x + (g.phone ? 12 : 15);
-  text(ctx, "sampler", sx, g.sampler.y + 24, `700 15px ${MONO}`, INK);
-  text(
-    ctx,
+  T(
+    "sampler",
+    sx,
+    g.sampler.y + 24,
+    `700 15px ${MONO}`,
+    INK,
+    TYPES.irregular.fill,
+  );
+  T(
     "picks windows while training runs",
     sx,
     g.sampler.y + 43,
     `400 12.5px ${SANS}`,
     MUTE,
+    TYPES.irregular.fill,
   );
   if (!g.phone) {
-    text(
-      ctx,
+    T(
       "window_length=1.0",
       g.sampler.x + g.sampler.w - 14,
       g.sampler.y + 24,
       `400 11px ${MONO}`,
       MUTE,
+      TYPES.irregular.fill,
       "right",
     );
   }
 
   // Batch (its title row; the cells are drawn every frame)
-  roundRect(ctx, g.batch, 10, TYPES.interval.fill, INK, 2);
+  if (base) roundRect(ctx, g.batch, 10, TYPES.interval.fill, INK, 2);
   const bx = g.batch.x + (g.phone ? 12 : 15);
-  const bw = text(ctx, "batch", bx, g.batch.y + 27, `700 15px ${MONO}`, INK);
+  const bw = T(
+    "batch",
+    bx,
+    g.batch.y + 27,
+    `700 15px ${MONO}`,
+    INK,
+    TYPES.interval.fill,
+  );
   // The subtitle, shortened when the counter needs the room.
   ctx.font = `400 12.5px ${SANS}`;
   const room = g.batch.x + g.batch.w - 15 - 64 - (bx + bw + 10);
   const sub = ["one batch, many datasets", "one batch"].find(
     (t) => ctx.measureText(t).width <= room,
   );
-  if (sub) text(ctx, sub, bx + bw + 10, g.batch.y + 27, ctx.font, MUTE);
+  if (sub)
+    T(sub, bx + bw + 10, g.batch.y + 27, ctx.font, MUTE, TYPES.interval.fill);
 
   // Arrows
+  if (!base) return;
   if (g.phone) {
     const cx = Math.round(g.w / 2);
     arrow(ctx, cx, g.sampler.y + g.sampler.h + 2, cx, g.wall.y - 2);
@@ -641,6 +691,24 @@ export function step(sim: Sim, g: Geo, dt: number) {
   sim.live = sim.live.filter((s) => keep.has(s) || t < lands(s) + MARK_S);
 }
 
+/**
+ * The still for reduced motion: a full batch (32 / 32), every window it came
+ * from still marked on the wall, nothing in flight.
+ */
+export function stillSim(g: Geo): Sim {
+  const sim = newSim();
+  sim.t = 100;
+  for (let k = 0; k < BATCH; k++) {
+    const { band, x } = pickWindow(sim, g);
+    // landed just now, so every window is still marked
+    const s = { band, x, cell: k, t0: sim.t - OPEN_S - FLY_S - 0.05, batch: 0 };
+    sim.live.push(s);
+    sim.cells[k] = s;
+  }
+  sim.filled = BATCH;
+  return sim;
+}
+
 /** A state a few seconds into the second batch, so a first frame explains. */
 export function warmSim(g: Geo): Sim {
   const sim = newSim();
@@ -688,6 +756,8 @@ function drawCrop(
 export interface FrameOptions {
   flights?: boolean;
   readouts?: boolean;
+  /** The labels layer (see drawStatic), drawn above the crops in flight. */
+  labels?: HTMLCanvasElement;
 }
 
 export function drawFrame(
@@ -696,7 +766,7 @@ export function drawFrame(
   sim: Sim,
   opts: FrameOptions = {},
 ) {
-  const { flights = true, readouts = true } = opts;
+  const { flights = true, readouts = true, labels } = opts;
   const t = sim.t;
 
   // Windows on the wall: they open, stay while the crop travels, then fade.
@@ -799,19 +869,6 @@ export function drawFrame(
   const mw = text(ctx, "model(**batch)", mx, my, `700 14px ${MONO}`, INK);
   text(ctx, "your model", mx + mw + 12, my, `400 12.5px ${SANS}`, MUTE);
 
-  // How full the batch being filled is.
-  const landed = sim.cells.filter((c) => c && c.batch === sim.batch).length;
-  ctx.font = `400 12px ${MONO}`;
-  text(
-    ctx,
-    `${String(landed).padStart(2, "\u2007")} / ${BATCH}`,
-    g.batch.x + g.batch.w - (g.phone ? 12 : 15),
-    g.batch.y + 27,
-    `500 12px ${MONO}`,
-    INK,
-    "right",
-  );
-
   // Crops in flight: the crop itself, easing from its window into its cell.
   if (flights) {
     for (const s of sim.live) {
@@ -871,6 +928,26 @@ export function drawFrame(
       );
     }
   }
+
+  if (labels) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(labels, 0, 0);
+    ctx.restore();
+  }
+
+  // How full the batch being filled is.
+  const landed = sim.cells.filter((c) => c && c.batch === sim.batch).length;
+  ctx.font = `400 12px ${MONO}`;
+  text(
+    ctx,
+    `${String(landed).padStart(2, "\u2007")} / ${BATCH}`,
+    g.batch.x + g.batch.w - (g.phone ? 12 : 15),
+    g.batch.y + 27,
+    `500 12px ${MONO}`,
+    INK,
+    "right",
+  );
 
   // The nested id of the newest window.
   if (readouts) {

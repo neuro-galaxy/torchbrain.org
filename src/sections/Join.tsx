@@ -1,4 +1,4 @@
-import { BTN, Button } from "../components/Button";
+import { Button } from "../components/Button";
 import CopyCommand from "../components/CopyCommand";
 import { ArrowIcon } from "../components/Icons";
 import { Container } from "../components/Prose";
@@ -16,13 +16,10 @@ export function Join() {
           benchmarks are invaluable for growing the NeuroAI community.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a
-            href={LINKS.discord}
-            className={`${BTN} gap-2 bg-[#fdf3d3] hover:bg-[#fbeab4]`}
-          >
+          <Button href={LINKS.discord} primary className="gap-2">
             Join our Discord community
             <ArrowIcon className="size-4" />
-          </a>
+          </Button>
           <Button href={LINKS.github}>GitHub</Button>
           <Button href={LINKS.docs}>Docs</Button>
           <CopyCommand command="pip install torch torch_brain" />

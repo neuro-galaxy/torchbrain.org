@@ -1,13 +1,12 @@
 // A locator: a flat schematic of the picture (its boxes, lanes, recordings
 // and cells; no ticks, no text) with one part at full color and a firm
-// outline and the rest pale, like an atlas inset. Wide screens get the
-// picture's wide layout; phones get its stacked layout.
+// outline, like an atlas inset. Hidden on phones, where the picture stacks.
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { INK, TYPES, WINDOW_TINT } from "../../lib/colors";
 import { mulberry32 } from "../../lib/random";
 import { BOX_FILL, MODEL_FILL, MODEL_LINE, type Box } from "../ink/canvas";
-import { GROUPS, cellX, cellY, computeGeo } from "./model";
+import { cellX, cellY, computeGeo } from "./model";
 
 export type Part = "recording" | "window" | "sampler" | "batch";
 
@@ -85,74 +84,6 @@ function wideSchema(): Schema {
   };
 }
 
-/** The stacked picture, as on phones: sampler, wall, batch, model. */
-function stackedSchema(): Schema {
-  const W = 200;
-  const rng = mulberry32(3);
-  const sampler = { x: 1, y: 1, w: W - 2, h: 22 };
-  const wall = { x: 1, y: 38, w: W - 2, h: 0 };
-  let y = wall.y + 12;
-  const lanes = GROUPS.map((gr) => {
-    const box = { x: 8, y, w: W - 16, h: 22 };
-    const bands = [0, 1].map((i) => ({
-      x: 14,
-      y: y + 5 + i * 7,
-      w: (W - 28) * (i === 0 ? 0.7 + 0.3 * rng() : 0.55 + 0.4 * rng()),
-      h: 5,
-    }));
-    y += 26;
-    return { box, type: fillOf(gr.kind), bands };
-  });
-  wall.h = y + 4 - wall.y;
-  const batch = { x: 1, y: wall.y + wall.h + 16, w: W - 2, h: 58 };
-  const cells: Schema["cells"] = [];
-  const cw = (W - 20 - 7 * 3) / 8;
-  for (let k = 0; k < 32; k++)
-    cells.push({
-      box: {
-        x: 10 + (k % 8) * (cw + 3),
-        y: batch.y + 12 + Math.floor(k / 8) * 10,
-        w: cw,
-        h: 8,
-      },
-      type: rng() < 0.6 ? "irregular" : "regular",
-    });
-  const model = { x: 1, y: batch.y + batch.h + 16, w: W - 2, h: 18 };
-  const all = lanes.flatMap((l) => l.bands);
-  const at = (band: Box, frac: number, scale = 1): Box => {
-    const w = 12 * scale;
-    const h = band.h + (scale > 1 ? 8 : 3);
-    return {
-      x: band.x + (band.w - w) * frac,
-      y: band.y + band.h / 2 - h / 2,
-      w,
-      h,
-    };
-  };
-  const cx = W / 2;
-  return {
-    w: W,
-    h: model.y + model.h + 1,
-    wall,
-    lanes,
-    sampler,
-    batch,
-    cells,
-    model,
-    samplerArrow: [cx, sampler.y + sampler.h + 2, cx, wall.y - 2],
-    feedArrow: [cx, wall.y + wall.h + 2, cx, batch.y - 2],
-    modelArrow: [cx, batch.y + batch.h + 2, cx, model.y - 2],
-    windows: [
-      at(all[0], 0.3),
-      at(all[3], 0.7),
-      at(all[4], 0.2),
-      at(all[6], 0.55),
-      at(all[9], 0.8),
-    ],
-    focus: { band: all[0], window: at(all[0], 0.4, 2.6) },
-  };
-}
-
 function rect(
   ctx: CanvasRenderingContext2D,
   b: Box,
@@ -216,77 +147,59 @@ function windowMark(ctx: CanvasRenderingContext2D, b: Box, lw: number) {
   ctx.restore();
 }
 
-/** Draw the schematic; `full` decides what is drawn at full strength. */
+/**
+ * Draw the schematic: every box in its normal dark stroke with a neutral pale
+ * fill, then the part in question in its full colors with a bold outline.
+ */
 function drawSchema(
   ctx: CanvasRenderingContext2D,
   S: Schema,
   part: Part,
   px: number, // one screen pixel, in schema units
 ) {
-  const pass = (full: boolean) => {
-    const on = (p: Part) => full === (p === part);
-    const thin = px;
-    const firm = 2 * px;
-    if (!full) {
-      rect(ctx, S.wall, 10, BOX_FILL, INK, thin);
-      for (const l of S.lanes) {
-        rect(ctx, l.box, 4, TYPES[l.type].fill, INK, thin);
-        for (const b of l.bands) rect(ctx, b, 1.5, "#fff", INK, thin * 0.6);
-      }
-      rect(ctx, S.sampler, 7, TYPES.irregular.fill, INK, thin);
-      rect(ctx, S.batch, 7, TYPES.interval.fill, INK, thin);
-      for (const c of S.cells)
-        rect(ctx, c.box, 1.5, TYPES[c.type].fill, INK, thin * 0.6);
-      rect(ctx, S.model, 7, MODEL_FILL, MODEL_LINE, thin);
-      line(ctx, S.samplerArrow, thin);
-      line(ctx, S.feedArrow, thin);
-      line(ctx, S.modelArrow, thin);
-      for (const w of S.windows) windowMark(ctx, w, thin);
-      return;
-    }
-    if (on("recording")) {
-      rect(ctx, S.focus.band, 2, "#fff", INK, firm);
-    }
-    if (on("window")) {
-      rect(ctx, S.focus.band, 2, "#fff", INK, thin);
-      windowMark(ctx, S.focus.window, firm);
-    }
-    if (on("sampler")) {
-      rect(ctx, S.sampler, 7, TYPES.irregular.fill, INK, firm);
-      line(ctx, S.samplerArrow, firm * 0.75);
-      for (const w of S.windows) windowMark(ctx, w, firm * 0.75);
-    }
-    if (on("batch")) {
-      rect(ctx, S.batch, 7, TYPES.interval.fill, INK, firm);
-      for (const c of S.cells)
-        rect(ctx, c.box, 1.5, TYPES[c.type].fill, INK, thin);
-      line(ctx, S.modelArrow, firm * 0.75);
-      rect(ctx, S.model, 7, MODEL_FILL, INK, firm);
-    }
-  };
-  ctx.save();
-  ctx.globalAlpha = 0.3;
-  pass(false);
-  ctx.restore();
-  pass(true);
-}
+  const thin = 1 * px;
+  const bold = 2.5 * px;
+  const PALE = "#f4f5f7";
+  // the picture, neutral
+  rect(ctx, S.wall, 10, BOX_FILL, INK, 1.5 * px);
+  for (const l of S.lanes) {
+    rect(ctx, l.box, 4, PALE, INK, thin);
+    for (const b of l.bands) rect(ctx, b, 1.5, "#fff", INK, 0.75 * px);
+  }
+  rect(ctx, S.sampler, 7, PALE, INK, 1.5 * px);
+  rect(ctx, S.batch, 7, PALE, INK, 1.5 * px);
+  for (const c of S.cells) rect(ctx, c.box, 1.5, "#fff", INK, 0.75 * px);
+  rect(ctx, S.model, 7, PALE, MODEL_LINE, 1.5 * px);
+  line(ctx, S.samplerArrow, thin);
+  line(ctx, S.feedArrow, thin);
+  line(ctx, S.modelArrow, thin);
 
-const PHONE = "(max-width: 639px)";
-function subscribe(cb: () => void) {
-  const mq = window.matchMedia(PHONE);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
+  // the part, lit
+  if (part === "recording" || part === "window") {
+    const l = S.lanes.find((x) => x.bands.includes(S.focus.band))!;
+    rect(ctx, l.box, 4, TYPES[l.type].fill, INK, thin);
+    for (const b of l.bands)
+      rect(ctx, b, 1.5, "#fff", INK, b === S.focus.band ? bold : 0.75 * px);
+    if (part === "window") windowMark(ctx, S.focus.window, bold);
+  }
+  if (part === "sampler") {
+    rect(ctx, S.sampler, 7, TYPES.irregular.fill, INK, bold);
+    line(ctx, S.samplerArrow, 1.75 * px);
+    for (const w of S.windows) windowMark(ctx, w, 1.75 * px);
+  }
+  if (part === "batch") {
+    rect(ctx, S.batch, 7, TYPES.interval.fill, INK, bold);
+    for (const c of S.cells)
+      rect(ctx, c.box, 1.5, TYPES[c.type].fill, INK, thin);
+    line(ctx, S.modelArrow, 1.75 * px);
+    rect(ctx, S.model, 7, MODEL_FILL, INK, bold);
+  }
 }
 
 function Locator({ part, className = "" }: { part: Part; className?: string }) {
-  const phone = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(PHONE).matches,
-    () => false,
-  );
   const ref = useRef<HTMLCanvasElement | null>(null);
-  const S = useMemo(() => (phone ? stackedSchema() : wideSchema()), [phone]);
-  const width = phone ? 168 : 300;
+  const S = useMemo(wideSchema, []);
+  const width = 340;
   const M = 3;
   const s = (width - 2 * M) / S.w;
   const height = Math.round(S.h * s) + 2 * M;

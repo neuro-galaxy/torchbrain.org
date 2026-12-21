@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import Listing from "../components/Listing";
-import { A, C, Container } from "../components/Prose";
+import { ArrowLink, C, Container } from "../components/Prose";
 import Locator, { type Part } from "../figures/picture/Locator";
 import BatchFigure from "../figures/zoom/BatchFigure";
 import LazyFigure from "../figures/zoom/LazyFigure";
@@ -14,7 +14,7 @@ import { LINKS } from "../lib/content";
 /** A locator in a small frame, with a plain label under it. */
 function Inset({ part, where }: { part: Part; where: string }) {
   return (
-    <figure className="w-fit">
+    <figure className="hidden w-fit sm:block">
       <div className="rounded-[10px] border-[1.5px] border-ink bg-white p-2">
         <Locator part={part} />
       </div>
@@ -34,6 +34,16 @@ export function Headline({ children }: { children: ReactNode }) {
     <h2 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.028em] text-balance sm:text-[38px]">
       {children}
     </h2>
+  );
+}
+
+/** The eyebrow, and on phones (where locators are hidden) the part's name. */
+function Where({ eyebrow, where }: { eyebrow: string; where: string }) {
+  return (
+    <Eyebrow>
+      {eyebrow}
+      <span className="sm:hidden"> · {where}</span>
+    </Eyebrow>
   );
 }
 
@@ -64,15 +74,15 @@ function Zoom({
         <div
           className={`grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-7 ${
             flip
-              ? "lg:grid-cols-[minmax(0,1fr)_318px]"
-              : "lg:grid-cols-[318px_minmax(0,1fr)]"
+              ? "lg:grid-cols-[minmax(0,1fr)_358px]"
+              : "lg:grid-cols-[358px_minmax(0,1fr)]"
           }`}
         >
           <div className={flip ? "lg:order-last lg:col-start-2" : ""}>
             <Inset part={part} where={where} />
           </div>
           <header className={flip ? "lg:col-start-1 lg:row-start-1" : ""}>
-            <Eyebrow>{eyebrow}</Eyebrow>
+            <Where eyebrow={eyebrow} where={where} />
             <Headline>{title}</Headline>
             <div className="mt-3 max-w-[680px] space-y-2.5 text-[16.5px] leading-[1.6] text-[#2b2f36]">
               {children}
@@ -85,6 +95,50 @@ function Zoom({
     </section>
   );
 }
+
+/** A block that leads with its figure: headline, figure, then the words. */
+function ZoomFigureFirst({
+  id,
+  part,
+  where,
+  eyebrow,
+  title,
+  children,
+  code,
+  figure,
+}: {
+  id: string;
+  part: Part;
+  where: string;
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+  code: ReactNode;
+  figure: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-16 py-8 sm:py-9">
+      <Container>
+        <Where eyebrow={eyebrow} where={where} />
+        <Headline>{title}</Headline>
+        <div className="mt-6 sm:mt-7">{figure}</div>
+        <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_358px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,auto)]">
+            <div className="max-w-[560px] space-y-2.5 text-[16.5px] leading-[1.6] text-[#2b2f36]">
+              {children}
+            </div>
+            <div className="min-w-0">{code}</div>
+          </div>
+          <Inset part={part} where={where} />
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// Generic on purpose: the figure above shows the live numbers.
+const SLICE_PY = `window = data.slice(start, end)  # all fields
+window.spikes.timestamps         # from 0 s`;
 
 // The canonical example (the paper's listing).
 const LOADER_PY = `from torch.utils.data import DataLoader
@@ -110,13 +164,14 @@ for batch in loader:
 function Zooms() {
   return (
     <>
-      <Zoom
+      <ZoomFigureFirst
         id="data-format"
         part="recording"
         where="one recording"
         eyebrow="Data format"
         title="Crop every signal to the same time window."
         figure={<SliceFigure />}
+        code={<Listing code={SLICE_PY} />}
       >
         <p>
           A recording is one <C>Data</C> object. Spike times stay spike times,
@@ -124,10 +179,12 @@ function Zooms() {
           intervals. Ask for a time window and every signal is cropped to it
           together.
         </p>
-        <p className="text-[15.5px]">
-          <A href={LINKS.dataGuide}>Read the data format guide</A>
+        <p>
+          <ArrowLink href={LINKS.dataGuide}>
+            Read the data format guide
+          </ArrowLink>
         </p>
-      </Zoom>
+      </ZoomFigureFirst>
 
       <Zoom
         id="lazy-loading"
@@ -143,8 +200,10 @@ function Zooms() {
           your code asks for a field, and only for the window you asked for. You
           can train on datasets far bigger than your memory.
         </p>
-        <p className="text-[15.5px]">
-          <A href={LINKS.ioGuide}>Read about saving and loading data</A>
+        <p>
+          <ArrowLink href={LINKS.ioGuide}>
+            Read about saving and loading data
+          </ArrowLink>
         </p>
       </Zoom>
 
@@ -162,8 +221,10 @@ function Zooms() {
           for evaluation, or one per trial. Trying a new window length is one
           argument, not a new preprocessing run.
         </p>
-        <p className="text-[15.5px]">
-          <A href={LINKS.samplingGuide}>Read the sampling guide</A>
+        <p>
+          <ArrowLink href={LINKS.samplingGuide}>
+            Read the sampling guide
+          </ArrowLink>
         </p>
       </Zoom>
 
