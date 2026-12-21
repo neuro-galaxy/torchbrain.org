@@ -23,7 +23,7 @@ const JOIN_LINKS = [
 
 export function Join() {
   return (
-    <Section id="join" className="sm:py-20">
+    <Section id="join">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-14">
         <div>
           <h2 className="text-[32px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[48px] sm:leading-[1.04]">

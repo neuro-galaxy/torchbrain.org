@@ -1,4 +1,4 @@
-// Figure 4: the paper's data-loading figure, alive. A sampler emits indices,
+// The paper's data-loading figure, alive. A sampler emits indices,
 // the Dataset lazily reads each window from HDF5 and transforms it, `collate`
 // pads the variable-length results into a batch, and the batch goes to the
 // model. Wide and narrow (phone) layouts share one timeline.

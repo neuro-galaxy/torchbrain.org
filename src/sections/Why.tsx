@@ -19,7 +19,7 @@ function Mark({ type, children }: { type: TypeKey; children: ReactNode }) {
 
 function Why() {
   return (
-    <section id="why" className="scroll-mt-14 py-14 sm:py-20">
+    <section id="why" className="scroll-mt-14 py-14 sm:py-[68px]">
       <Container>
         <Eyebrow>Why TorchBrain</Eyebrow>
         <h2 className="mt-3 max-w-[980px] text-[32px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[52px] sm:leading-[1.04]">

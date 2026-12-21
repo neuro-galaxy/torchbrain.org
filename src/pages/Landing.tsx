@@ -69,27 +69,29 @@ window.spikes.timestamps       # spike times, now from 0 s to 2 s`;
 function OneTimeline() {
   return (
     <Section id="data-format">
-      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+      <header className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <Eyebrow>Data format</Eyebrow>
           <Headline>Crop every signal to the same time window.</Headline>
         </div>
-        <Lead className="max-w-[560px] lg:pt-[36px]">
-          <p>
-            A recording is one <C>Data</C> object. Spike times stay spike times,
-            sampled signals keep their own sampling rate, and trials are
-            intervals. Ask for a time window and every signal is cropped to it
-            together.
-          </p>
-        </Lead>
+        <div className="min-w-0 lg:pt-[36px]">
+          <Lead className="max-w-[620px]">
+            <p>
+              A recording is one <C>Data</C> object. Spike times stay spike
+              times, sampled signals keep their own sampling rate, and trials
+              are intervals. Ask for a time window and every signal is cropped
+              to it together.
+            </p>
+          </Lead>
+          <Listing code={SLICE_PY} className="mt-6" />
+          <More href={LINKS.dataGuide} className="mt-4">
+            Read the data format guide
+          </More>
+        </div>
       </header>
       <Figure className="mt-10 sm:mt-12">
         <DataFormatFigure />
       </Figure>
-      <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-10">
-        <Listing code={SLICE_PY} className="lg:max-w-[700px] lg:flex-1" />
-        <More href={LINKS.dataGuide}>Read the data format guide</More>
-      </div>
     </Section>
   );
 }

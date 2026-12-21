@@ -1,4 +1,4 @@
-// Figure 2: lazy loading. The last four lines of the paper's listing run in
+// Lazy loading. The last four lines of the paper's listing run in
 // turn. Opening and slicing read nothing; each field access reads that field,
 // inside the window only.
 

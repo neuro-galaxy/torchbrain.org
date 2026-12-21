@@ -1,4 +1,4 @@
-// Figure 1 of the paper, alive: a recording as a `Data` object, a dashed
+// The paper's data format figure, alive: a recording as a `Data` object, a dashed
 // window that glides along it, and the sliced view that `data.slice(t_start,
 // t_end)` returns, recomputed from the same synthetic data on every frame.
 

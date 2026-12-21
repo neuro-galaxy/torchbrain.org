@@ -633,7 +633,11 @@ function drawFrame(
   }
 
   // Counter: how full the batch being filled is.
-  const landed = sim.cells.filter((c) => c && c.batch === sim.batch).length;
+  // While a full batch is on its way to the model, it still counts as full.
+  const landed =
+    sim.sentAt !== null && t - sim.sentAt < SEND_S * 0.6
+      ? BATCH
+      : sim.cells.filter((c) => c && c.batch === sim.batch).length;
   ctx.font = `500 ${g.stacked ? 11.5 : 12.5}px ${MONO}`;
   ctx.textAlign = "right";
   ctx.fillStyle = INK;

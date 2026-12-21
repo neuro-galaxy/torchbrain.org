@@ -1,4 +1,4 @@
-// Figure 3: three samplers as small multiples, on the same recording. Each
+// Samplers: three samplers as small multiples, on the same recording. Each
 // row emits windows the way that sampler does (see src/lib/samplers.ts),
 // one `DatasetIndex` at a time, through an epoch.
 
