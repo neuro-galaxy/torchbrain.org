@@ -4,7 +4,7 @@ import Brainsets from "../sections/Brainsets";
 import Intro from "../sections/Intro";
 import JoinUs from "../sections/JoinUs";
 import LazyDemo from "../sections/LazyDemo";
-import PipelineDemo from "../sections/PipelineDemo";
+import MultiDataset from "../sections/MultiDataset";
 import Research from "../sections/Research";
 import SamplerDemo from "../sections/SamplerDemo";
 import SliceDemo from "../sections/SliceDemo";
@@ -20,7 +20,7 @@ function Landing() {
         <SliceDemo />
         <LazyDemo />
         <SamplerDemo />
-        <PipelineDemo />
+        <MultiDataset />
         <Brainsets />
         <Research />
         <JoinUs />

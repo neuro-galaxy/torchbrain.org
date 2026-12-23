@@ -11,7 +11,7 @@ This file tracks the plan and its progress. We edit it as we go.
 - [x] 2. Slice (the prototype)
 - [x] 3. Lazy loading
 - [x] 4. Samplers
-- [x] 5. Multi-dataset (Pipeline)
+- [x] 5. Multi-dataset
 - [x] 6. Brainsets
 - [x] 7. Research
 - [x] 8. Join Us (+ footer)
@@ -108,13 +108,15 @@ No change; it already fits one screen.
 - **Lead:** "A torch_brain dataset is indexed by `DatasetIndex(recording_id, start, end)`, so a new window length is a one-argument change, not a new preprocessing run." (cut "not by an integer" and "Samplers choose the windows at training time").
 - **Mobile:** segmented control (Random / Sequential / Trial), signature line on 2 lines, full-width slider, timeline without a box.
 
-### 5. Multi-dataset (Pipeline) ✅
+### 5. Multi-dataset ✅
 
-- **Kept:** the flow animation; the dashed `DataLoader` frame is now the container (no outer box). It grows into spare height.
-- **Cut:** the code panel and the 4 bullets.
-- **Signature line:** the sampler's live pick, `RandomFixedWindowSampler → DatasetIndex("perich/…", 37.30, 39.30)`, instead of `NestedDataset({...})`, which the visual already shows.
-- **Lead:** "Wrap datasets from different labs, species and modalities in a `NestedDataset`, then train one model on all of them. Everything after the `DataLoader` is plain PyTorch."
-- **Tablet and mobile:** one line of chips per dataset, then one row of `transform → collate`, with `model` beside the frame.
+- **Focus:** the batch is the picture. No pipeline stages, no API names in the figure.
+- **Title:** "Mix datasets in every batch." (was "Many labs and modalities. One DataLoader.")
+- **Lead:** "Train one model across labs, species and recording types. Here, each batch holds 32 short windows drawn from all five datasets with `NestedDataset`."
+- **Visual:** one batch of 32 windows from five public datasets (monkey and rat spikes, mouse calcium imaging, human iEEG, human EEG), drawn on a canvas as a pure function of time. It grows into spare height.
+- **Loop (15.5 s):** the full mix rests, a sweep writes the next batch over it, then each dataset's windows light up in turn, along with its name under the figure.
+- **Replaced:** the `DataLoader` diagram (chips → `transform` → `collate` → `model`) and its live `DatasetIndex` line.
+- **Tablet and mobile:** 4 columns instead of 8; short phones show 4 rows (16 windows), so the lead drops the "32" there.
 
 ### 6. Brainsets ✅
 
@@ -161,3 +163,4 @@ A headless Chrome script measures each section's height against the screen (minu
 - Snapping is now `mandatory` on screens at least 768px wide and 640px tall, `proximity` on phones, and off below 600px tall.
 - Sections are numbered in their eyebrows ("01. Why torch_brain" … "07. Built for research"), automatically in page order via a CSS counter. Join Us, the closing screen, has no number.
 - Very large screens (1920×1080) leave 180–410px of empty space per section, because the visuals hit their growth caps. Possible follow-up: scale type and content width up on `2xl`.
+- Multi-dataset redone: tried 6 designs (table, stream, one tick per recording, one batch, wall of recordings, code lines as labels) and picked the single batch, for its simplicity.

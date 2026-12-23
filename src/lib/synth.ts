@@ -205,134 +205,31 @@ export function makeReachRecording(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Small sessions of different modalities, for the multi-dataset visual       */
+/* A small spiking session, for the samplers visual                           */
 /* -------------------------------------------------------------------------- */
 
-export type Modality = "spikes" | "calcium" | "eeg";
-
 export interface Session {
-  modality: Modality;
   duration: number;
-  rows: number;
-  // spikes: per-row sorted spike times
-  spikes?: Float64Array[];
-  // calcium / eeg: per-row traces in [0, 1], sampled at `rate`
-  rate?: number;
-  traces?: Float32Array[];
+  /** Sorted spike times, per row. */
+  spikes: Float64Array[];
 }
 
-export function makeSession(
-  modality: Modality,
-  seed: number,
-  duration = 60,
-): Session {
+export function makeSession(seed: number, duration = 60): Session {
   const rng = mulberry32(seed);
-
-  if (modality === "spikes") {
-    const rows = 10;
-    const dt = 0.002;
-    const n = Math.round(duration / dt);
-    const spikes: Float64Array[] = [];
-    for (let u = 0; u < rows; u++) {
-      const base = uniform(rng, 4, 14);
-      const out: number[] = [];
-      for (let i = 0; i < n; i++) {
-        const ti = i * dt;
-        const burst = Math.max(0, valueNoise(ti * 1.4, seed * 31 + u));
-        const rate = base * (0.4 + 3.2 * burst * burst);
-        if (rng() < rate * dt) out.push((i + rng()) * dt);
-      }
-      spikes.push(Float64Array.from(out));
-    }
-    return { modality, duration, rows, spikes };
-  }
-
-  if (modality === "calcium") {
-    const rows = 5;
-    const rate = 30;
-    const n = Math.round(duration * rate);
-    const traces: Float32Array[] = [];
-    for (let c = 0; c < rows; c++) {
-      const x = new Float32Array(n);
-      // Poisson calcium events, each a fast rise and a slow decay.
-      let te = uniform(rng, 0, 3);
-      while (te < duration) {
-        const amp = uniform(rng, 0.5, 1);
-        const i0 = Math.floor(te * rate);
-        for (let i = i0; i < Math.min(n, i0 + rate * 5); i++) {
-          const s = i / rate - te;
-          if (s < 0) continue;
-          x[i] += amp * (1 - Math.exp(-s / 0.07)) * Math.exp(-s / 0.85);
-        }
-        te += -Math.log(1 - rng()) / uniform(rng, 0.15, 0.35);
-      }
-      let max = 1e-6;
-      for (let i = 0; i < n; i++) {
-        x[i] += 0.03 * gaussian(rng);
-        max = Math.max(max, x[i]);
-      }
-      for (let i = 0; i < n; i++) x[i] = Math.max(0, x[i] / max);
-      traces.push(x);
-    }
-    return { modality, duration, rows, rate, traces };
-  }
-
-  // EEG during sleep: slow waves, alpha, and occasional spindles.
-  const rows = 4;
-  const rate = 100;
-  const n = Math.round(duration * rate);
-  const spindles: number[] = [];
-  for (let ts = uniform(rng, 0, 4); ts < duration; ts += uniform(rng, 3, 7)) {
-    spindles.push(ts);
-  }
-  const traces: Float32Array[] = [];
-  for (let c = 0; c < rows; c++) {
-    const x = new Float32Array(n);
-    const ph = rng() * 2 * Math.PI;
-    let ar = 0;
-    let lo = Infinity;
-    let hi = -Infinity;
+  const rows = 10;
+  const dt = 0.002;
+  const n = Math.round(duration / dt);
+  const spikes: Float64Array[] = [];
+  for (let u = 0; u < rows; u++) {
+    const base = uniform(rng, 4, 14);
+    const out: number[] = [];
     for (let i = 0; i < n; i++) {
-      const ti = i / rate;
-      let spindle = 0;
-      for (const ts of spindles) {
-        const z = (ti - ts) / 0.35;
-        if (z > -4 && z < 4) spindle += Math.exp(-0.5 * z * z);
-      }
-      ar = 0.9 * ar + 0.3 * gaussian(rng);
-      x[i] =
-        0.9 * valueNoise(ti * 1.6, seed * 17 + c) +
-        0.25 * Math.sin(2 * Math.PI * 9.5 * ti + ph) +
-        0.55 * spindle * Math.sin(2 * Math.PI * 13 * ti + ph) +
-        0.25 * ar;
-      lo = Math.min(lo, x[i]);
-      hi = Math.max(hi, x[i]);
+      const ti = i * dt;
+      const burst = Math.max(0, valueNoise(ti * 1.4, seed * 31 + u));
+      const rate = base * (0.4 + 3.2 * burst * burst);
+      if (rng() < rate * dt) out.push((i + rng()) * dt);
     }
-    for (let i = 0; i < n; i++) x[i] = (x[i] - lo) / (hi - lo);
-    traces.push(x);
+    spikes.push(Float64Array.from(out));
   }
-  return { modality, duration, rows, rate, traces };
-}
-
-/** SVG polyline points for a trace window, in a [0, w] x [0, h] box. */
-export function tracePoints(
-  trace: Float32Array,
-  rate: number,
-  start: number,
-  end: number,
-  w: number,
-  y0: number,
-  h: number,
-  maxPoints = 90,
-): string {
-  const i0 = Math.max(0, Math.floor(start * rate));
-  const i1 = Math.min(trace.length - 1, Math.ceil(end * rate));
-  const step = Math.max(1, Math.floor((i1 - i0) / maxPoints));
-  const pts: string[] = [];
-  for (let i = i0; i <= i1; i += step) {
-    const x = ((i / rate - start) / (end - start)) * w;
-    const y = y0 + h - trace[i] * h;
-    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-  }
-  return pts.join(" ");
+  return { duration, spikes };
 }

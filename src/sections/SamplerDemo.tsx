@@ -52,9 +52,9 @@ const RasterBackdrop = memo(function RasterBackdrop({
     if (!ref.current || width === 0 || height === 0) return;
     const ctx = setupCanvas(ref.current, width, height);
     if (!ctx) return;
-    const rowH = height / session.rows;
+    const rowH = height / session.spikes.length;
     ctx.fillStyle = withAlpha(COLORS.spikes, 0.13);
-    session.spikes!.forEach((times, r) => {
+    session.spikes.forEach((times, r) => {
       times.forEach((t) => {
         ctx.fillRect(
           (t / DURATION) * width,
@@ -109,7 +109,7 @@ function SamplerDemo() {
     HTMLDivElement
   >((w) => rasterHeight(w, MAX_SCALE[isMobile(w) ? 0 : 1]));
   const session = useMemo(
-    () => (near ? makeSession("spikes", 3, DURATION) : null),
+    () => (near ? makeSession(3, DURATION) : null),
     [near],
   );
 
